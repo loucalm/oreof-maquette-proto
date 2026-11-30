@@ -11,7 +11,7 @@ use App\Tests\Support\ResetsDatabase;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-/** Onglets du constructeur de formulaire : affichage façon navigateur, ajout, renommage, suppression. */
+/** Onglets du constructeur de formulaire : colonne de gauche, ajout, déplacement, renommage, suppression. */
 final class FormTabsTest extends WebTestCase
 {
     use ResetsDatabase;
@@ -24,16 +24,16 @@ final class FormTabsTest extends WebTestCase
         $this->resetDatabase();
     }
 
-    public function testTabsAreRenderedAsBrowserTabs(): void
+    public function testTabsAreListedInLeftColumn(): void
     {
         $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $this->form('param_presentation_formation')->getId()));
 
         self::assertResponseIsSuccessful();
-        $tab = $crawler->filter('.btab[data-tab="presentation"]');
+        $tab = $crawler->filter('.vtab[data-tab="presentation"]');
         self::assertCount(1, $tab);
         self::assertCount(1, $tab->filter('form[action$="/onglets/presentation/renommer"] input[name=name]'));
         self::assertCount(1, $tab->filter('form[action$="/onglets/presentation/supprimer"]'));
-        self::assertCount(1, $crawler->filter('.btab-add'));
+        self::assertCount(1, $crawler->filter('.vtab-add'));
         self::assertCount(1, $crawler->filter('[data-form-tabs-target=panel][data-tab="presentation"]'));
     }
 
@@ -79,6 +79,32 @@ final class FormTabsTest extends WebTestCase
         self::assertSame('Médias', $this->fields('param_presentation_formation')['logo']->tab);
     }
 
+    public function testMoveTabUpChangesTabOrder(): void
+    {
+        $form = $this->form('param_presentation_formation');
+        $this->client->request('POST', sprintf('/administration/node-types/%d/champs', $form->getId()), ['label' => 'Logo', 'tab' => 'Médias', 'confirmImpact' => '1']);
+        $this->client->request('POST', sprintf('/administration/node-types/%d/champs', $form->getId()), ['label' => 'Bannière', 'tab' => 'Médias', 'confirmImpact' => '1']);
+        $order = $this->tabOrder();
+        self::assertSame('Médias', end($order));
+
+        $this->client->request('POST', sprintf('/administration/node-types/%d/onglets/Médias/deplacer', $form->getId()), ['dir' => 'up', 'confirmImpact' => '1']);
+
+        $this->em->clear();
+        $after = $this->tabOrder();
+        $expected = $order;
+        $n = \count($expected);
+        [$expected[$n - 2], $expected[$n - 1]] = [$expected[$n - 1], $expected[$n - 2]];
+        self::assertSame($expected, $after);
+        // les champs de l'onglet gardent leur ordre interne
+        self::assertSame(['logo', 'banniere'], array_keys(array_filter($this->fields('param_presentation_formation'), static fn (ResolvedField $f) => 'Médias' === $f->tab)));
+    }
+
+    /** @return list<string> */
+    private function tabOrder(): array
+    {
+        return array_values(array_unique(array_map(static fn (ResolvedField $f) => $f->tab, array_values($this->fields('param_presentation_formation')))));
+    }
+
     public function testRemoveTabTakesItsFieldsOutOfTheForm(): void
     {
         $form = $this->form('param_presentation_formation');
@@ -98,8 +124,8 @@ final class FormTabsTest extends WebTestCase
     {
         $form = $this->form('param_fiche_matiere');
         $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $form->getId()));
-        self::assertCount(0, $crawler->filter('.btab form'));
-        self::assertCount(0, $crawler->filter('.btab-add'));
+        self::assertCount(0, $crawler->filter('.vtab form'));
+        self::assertCount(0, $crawler->filter('.vtab-add'));
 
         $this->client->request('POST', sprintf('/administration/node-types/%d/onglets/presentation/renommer', $form->getId()), ['name' => 'Autre', 'confirmImpact' => '1']);
 

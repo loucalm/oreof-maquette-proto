@@ -193,7 +193,7 @@
 
 {% block body %}
 <turbo-frame id="admin-content">
-<div class="mx-auto max-w-6xl" data-controller="impact">
+<div class="w-full" data-controller="impact">
     {% if retour %}
         <twig:Alerte type="info" class="mb-4" data-back-to-canvas>
             <p class="font-semibold">{{ 'node_type.edit.from_canvas_title'|trans({}, 'node_type') }}</p>
@@ -375,54 +375,70 @@
             <p class="text-xs mt-1 text-secondary-500">{{ 'node_type.edit.form_builder_help'|trans({}, 'node_type') }}</p>
         </div>
 
-        {# ─── onglets du formulaire, à la manière d'un navigateur : clic = afficher, crayon = renommer,
+        {# ─── onglets du formulaire en colonne à gauche : clic = afficher, ↑/↓ = déplacer, crayon = renommer,
              poubelle = supprimer (retire ses champs du formulaire), + = nouvel onglet (enregistré au premier champ ajouté) ─── #}
         {% set impactMsg = concerned is not empty ? 'node_type.edit.impact_confirm'|trans({'%count%': concerned|length}, 'node_type') : '' %}
-        {# liste à gauche ; un clic sur un champ le surligne et ouvre ses propriétés dans le panneau de droite #}
+        {# 3 colonnes : onglets | champs de l'onglet (un clic surligne le champ) | propriétés du champ sélectionné #}
         <div data-controller="form-tabs field-props"
              data-form-tabs-storage-key-value="node-type-tab-{{ nodeType.id }}"
              data-form-tabs-empty-label-value="Nouvel onglet"
              data-field-props-storage-key-value="node-type-field-{{ nodeType.id }}"
              data-action="form-tabs:change->field-props#tabChanged"
-             class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div class="min-w-0">
-            <div class="btabs" role="tablist" data-form-tabs-target="strip">
+             class="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)_24rem]">
+        <nav class="vtabs" aria-label="Onglets du formulaire">
+            <div class="vtabs-title">Onglets</div>
+            <div role="tablist" aria-orientation="vertical" data-form-tabs-target="strip" class="vtabs-list">
                 {% for tab, fields in form %}
                     {% set editable = not tabsFixed and tab not in reservedTabs %}
-                    <div class="btab" role="tab" data-form-tabs-target="tab" data-tab="{{ tab }}" aria-selected="false">
-                        <button type="button" class="btab-name" data-action="form-tabs#select" data-form-tabs-tab-param="{{ tab }}"
-                                title="{{ fields|length }} élément(s)">{{ tab }}</button>
+                    <div class="vtab" role="tab" data-form-tabs-target="tab" data-tab="{{ tab }}" aria-selected="false">
+                        <button type="button" class="vtab-name" data-action="form-tabs#select" data-form-tabs-tab-param="{{ tab }}"
+                                title="{{ tab }}"><span class="vtab-num">{{ loop.index }}.</span> <span class="vtab-label">{{ tab }}</span> <span class="vtab-count">{{ fields|length }}</span></button>
                         {% if editable %}
-                            <form method="post" action="{{ path('node_type_tab_rename', {id: nodeType.id, tab: tab}) }}" class="btab-rename" hidden data-form-tabs-target="renameForm">
-                                <input name="name" value="{{ tab }}" class="btab-input" aria-label="Nom de l'onglet"
+                            <form method="post" action="{{ path('node_type_tab_rename', {id: nodeType.id, tab: tab}) }}" class="vtab-rename" hidden data-form-tabs-target="renameForm">
+                                <input name="name" value="{{ tab }}" class="vtab-input" aria-label="Nom de l'onglet"
                                        data-action="keydown->form-tabs#renameKey blur->form-tabs#cancelRename">
                             </form>
-                            <button type="button" class="btab-icon" data-action="form-tabs#startRename" title="Renommer l'onglet" aria-label="Renommer l'onglet « {{ tab }} »">{{ ux_icon('ph:pencil-simple', {class: 'icon'}) }}</button>
-                            <form method="post" action="{{ path('node_type_tab_remove', {id: nodeType.id, tab: tab}) }}" class="contents"
-                                  data-controller="confirm" data-confirm-message-value="Supprimer l'onglet « {{ tab }} » ? Ses {{ fields|length }} élément(s) seront retirés de ce formulaire.">
-                                <button class="btab-icon btab-icon-danger" title="Supprimer l'onglet" aria-label="Supprimer l'onglet « {{ tab }} »">{{ ux_icon('ph:trash', {class: 'icon'}) }}</button>
-                            </form>
-                        {% else %}
-                            <span class="btab-icon text-secondary-300" title="Onglet prévu par l'application : ni renommé ni supprimé">{{ ux_icon('ph:lock-simple-fill', {class: 'icon'}) }}</span>
                         {% endif %}
+                        <div class="vtab-tools">
+                            {% if not tabsFixed %}
+                                <form method="post" action="{{ path('node_type_tab_move', {id: nodeType.id, tab: tab}) }}" class="contents">
+                                    <button name="dir" value="up" class="vtab-icon" {{ loop.first ? 'disabled' }} title="Monter l'onglet" aria-label="Monter l'onglet « {{ tab }} »">{{ ux_icon('ph:arrow-up', {class: 'icon'}) }}</button>
+                                    <button name="dir" value="down" class="vtab-icon" {{ loop.last ? 'disabled' }} title="Descendre l'onglet" aria-label="Descendre l'onglet « {{ tab }} »">{{ ux_icon('ph:arrow-down', {class: 'icon'}) }}</button>
+                                </form>
+                            {% endif %}
+                            {% if editable %}
+                                <button type="button" class="vtab-icon" data-action="form-tabs#startRename" title="Renommer l'onglet" aria-label="Renommer l'onglet « {{ tab }} »">{{ ux_icon('ph:pencil-simple', {class: 'icon'}) }}</button>
+                                <form method="post" action="{{ path('node_type_tab_remove', {id: nodeType.id, tab: tab}) }}" class="contents"
+                                      data-controller="confirm" data-confirm-message-value="Supprimer l'onglet « {{ tab }} » ? Ses {{ fields|length }} élément(s) seront retirés de ce formulaire.">
+                                    <button class="vtab-icon vtab-icon-danger" title="Supprimer l'onglet" aria-label="Supprimer l'onglet « {{ tab }} »">{{ ux_icon('ph:trash', {class: 'icon'}) }}</button>
+                                </form>
+                            {% else %}
+                                <span class="vtab-icon text-secondary-300" title="Onglet prévu par l'application : ni renommé ni supprimé">{{ ux_icon('ph:lock-simple-fill', {class: 'icon'}) }}</span>
+                            {% endif %}
+                        </div>
                     </div>
                 {% endfor %}
                 {% if not tabsFixed %}
                     <template data-form-tabs-target="localTab">
-                        <div class="btab" role="tab" data-form-tabs-target="tab" data-local="1">
-                            <button type="button" class="btab-name" data-action="form-tabs#select"></button>
-                            <form class="btab-rename" hidden>
-                                <input name="name" class="btab-input" aria-label="Nom de l'onglet" data-action="keydown->form-tabs#renameKey blur->form-tabs#cancelRename">
+                        <div class="vtab" role="tab" data-form-tabs-target="tab" data-local="1">
+                            <button type="button" class="vtab-name" data-action="form-tabs#select"></button>
+                            <form class="vtab-rename" hidden>
+                                <input name="name" class="vtab-input" aria-label="Nom de l'onglet" data-action="keydown->form-tabs#renameKey blur->form-tabs#cancelRename">
                             </form>
-                            <button type="button" class="btab-icon" data-action="form-tabs#startRename" title="Renommer l'onglet" aria-label="Renommer l'onglet">{{ ux_icon('ph:pencil-simple', {class: 'icon'}) }}</button>
-                            <button type="button" class="btab-icon btab-icon-danger" data-action="form-tabs#removeLocal" title="Supprimer l'onglet" aria-label="Supprimer l'onglet">{{ ux_icon('ph:trash', {class: 'icon'}) }}</button>
+                            <div class="vtab-tools">
+                                <button type="button" class="vtab-icon" data-action="form-tabs#startRename" title="Renommer l'onglet" aria-label="Renommer l'onglet">{{ ux_icon('ph:pencil-simple', {class: 'icon'}) }}</button>
+                                <button type="button" class="vtab-icon vtab-icon-danger" data-action="form-tabs#removeLocal" title="Supprimer l'onglet" aria-label="Supprimer l'onglet">{{ ux_icon('ph:trash', {class: 'icon'}) }}</button>
+                            </div>
                         </div>
                     </template>
-                    <button type="button" class="btab-add" data-action="form-tabs#add" title="Ajouter un onglet" aria-label="Ajouter un onglet">{{ ux_icon('ph:plus', {class: 'icon'}) }}</button>
+                    <button type="button" class="vtab-add" data-action="form-tabs#add">{{ ux_icon('ph:plus', {class: 'icon'}) }} Ajouter un onglet</button>
                 {% endif %}
             </div>
+        </nav>
 
-            <div class="btabs-panel">
+        <div class="min-w-0">
+            <div class="tab-canvas">
+                <h3 class="text-base font-bold text-secondary-800" data-form-tabs-target="tabName">props</h3>
                 {% for tab, fields in form %}
                     <div data-form-tabs-target="panel" data-tab="{{ tab }}" role="tabpanel" hidden>
                 <ul data-controller="chain" data-chain-save-url-value="{{ path('node_type_fields_reorder', {id: nodeType.id, tab: tab}) }}" class="space-y-2">

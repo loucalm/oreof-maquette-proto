@@ -632,46 +632,47 @@ dialog.help-drawer:modal {
 /* frise des parcours : branche parent → enfant */
 .timeline-branch { fill: none; stroke: #6366f1; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ─── onglets du constructeur de formulaire, façon onglets de navigateur ─── */
-.btabs {
-    display: flex; align-items: flex-end; gap: 2px; flex-wrap: wrap;
-    border-bottom: 1px solid var(--sec-200);
+/* ─── constructeur de formulaire : onglets en colonne à gauche ─── */
+.vtabs { border: 1px solid var(--sec-200); border-radius: 10px; background: var(--c-surface); padding: 12px; }
+.vtabs-title { margin: 0 0 8px 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--sec-600); }
+.vtabs-list { display: flex; flex-direction: column; gap: 4px; }
+.vtab {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; padding: 2px 4px 2px 2px;
+    border: 1px solid transparent; border-radius: 8px; color: var(--sec-600);
 }
-.btab {
-    position: relative; display: flex; align-items: center; gap: 2px; max-width: 16rem;
-    margin-bottom: -1px; padding: 4px 6px 4px 12px;
-    border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0;
-    background: var(--sec-100); color: var(--sec-600); font-size: 14px;
-    transition: background .15s, color .15s;
+.vtab:hover { background: var(--sec-100); }
+.vtab-active, .vtab-active:hover {
+    background: color-mix(in oklab, var(--pri) 9%, white); border-color: color-mix(in oklab, var(--pri) 45%, white);
+    color: var(--sec-800); font-weight: 600;
 }
-.btab:hover { background: var(--sec-200); }
-.btab-active, .btab-active:hover {
-    background: var(--c-surface); color: var(--sec-800); font-weight: 600;
-    border-color: var(--sec-200); box-shadow: inset 0 2px 0 var(--pri);
-}
-.btab-name { min-width: 0; padding: 4px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.btab-rename { display: flex; }
-.btab-rename[hidden] { display: none; }
-.btab-input {
-    width: 10rem; padding: 2px 6px; font-size: 14px; border: 1px solid #6366f1; border-radius: 4px;
+.vtab-name { flex: 1 1 9rem; min-width: 0; display: flex; align-items: baseline; gap: 4px; padding: 6px; text-align: left; }
+.vtab-num { color: var(--sec-400); font-weight: 400; }
+.vtab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vtab-count { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--sec-400); }
+.vtab-rename { flex: 1 1 9rem; display: flex; padding: 3px 0; }
+.vtab-rename[hidden] { display: none; }
+.vtab-input {
+    width: 100%; padding: 2px 6px; font-size: 14px; border: 1px solid #6366f1; border-radius: 4px;
     background: var(--c-surface); outline: none; box-shadow: 0 0 0 3px rgb(238 242 255 / .8);
 }
-.btab-icon {
-    display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center;
+.vtab-tools { display: flex; align-items: center; margin-left: auto; }
+.vtab-icon {
+    display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center;
     border-radius: 9999px; color: var(--sec-400); flex: 0 0 auto;
 }
-.btab-icon:hover { background: var(--sec-200); color: var(--sec-800); }
-.btab-icon-danger:hover { background: color-mix(in oklab, var(--dan) 12%, white); color: var(--dan); }
-/* comme un navigateur : les actions n'apparaissent que sur l'onglet actif ou survolé */
-.btab:not(.btab-active):not(:hover) .btab-icon { visibility: hidden; }
-.btab-add {
-    display: inline-flex; width: 30px; height: 30px; margin: 0 0 3px 4px; align-items: center; justify-content: center;
-    border-radius: 9999px; color: var(--sec-600);
+.vtab-icon:hover:not(:disabled) { background: var(--sec-200); color: var(--sec-800); }
+.vtab-icon:disabled { opacity: .3; cursor: default; }
+.vtab-icon-danger:hover { background: color-mix(in oklab, var(--dan) 12%, white); color: var(--dan); }
+/* les actions n'apparaissent que sur l'onglet actif ou survolé (et au clavier) */
+.vtab:not(.vtab-active):not(:hover):not(:focus-within) .vtab-tools { display: none; }
+.vtab-add {
+    display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; padding: 6px;
+    border: 1px dashed var(--sec-300); border-radius: 8px; color: var(--sec-600); font-size: 14px;
 }
-.btab-add:hover { background: var(--sec-200); color: var(--sec-800); }
-.btabs-panel {
-    border: 1px solid var(--sec-200); border-top: 0; border-radius: 0 0 10px 10px;
-    background: var(--c-surface); padding: 12px; display: flex; flex-direction: column; gap: 12px;
+.vtab-add:hover { background: var(--sec-100); color: var(--sec-800); }
+.tab-canvas {
+    border: 1px solid var(--sec-200); border-radius: 10px;
+    background: var(--c-surface); padding: 16px; display: flex; flex-direction: column; gap: 12px;
 }
 
 /* ─── constructeur de formulaire : champ sélectionné + panneau « Propriétés » ─── */

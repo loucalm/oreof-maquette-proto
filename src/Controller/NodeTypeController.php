@@ -521,6 +521,51 @@ final class NodeTypeController extends AbstractController
         return $back;
     }
 
+    /**
+     * Monte ou descend un onglet d'un cran. L'ordre des onglets suit la position de leurs champs :
+     * on redistribue les positions existantes dans le nouvel ordre (onglet par onglet).
+     */
+    #[Route('/administration/node-types/{id}/onglets/{tab}/deplacer', name: 'node_type_tab_move', methods: ['POST'])]
+    public function tabMove(NodeType $nodeType, string $tab, Request $request, EntityManagerInterface $em, FieldDefRepository $fields): Response
+    {
+        if (null !== ($blocked = $this->impactGuard($nodeType, $request))) {
+            return $blocked;
+        }
+        $back = $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+        $tabs = $this->formBuilderData($nodeType, $fields);
+        $order = array_keys($tabs);
+        $from = array_search($tab, $order, true);
+        $to = false === $from ? false : $from + ('up' === $request->request->get('dir') ? -1 : 1);
+        if ($this->tabsFixed($nodeType) || false === $to || !isset($order[$to])) {
+            return $back;
+        }
+        [$order[$from], $order[$to]] = [$order[$to], $order[$from]];
+
+        $positions = [];
+        foreach ($tabs as $tabFields) {
+            foreach ($tabFields as $f) {
+                $positions[] = $f instanceof ResolvedField ? $f->position : $f->getPosition();
+            }
+        }
+        sort($positions);
+        $i = 0;
+        $prev = \PHP_INT_MIN;
+        foreach ($order as $name) {
+            foreach ($tabs[$name] as $f) {
+                // strictement croissant : deux positions égales laisseraient l'ordre indécis
+                $prev = max($positions[$i++], $prev + 1);
+                if ($f instanceof ResolvedField) {
+                    $nodeType->setFieldSetting($f->getKey(), ['position' => $prev]);
+                } else {
+                    $f->setPosition($prev);
+                }
+            }
+        }
+        $em->flush();
+
+        return $back;
+    }
+
     /** Supprime un onglet : ses champs sont retirés du formulaire (les champs verrouillés restent), ses règles supprimées. */
     #[Route('/administration/node-types/{id}/onglets/{tab}/supprimer', name: 'node_type_tab_remove', methods: ['POST'])]
     public function tabRemove(NodeType $nodeType, string $tab, Request $request, EntityManagerInterface $em, FieldDefRepository $fields, NodeTypeRepository $types): Response
