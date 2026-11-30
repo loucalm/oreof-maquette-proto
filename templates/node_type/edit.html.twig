@@ -444,7 +444,7 @@
                 <ul data-controller="chain" data-chain-save-url-value="{{ path('node_type_fields_reorder', {id: nodeType.id, tab: tab}) }}" class="space-y-2">
                     {% for f in fields %}
                         <li data-chain-key="{{ f.key }}" class="flex items-start gap-1.5">
-                            <span class="drag-handle mt-2.5 shrink-0 text-secondary-300" title="{{ 'formation.tree.drag_title'|trans({}, 'formation') }}">{{ ux_icon('ph:dots-six-vertical', {class: 'icon'}) }}</span>
+                            <span class="drag-handle mt-2.5 shrink-0 text-secondary-500 hover:text-secondary-800" title="{{ 'formation.tree.drag_title'|trans({}, 'formation') }}">{{ ux_icon('ph:dots-six-vertical', {class: 'icon'}) }}</span>
                             <div class="flex-1 min-w-0">
                                 {% if f.type == 'separator' %}
                                     <div class="flex items-center gap-2 rounded-md border px-3 py-2 border-secondary-200 bg-secondary-50">
@@ -498,7 +498,7 @@
                                                 {% else %}
                                                     <form method="post" action="{{ path('node_type_field_lock', {id: nodeType.id, fieldId: f.id}) }}" onclick="event.stopPropagation()">
                                                         {% set lockTitle = togglableDefault ? 'Verrouiller : rendre ce champ obligatoirement présent dans les formulaires' : 'Champ obligatoirement présent dans les formulaires (cliquer pour déverrouiller)' %}
-                                                        <button class="inline-flex h-7 w-7 items-center justify-center rounded hover:bg-secondary-200 {{ togglableDefault ? 'text-secondary-400' : 'text-primary-600' }}"
+                                                        <button class="inline-flex h-7 w-7 items-center justify-center rounded hover:bg-secondary-200 {{ togglableDefault ? 'text-secondary-600 hover:text-secondary-800' : 'text-primary-600' }}"
                                                                 title="{{ lockTitle }}" aria-label="{{ lockTitle }}" aria-pressed="{{ togglableDefault ? 'false' : 'true' }}" data-field-lock>
                                                             {{ ux_icon(togglableDefault ? 'ph:lock-simple-open' : 'ph:lock-simple-fill', {class: 'icon'}) }}
                                                         </button>

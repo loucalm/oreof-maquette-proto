@@ -321,7 +321,9 @@ select.fld { font-weight: 700; }
 .tree-act-btn--choice { border-color: #e9d5ff; background: #faf5ff; color: #9333ea; }
 .tree-act-btn--choice:hover:not(:disabled) { background: #f3e8ff; }
 
-.drag-handle { cursor: grab; color: #c2c7d0; font-size: 12px; letter-spacing: -2px; touch-action: none; user-select: none; }
+.drag-handle { cursor: grab; color: #8b93a1; font-size: 12px; letter-spacing: -2px; touch-action: none; user-select: none; }
+.drag-handle:hover { color: #475569; }
+.tab-canvas .drag-handle { font-size: 16px; letter-spacing: 0; }
 .sortable-ghost { opacity: .35; }
 .sortable-drag  { background: var(--c-surface); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
 
@@ -646,9 +648,9 @@ dialog.help-drawer:modal {
     color: var(--sec-800); font-weight: 600;
 }
 .vtab-name { flex: 1 1 9rem; min-width: 0; display: flex; align-items: baseline; gap: 4px; padding: 6px; text-align: left; }
-.vtab-num { color: var(--sec-400); font-weight: 400; }
+.vtab-num { color: var(--sec-600); font-weight: 400; }
 .vtab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vtab-count { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--sec-400); }
+.vtab-count { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--sec-700); }
 .vtab-rename { flex: 1 1 9rem; display: flex; padding: 3px 0; }
 .vtab-rename[hidden] { display: none; }
 .vtab-input {
@@ -658,10 +660,10 @@ dialog.help-drawer:modal {
 .vtab-tools { display: flex; align-items: center; margin-left: auto; }
 .vtab-icon {
     display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center;
-    border-radius: 9999px; color: var(--sec-400); flex: 0 0 auto;
+    border-radius: 9999px; color: var(--sec-700); flex: 0 0 auto;
 }
 .vtab-icon:hover:not(:disabled) { background: var(--sec-200); color: var(--sec-800); }
-.vtab-icon:disabled { opacity: .3; cursor: default; }
+.vtab-icon:disabled { opacity: .35; cursor: default; }
 .vtab-icon-danger:hover { background: color-mix(in oklab, var(--dan) 12%, white); color: var(--dan); }
 /* les actions n'apparaissent que sur l'onglet actif ou survolé (et au clavier) */
 .vtab:not(.vtab-active):not(:hover):not(:focus-within) .vtab-tools { display: none; }
