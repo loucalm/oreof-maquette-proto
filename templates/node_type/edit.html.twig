@@ -4,7 +4,7 @@
 {# ─── formulaire partagé pour ajouter/éditer un champ du formulaire associé ─── #}
 {# Les réglages affichés dépendent du type choisi : c'est le registre des types
    (App\FieldType, cf. fieldTypesConfig) qui dit lesquels, pas ce gabarit. #}
-{% macro fieldForm(action, field, referentiels, fieldTypes, fieldTypesConfig, submitLabel, togglableDefault) %}
+{% macro fieldForm(action, field, referentiels, fieldTypes, fieldTypesConfig, submitLabel, togglableDefault, impactMsg = '') %}
     <form method="post" action="{{ action }}" class="grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border p-3 border-secondary-200"
           data-controller="field-config"
           data-field-config-types-value="{{ fieldTypesConfig|json_encode }}"
@@ -28,10 +28,8 @@
                 <span class="fld-label">{{ 'node_type.edit.field_key_field'|trans({}, 'node_type') }}</span>
                 <input name="key" list="existing-field-keys" placeholder="{{ 'node_type.edit.field_key_placeholder'|trans({}, 'node_type') }}" class="fld mt-1 w-full">
             </label>
-            <label class="block col-span-2">
-                <span class="fld-label">{{ 'node_type.edit.field_tab_field'|trans({}, 'node_type') }}</span>
-                <input name="tab" value="props" class="fld mt-1 w-full">
-            </label>
+            <input type="hidden" name="tab" value="props" data-form-tabs-target="tabInput">
+            {% if impactMsg %}<label class="col-span-2 flex items-start gap-2 rounded-md bg-warning-50 p-2 text-sm"><input type="checkbox" name="confirmImpact" value="1" required data-impact-mirror> <span>{{ impactMsg }}</span></label>{% endif %}
         {% endif %}
         <label class="flex items-center gap-2 text-sm pt-4">
             <input type="checkbox" name="required" value="1" {{ (field.required ?? false) ? 'checked' }}>
@@ -195,7 +193,7 @@
 
 {% block body %}
 <turbo-frame id="admin-content">
-<div class="mx-auto max-w-4xl" data-controller="impact">
+<div class="mx-auto max-w-6xl" data-controller="impact">
     {% if retour %}
         <twig:Alerte type="info" class="mb-4" data-back-to-canvas>
             <p class="font-semibold">{{ 'node_type.edit.from_canvas_title'|trans({}, 'node_type') }}</p>
@@ -377,9 +375,56 @@
             <p class="text-xs mt-1 text-secondary-500">{{ 'node_type.edit.form_builder_help'|trans({}, 'node_type') }}</p>
         </div>
 
-        {% for tab, fields in form %}
-            <div class="rounded-lg border p-3 border-secondary-200">
-                <div class="text-sm font-semibold mb-2">{{ 'node_type.edit.tab_label'|trans({'%tab%': tab}, 'node_type') }}</div>
+        {# ─── onglets du formulaire, à la manière d'un navigateur : clic = afficher, crayon = renommer,
+             poubelle = supprimer (retire ses champs du formulaire), + = nouvel onglet (enregistré au premier champ ajouté) ─── #}
+        {% set impactMsg = concerned is not empty ? 'node_type.edit.impact_confirm'|trans({'%count%': concerned|length}, 'node_type') : '' %}
+        {# liste à gauche ; un clic sur un champ le surligne et ouvre ses propriétés dans le panneau de droite #}
+        <div data-controller="form-tabs field-props"
+             data-form-tabs-storage-key-value="node-type-tab-{{ nodeType.id }}"
+             data-form-tabs-empty-label-value="Nouvel onglet"
+             data-field-props-storage-key-value="node-type-field-{{ nodeType.id }}"
+             data-action="form-tabs:change->field-props#tabChanged"
+             class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div class="min-w-0">
+            <div class="btabs" role="tablist" data-form-tabs-target="strip">
+                {% for tab, fields in form %}
+                    {% set editable = not tabsFixed and tab not in reservedTabs %}
+                    <div class="btab" role="tab" data-form-tabs-target="tab" data-tab="{{ tab }}" aria-selected="false">
+                        <button type="button" class="btab-name" data-action="form-tabs#select" data-form-tabs-tab-param="{{ tab }}"
+                                title="{{ fields|length }} élément(s)">{{ tab }}</button>
+                        {% if editable %}
+                            <form method="post" action="{{ path('node_type_tab_rename', {id: nodeType.id, tab: tab}) }}" class="btab-rename" hidden data-form-tabs-target="renameForm">
+                                <input name="name" value="{{ tab }}" class="btab-input" aria-label="Nom de l'onglet"
+                                       data-action="keydown->form-tabs#renameKey blur->form-tabs#cancelRename">
+                            </form>
+                            <button type="button" class="btab-icon" data-action="form-tabs#startRename" title="Renommer l'onglet" aria-label="Renommer l'onglet « {{ tab }} »">{{ ux_icon('ph:pencil-simple', {class: 'icon'}) }}</button>
+                            <form method="post" action="{{ path('node_type_tab_remove', {id: nodeType.id, tab: tab}) }}" class="contents"
+                                  data-controller="confirm" data-confirm-message-value="Supprimer l'onglet « {{ tab }} » ? Ses {{ fields|length }} élément(s) seront retirés de ce formulaire.">
+                                <button class="btab-icon btab-icon-danger" title="Supprimer l'onglet" aria-label="Supprimer l'onglet « {{ tab }} »">{{ ux_icon('ph:trash', {class: 'icon'}) }}</button>
+                            </form>
+                        {% else %}
+                            <span class="btab-icon text-secondary-300" title="Onglet prévu par l'application : ni renommé ni supprimé">{{ ux_icon('ph:lock-simple-fill', {class: 'icon'}) }}</span>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                {% if not tabsFixed %}
+                    <template data-form-tabs-target="localTab">
+                        <div class="btab" role="tab" data-form-tabs-target="tab" data-local="1">
+                            <button type="button" class="btab-name" data-action="form-tabs#select"></button>
+                            <form class="btab-rename" hidden>
+                                <input name="name" class="btab-input" aria-label="Nom de l'onglet" data-action="keydown->form-tabs#renameKey blur->form-tabs#cancelRename">
+                            </form>
+                            <button type="button" class="btab-icon" data-action="form-tabs#startRename" title="Renommer l'onglet" aria-label="Renommer l'onglet">{{ ux_icon('ph:pencil-simple', {class: 'icon'}) }}</button>
+                            <button type="button" class="btab-icon btab-icon-danger" data-action="form-tabs#removeLocal" title="Supprimer l'onglet" aria-label="Supprimer l'onglet">{{ ux_icon('ph:trash', {class: 'icon'}) }}</button>
+                        </div>
+                    </template>
+                    <button type="button" class="btab-add" data-action="form-tabs#add" title="Ajouter un onglet" aria-label="Ajouter un onglet">{{ ux_icon('ph:plus', {class: 'icon'}) }}</button>
+                {% endif %}
+            </div>
+
+            <div class="btabs-panel">
+                {% for tab, fields in form %}
+                    <div data-form-tabs-target="panel" data-tab="{{ tab }}" role="tabpanel" hidden>
                 <ul data-controller="chain" data-chain-save-url-value="{{ path('node_type_fields_reorder', {id: nodeType.id, tab: tab}) }}" class="space-y-2">
                     {% for f in fields %}
                         <li data-chain-key="{{ f.key }}" class="flex items-start gap-1.5">
@@ -398,8 +443,7 @@
                                     </div>
                                 {% elseif f.locked %}
                                     <div class="flex items-center gap-2 rounded-md border px-3 py-2 text-sm border-secondary-200 bg-secondary-50">
-                                        <span class="flex-1">{{ f.label }} <code class="text-xs text-secondary-500">{{ f.key }}</code>
-                                            {% if f.required %}<span class="pill ml-1 bg-danger-100 text-danger-600">{{ 'node_type.edit.field_required_badge'|trans({}, 'node_type') }}</span>{% endif %}
+                                        <span class="flex-1">{{ f.label }}{% if f.required %}{% include '_required_mark.html.twig' %}{% endif %} <code class="text-xs text-secondary-500">{{ f.key }}</code>
                                         </span>
                                         <span class="text-xs text-secondary-500">{{ fieldTypes[f.type] }}</span>
                                         <span class="pill" title="{{ 'node_type.edit.field_locked_title'|trans({}, 'node_type') }}">{{ ux_icon('ph:lock-simple-fill', {class: 'icon'}) }}</span>
@@ -407,8 +451,7 @@
                                 {% elseif isParam and f.hidden %}
                                     {# champ masqué dans ce formulaire : on ne peut plus l'éditer, seulement le réafficher #}
                                     <div class="flex items-center gap-2 rounded-md border px-3 py-2 text-sm border-secondary-200 bg-secondary-100 text-secondary-500">
-                                        <span class="flex-1 min-w-0">{{ f.label }} <code class="text-xs text-secondary-500">{{ f.key }}</code>
-                                            {% if f.required %}<span class="pill ml-1 bg-danger-100 text-danger-600">{{ 'node_type.edit.field_required_badge'|trans({}, 'node_type') }}</span>{% endif %}
+                                        <span class="flex-1 min-w-0">{{ f.label }}{% if f.required %}{% include '_required_mark.html.twig' %}{% endif %} <code class="text-xs text-secondary-500">{{ f.key }}</code>
                                             {{ ui.origins(f, nodeType.parent is not null) }}
                                         </span>
                                         <span class="ml-auto flex shrink-0 items-center gap-1">
@@ -424,39 +467,53 @@
                                     </div>
                                 {% else %}
                                     {% set togglableDefault = not nodeType.isCapabilityLocked(f.key) %}
-                                    <details class="rounded-md border border-secondary-200">
-                                        <summary class="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer text-sm">
-                                            <span class="flex-1 min-w-0">{{ f.label }} <code class="text-xs text-secondary-500">{{ f.key }}</code>
+                                    {% set imposed = f.key in ancestorLocked %}
+                                    <div class="field-row flex items-center justify-between gap-2 rounded-md border border-secondary-200 px-3 py-2 cursor-pointer text-sm"
+                                         role="button" tabindex="0" aria-pressed="false" title="Configurer ce champ"
+                                         data-field-props-target="row" data-key="{{ f.key }}"
+                                         data-action="click->field-props#select keydown->field-props#key">
+                                            <span class="flex-1 min-w-0">{{ f.label }}{% if f.required %}{% include '_required_mark.html.twig' %}{% endif %} <code class="text-xs text-secondary-500">{{ f.key }}</code>
                                                 {% if isParam %}{{ ui.origins(f, nodeType.parent is not null) }}{% endif %}
-                                                {% if not togglableDefault %}<span class="pill ml-1" title="{{ 'node_type.edit.not_togglable_title'|trans({}, 'node_type') }}">{{ ux_icon('ph:lock-simple-fill', {class: 'icon'}) }}</span>{% endif %}
                                             </span>
                                             <span class="ml-auto flex shrink-0 items-center gap-1">
-                                                {% if isParam %}
+                                                {# cadenas : verrouillé = champ obligatoirement présent dans les formulaires dérivés et les diplômes #}
+                                                {% if imposed %}
+                                                    <span class="inline-flex h-7 w-7 items-center justify-center text-primary-600" title="Imposé par le formulaire de départ : obligatoirement présent">{{ ux_icon('ph:lock-simple-fill', {class: 'icon'}) }}</span>
+                                                {% else %}
+                                                    <form method="post" action="{{ path('node_type_field_lock', {id: nodeType.id, fieldId: f.id}) }}" onclick="event.stopPropagation()">
+                                                        {% set lockTitle = togglableDefault ? 'Verrouiller : rendre ce champ obligatoirement présent dans les formulaires' : 'Champ obligatoirement présent dans les formulaires (cliquer pour déverrouiller)' %}
+                                                        <button class="inline-flex h-7 w-7 items-center justify-center rounded hover:bg-secondary-200 {{ togglableDefault ? 'text-secondary-400' : 'text-primary-600' }}"
+                                                                title="{{ lockTitle }}" aria-label="{{ lockTitle }}" aria-pressed="{{ togglableDefault ? 'false' : 'true' }}" data-field-lock>
+                                                            {{ ux_icon(togglableDefault ? 'ph:lock-simple-open' : 'ph:lock-simple-fill', {class: 'icon'}) }}
+                                                        </button>
+                                                    </form>
+                                                {% endif %}
+                                                {# œil : masquer un champ n'a de sens que dans une variante (le formulaire de départ le garde) #}
+                                                {% if isParam and nodeType.parent and not imposed and togglableDefault %}
                                                     <form method="post" action="{{ path('node_type_field_visibility', {id: nodeType.id, fieldId: f.id}) }}" onclick="event.stopPropagation()">
                                                         <input type="hidden" name="visible" value="0">
                                                         <button class="inline-flex h-7 w-7 items-center justify-center rounded hover:bg-secondary-200" title="{{ 'node_type.edit.hide_field'|trans({}, 'node_type') }}" aria-label="{{ 'node_type.edit.hide_field'|trans({}, 'node_type') }}">{{ ux_icon('ph:eye', {class: 'icon'}) }}</button>
                                                     </form>
                                                 {% endif %}
+                                                {% if not imposed %}
                                                 <form method="post" action="{{ path('node_type_field_remove', {id: nodeType.id, fieldId: f.id}) }}" onclick="event.stopPropagation()"
                                                       data-controller="confirm" data-confirm-message-value="{{ 'node_type.edit.remove_field_confirm'|trans({'%label%': f.label}, 'node_type') }}">
                                                     <button class="inline-flex h-7 w-7 items-center justify-center rounded hover:bg-secondary-200 text-danger-600" title="{{ 'common.remove'|trans({}, 'common') }}" aria-label="{{ 'common.remove'|trans({}, 'common') }}">{{ ux_icon('ph:trash', {class: 'icon'}) }}</button>
                                                 </form>
+                                                {% endif %}
                                             </span>
-                                        </summary>
-                                        <div class="p-3 border-t border-secondary-200">
-                                            {{ ui.fieldForm(path('node_type_field_edit', {id: nodeType.id, fieldId: f.id}), f, referentiels, fieldTypes, fieldTypesConfig, 'common.save'|trans({}, 'common'), togglableDefault) }}
-                                        </div>
-                                    </details>
+                                    </div>
                                 {% endif %}
                             </div>
                         </li>
                     {% endfor %}
                 </ul>
                 {{ ui.tabRules(nodeType, tab, fields, form, rules[tab] ?? []) }}
-            </div>
-        {% else %}
-            <p class="text-sm text-secondary-500">{{ 'node_type.edit.form_builder_empty'|trans({}, 'node_type') }}</p>
-        {% endfor %}
+                    </div>
+                {% endfor %}
+                <p data-form-tabs-target="empty" class="text-sm text-secondary-500" hidden>
+                    {{ form is empty ? 'node_type.edit.form_builder_empty'|trans({}, 'node_type') ~ ' ' }}Onglet vide : ajoutez un champ ou un séparateur, l'onglet sera enregistré avec lui.
+                </p>
 
         <div class="flex flex-wrap gap-2">
             {# ── modale « Ajouter un champ » ── #}
@@ -468,8 +525,9 @@
                         class="rounded-2xl border-0 p-0 w-[min(560px,92vw)] backdrop:bg-black/40">
                     <div class="p-6 space-y-3">
                         <h3 class="text-lg font-bold">{{ 'node_type.edit.add_field_button'|trans({}, 'node_type') }}</h3>
+                        <p class="text-sm text-secondary-500">Onglet : <strong data-form-tabs-target="tabName">props</strong></p>
                         <datalist id="existing-field-keys">{% for f in catalog %}<option value="{{ f.key }}">{% endfor %}</datalist>
-                        {{ ui.fieldForm(path('node_type_field_add', {id: nodeType.id}), null, referentiels, fieldTypes, fieldTypesConfig, 'node_type.edit.add_field_button'|trans({}, 'node_type'), true) }}
+                        {{ ui.fieldForm(path('node_type_field_add', {id: nodeType.id}), null, referentiels, fieldTypes, fieldTypesConfig, 'node_type.edit.add_field_button'|trans({}, 'node_type'), true, impactMsg) }}
                         <p class="text-[11px] text-secondary-500">{{ 'node_type.edit.add_field_reuse_help'|trans({}, 'node_type') }}</p>
                         <div class="flex justify-end">
                             <button type="button" data-action="modal#close" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'common.cancel'|trans({}, 'common') }}</button>
@@ -487,10 +545,9 @@
                         class="rounded-2xl border-0 p-0 w-[min(420px,92vw)] backdrop:bg-black/40">
                     <form method="post" action="{{ path('node_type_separator_add', {id: nodeType.id}) }}" class="p-6 space-y-3">
                         <h3 class="text-lg font-bold">{{ 'node_type.edit.add_separator_button'|trans({}, 'node_type') }}</h3>
-                        <label class="block">
-                            <span class="fld-label">{{ 'node_type.edit.field_tab_field'|trans({}, 'node_type') }}</span>
-                            <input name="tab" value="props" class="fld mt-1 w-full">
-                        </label>
+                        <input type="hidden" name="tab" value="props" data-form-tabs-target="tabInput">
+                        <p class="text-sm text-secondary-500">Onglet : <strong data-form-tabs-target="tabName">props</strong></p>
+                        {% if concerned is not empty %}<label class="flex items-start gap-2 rounded-md bg-warning-50 p-2 text-sm"><input type="checkbox" name="confirmImpact" value="1" required data-impact-mirror> <span>{{ impactMsg }}</span></label>{% endif %}
                         <label class="block">
                             <span class="fld-label">{{ 'node_type.edit.field_label_field'|trans({}, 'node_type') }}</span>
                             <input name="label" required placeholder="{{ 'node_type.edit.separator_label_placeholder'|trans({}, 'node_type') }}" class="fld mt-1 w-full">
@@ -502,6 +559,32 @@
                     </form>
                 </dialog>
             </div>
+        </div>
+            </div>
+        </div>
+
+        {# ─── panneau « Propriétés » du champ sélectionné ─── #}
+        <aside class="field-props rounded-lg border border-secondary-200 bg-surface lg:sticky lg:top-[13rem] lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto" aria-label="Propriétés du champ">
+            <div class="flex items-center justify-between gap-2 border-b border-secondary-200 px-4 py-3">
+                <span class="text-xs font-bold uppercase tracking-wide text-primary-600">Propriétés</span>
+                <button type="button" class="inline-flex h-7 w-7 items-center justify-center rounded text-secondary-400 hover:bg-secondary-100 hover:text-secondary-700" hidden
+                        data-field-props-target="close" data-action="field-props#clear" title="Fermer" aria-label="Fermer les propriétés">{{ ux_icon('ph:x', {class: 'icon'}) }}</button>
+            </div>
+            <p class="p-4 text-sm text-secondary-500" data-field-props-target="placeholder">Sélectionnez un champ dans la liste pour le configurer.</p>
+            {% for tab, fields in form %}
+                {% for f in fields %}
+                    {% if f.type != 'separator' and not f.locked and not (isParam and f.hidden) %}
+                        <div class="space-y-3 p-4" data-field-props-target="pane" data-key="{{ f.key }}" hidden>
+                            <div>
+                                <div class="font-semibold text-secondary-800">{{ f.label }}{% if f.required %}{% include '_required_mark.html.twig' %}{% endif %}</div>
+                                <div class="text-xs text-secondary-500"><code>{{ f.key }}</code> · {{ fieldTypes[f.type] ?? f.type }} · onglet {{ tab }}</div>
+                            </div>
+                            {{ ui.fieldForm(path('node_type_field_edit', {id: nodeType.id, fieldId: f.id}), f, referentiels, fieldTypes, fieldTypesConfig, 'common.save'|trans({}, 'common'), not nodeType.isCapabilityLocked(f.key)) }}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+        </aside>
         </div>
     </div>
     {% endif %}

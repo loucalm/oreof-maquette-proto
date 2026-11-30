@@ -319,7 +319,7 @@
 {% macro label(text, required, help) %}
     <div>
         <div class="flex items-center justify-between">
-            <span class="fld-label">{{ text }}{% if required %} <span class="text-danger-500" aria-hidden="true">*</span><span class="sr-only">{{ 'common.required_badge'|trans({}, 'common') }}</span>{% endif %}</span>
+            <span class="fld-label">{{ text }}{% if required %}{% include '_required_mark.html.twig' %}{% endif %}</span>
         </div>
         {% if help %}<div class="fld-help">{{ ux_icon('ph:info', {class: 'icon'}) }} {{ help }}</div>{% endif %}
     </div>

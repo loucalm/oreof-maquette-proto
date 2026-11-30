@@ -45,7 +45,7 @@ final class FicheEntryTest extends WebTestCase
         $crawler = $this->client->request('GET', sprintf('/formations/%d/parametre/presentation', $formation->getId()));
 
         self::assertResponseIsSuccessful();
-        self::assertContains('But de la formation', $crawler->filter('.fld-label')->each(static fn ($n) => trim($n->text())));
+        self::assertContains('But de la formation', $crawler->filter('.fld-label')->each(static fn ($n) => rtrim(trim($n->text()), ' *')));
     }
 
     public function testSavingKeepsValuesOfFieldsAbsentFromTheForm(): void

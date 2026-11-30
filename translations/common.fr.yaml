@@ -11,5 +11,6 @@ common:
   badge_socle: socle
   required_badge: Champs requis
   required_legend: champ requis
+  required_mark_title: Saisie obligatoire
   coming_soon: Bientôt disponible (non fonctionnel dans le prototype)
   loading: Chargement…

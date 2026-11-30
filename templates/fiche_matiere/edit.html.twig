@@ -2,8 +2,7 @@
    Les champs sont rendus comme dans les sections Paramètre, mais avec `subject` = la fiche :
    les widgets MCCC, heures et compétences ont besoin d'elle pour leurs options. #}
 {% macro field(fiche, f, data, errors) %}
-    <div class="fld-label">{{ f.label }}</div>
-    {% if f.required %}<div class="text-[10px] font-bold uppercase text-danger-300">{{ 'common.required_badge'|trans({}, 'common') }}</div>{% endif %}
+    <div class="fld-label">{{ f.label }}{% if f.required %}{% include '_required_mark.html.twig' %}{% endif %}</div>
     {% if f.help %}<div class="fld-help">{{ f.help }}</div>{% endif %}
     {{ field_widget(f, f.key, data[f.key] ?? '', 'p[' ~ f.key ~ ']', fiche, [], 'param') }}
     <div class="fld-error" data-field-errors="{{ f.key }}">{% for m in errors|default([]) %}<div>⚠ {{ m }}</div>{% endfor %}</div>

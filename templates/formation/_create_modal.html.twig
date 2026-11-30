@@ -16,8 +16,7 @@
             <div class="app-modal-body space-y-6">
                 <div>
                     <div class="flex items-center justify-between">
-                        <span class="fld-label">{{ 'formation.index.name_field'|trans({}, 'formation') }}</span>
-                        <span class="text-[10px] font-bold uppercase text-danger-300">{{ 'common.required_badge'|trans({}, 'common') }}</span>
+                        <span class="fld-label">{{ 'formation.index.name_field'|trans({}, 'formation') }}{% include '_required_mark.html.twig' %}</span>
                     </div>
                     <input name="name" required placeholder="{{ 'formation.index.name_placeholder'|trans({}, 'formation') }}" class="fld mt-1">
                     <div class="fld-help">{{ ux_icon('ph:info', {class: 'icon'}) }} {{ 'formation.index.name_help'|trans({}, 'formation') }}</div>
@@ -26,8 +25,7 @@
                 <div class="grid gap-6 md:grid-cols-2">
                     <div>
                         <div class="flex items-center justify-between">
-                            <span class="fld-label">{{ 'formation.index.diplome_field'|trans({}, 'formation') }}</span>
-                            <span class="text-[10px] font-bold uppercase text-danger-300">{{ 'common.required_badge'|trans({}, 'common') }}</span>
+                            <span class="fld-label">{{ 'formation.index.diplome_field'|trans({}, 'formation') }}{% include '_required_mark.html.twig' %}</span>
                         </div>
                         <select name="typeDiplome" required class="fld mt-1">
                             {% for c in creationTypes %}
@@ -38,8 +36,7 @@
                     </div>
                     <div>
                         <div class="flex items-center justify-between">
-                            <span class="fld-label">{{ 'formation.index.domaine_field'|trans({}, 'formation') }}</span>
-                            <span class="text-[10px] font-bold uppercase text-danger-300">{{ 'common.required_badge'|trans({}, 'common') }}</span>
+                            <span class="fld-label">{{ 'formation.index.domaine_field'|trans({}, 'formation') }}{% include '_required_mark.html.twig' %}</span>
                         </div>
                         <select name="domaine" class="fld mt-1">
                             <option value="">{{ 'node.panel.choice_default'|trans({}, 'node') }}</option>
@@ -53,8 +50,7 @@
 
                 <div>
                     <div class="flex items-center justify-between">
-                        <span class="fld-label">{{ 'formation.index.composante_field'|trans({}, 'formation') }}</span>
-                        <span class="text-[10px] font-bold uppercase text-danger-300">{{ 'common.required_badge'|trans({}, 'common') }}</span>
+                        <span class="fld-label">{{ 'formation.index.composante_field'|trans({}, 'formation') }}{% include '_required_mark.html.twig' %}</span>
                     </div>
                     <input name="composante" placeholder="{{ 'formation.index.composante_placeholder'|trans({}, 'formation') }}" class="fld mt-1">
                     <div class="fld-help">{{ ux_icon('ph:info', {class: 'icon'}) }} {{ 'formation.index.composante_help'|trans({}, 'formation') }}</div>
@@ -63,16 +59,14 @@
                 <div class="grid gap-6 md:grid-cols-2">
                     <div>
                         <div class="flex items-center justify-between">
-                            <span class="fld-label">{{ 'formation.index.duree_field'|trans({}, 'formation') }}</span>
-                            <span class="text-[10px] font-bold uppercase text-danger-300">{{ 'common.required_badge'|trans({}, 'common') }}</span>
+                            <span class="fld-label">{{ 'formation.index.duree_field'|trans({}, 'formation') }}{% include '_required_mark.html.twig' %}</span>
                         </div>
                         <input type="number" name="duree" min="1" required value="3" class="fld mt-1">
                         <div class="fld-help">{{ ux_icon('ph:info', {class: 'icon'}) }} {{ 'formation.index.duree_help'|trans({}, 'formation') }}</div>
                     </div>
                     <div>
                         <div class="flex items-center justify-between">
-                            <span class="fld-label">{{ 'formation.index.annee_field'|trans({}, 'formation') }}</span>
-                            <span class="text-[10px] font-bold uppercase text-danger-300">{{ 'common.required_badge'|trans({}, 'common') }}</span>
+                            <span class="fld-label">{{ 'formation.index.annee_field'|trans({}, 'formation') }}{% include '_required_mark.html.twig' %}</span>
                         </div>
                         <input name="anneeUniversitaire" required pattern="\d{4}-\d{4}" value="{{ defaultYear }}" placeholder="{{ 'formation.index.annee_placeholder'|trans({}, 'formation') }}" class="fld mt-1">
                         <div class="fld-help">{{ ux_icon('ph:info', {class: 'icon'}) }} {{ 'formation.index.annee_help'|trans({}, 'formation') }}</div>

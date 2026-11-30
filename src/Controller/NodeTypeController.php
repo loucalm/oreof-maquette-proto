@@ -15,6 +15,7 @@ use App\Formulaire\Preview\PreviewStarter;
 use App\Formulaire\FormUsage;
 use App\Formulaire\ResolvedField;
 use App\Formulaire\VariantFactory;
+use App\Enum\FormScope;
 use App\Enum\NodeFamily;
 use App\Enum\NodeKind;
 use App\Maquette\Maquette;
@@ -38,6 +39,9 @@ use Symfony\Component\String\Slugger\AsciiSlugger;
  */
 final class NodeTypeController extends AbstractController
 {
+    /** Onglets d'un formulaire d'ELP lus en dur par le panneau d'un nœud : ni renommés ni supprimés. */
+    private const ELP_RESERVED_TABS = ['props', 'volume_horaire', 'mccc'];
+
     /**
      * Clés internes, jamais choisies à la main par un admin : « Bloc de choix »
      * n'existe qu'en convertissant un ELP déjà en place (cf.
@@ -183,6 +187,9 @@ final class NodeTypeController extends AbstractController
             'referentiels' => $referentiels->allOrdered(),
             'form' => $isNew ? [] : $this->formBuilderData($nodeType, $fields),
             'rules' => $isNew ? [] : $this->rulesByTab($nodeType),
+            'tabsFixed' => !$isNew && $this->tabsFixed($nodeType),
+            'ancestorLocked' => $isNew ? [] : $this->ancestorLocked($nodeType),
+            'reservedTabs' => $isNew || self::isFicheForm($nodeType) ? [] : self::ELP_RESERVED_TABS,
             'catalog' => $fields->allOrdered(),
             'usage' => $isNew || !self::isFicheForm($nodeType) ? [] : $this->usage->versionsUsing($nodeType),
             'concerned' => $isNew || !self::isFicheForm($nodeType) ? [] : $this->usage->formationsConcerned($nodeType),
@@ -242,11 +249,19 @@ final class NodeTypeController extends AbstractController
             ?: (new AsciiSlugger())->slug($label)->lower()->toString();
 
         $existing = $fields->findOneByKey($key);
+        // un champ ajouté se place à la fin du formulaire (et donc de son onglet)
+        $end = $this->lastPosition($nodeType, $fields) + 5;
         if (null !== $existing) {
             $this->addFlash('info', sprintf('Champ existant « %s » réutilisé tel quel.', $existing->getLabel()));
+            // formulaire de fiche : l'onglet est propre au formulaire, le champ réutilisé va dans l'onglet demandé
+            $tab = trim((string) $request->request->get('tab'));
+            if (self::isFicheForm($nodeType) && '' !== $tab && $tab !== $existing->getTab()) {
+                $nodeType->setFieldSetting($key, ['tab' => $tab, 'position' => $end]);
+            }
         } else {
             $field = (new FieldDef($key, $label))
-                ->setTab((string) $request->request->get('tab', 'props'));
+                ->setTab((string) $request->request->get('tab', 'props'))
+                ->setPosition($end);
             $this->applyFieldRequest($field, $request);
             $em->persist($field);
         }
@@ -384,6 +399,190 @@ final class NodeTypeController extends AbstractController
         return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
     }
 
+    /**
+     * Retire un champ du formulaire de ce type ; un champ hérité est seulement masqué dans la variante.
+     * Supprime le FieldDef du catalogue si plus aucun type ne l'utilise.
+     *
+     * @return bool vrai si le champ a seulement été masqué (champ hérité)
+     */
+    private function removeFromForm(NodeType $nodeType, FieldDef $field, EntityManagerInterface $em, NodeTypeRepository $types): bool
+    {
+        $key = $field->getKey();
+        $parent = $nodeType->getParent();
+        if (null !== $parent && \array_key_exists($key, $this->forms->capabilities($parent))) {
+            $nodeType->setCapabilities(array_merge($nodeType->getCapabilities(), [$key => false]));
+            $em->flush();
+
+            return true;
+        }
+        $this->setCapability($nodeType, $key, false, false);
+        $em->flush();
+
+        if (!$field->isSystem() && 0 === $types->countUsingCapability($key)) {
+            $em->remove($field);
+            $em->flush();
+        }
+
+        return false;
+    }
+
+    /**
+     * Cadenas d'un champ : verrouillé = obligatoirement présent dans les formulaires qui dérivent de
+     * celui-ci (variantes) et dans la configuration des diplômes (non désactivable).
+     */
+    #[Route('/administration/node-types/{id}/champs/{fieldId}/verrou', name: 'node_type_field_lock', methods: ['POST'], requirements: ['fieldId' => '\d+'])]
+    public function fieldLock(NodeType $nodeType, int $fieldId, Request $request, EntityManagerInterface $em, FieldDefRepository $fields): Response
+    {
+        $field = $fields->find($fieldId);
+        if (null === $field || !\array_key_exists($field->getKey(), $this->forms->capabilities($nodeType))) {
+            throw $this->createNotFoundException();
+        }
+        if (null !== ($blocked = $this->impactGuard($nodeType, $request))) {
+            return $blocked;
+        }
+        $key = $field->getKey();
+        if (\in_array($key, $this->ancestorLocked($nodeType), true)) {
+            $this->addFlash('warning', sprintf('« %s » est imposé par le formulaire de départ.', $field->getLabel()));
+
+            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+        }
+
+        $lock = !$nodeType->isCapabilityLocked($key);
+        $locked = array_values(array_filter($nodeType->getLockedCapabilities(), static fn ($k) => $k !== $key));
+        if ($lock) {
+            $locked[] = $key;
+        }
+        $nodeType->setLockedCapabilities($locked);
+        $em->flush();
+        $this->addFlash('success', $lock
+            ? sprintf('« %s » est désormais obligatoirement présent dans les formulaires.', $field->getLabel())
+            : sprintf('« %s » n’est plus imposé.', $field->getLabel()));
+
+        return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+    }
+
+    /** @return list<string> champs verrouillés par un formulaire de départ (parent, grand-parent…) */
+    private function ancestorLocked(NodeType $nodeType): array
+    {
+        $out = [];
+        for ($t = $nodeType->getParent(); null !== $t; $t = $t->getParent()) {
+            array_push($out, ...$t->getLockedCapabilities());
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    private function isLockedInLineage(NodeType $nodeType, string $key): bool
+    {
+        return $nodeType->isCapabilityLocked($key) || \in_array($key, $this->ancestorLocked($nodeType), true);
+    }
+
+    /** Renomme un onglet du formulaire : ses champs et ses règles de validation suivent. */
+    #[Route('/administration/node-types/{id}/onglets/{tab}/renommer', name: 'node_type_tab_rename', methods: ['POST'])]
+    public function tabRename(NodeType $nodeType, string $tab, Request $request, EntityManagerInterface $em, FieldDefRepository $fields): Response
+    {
+        if (null !== ($blocked = $this->impactGuard($nodeType, $request))) {
+            return $blocked;
+        }
+        $back = $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+        $name = trim((string) $request->request->get('name'));
+        $tabs = $this->formBuilderData($nodeType, $fields);
+        if (!isset($tabs[$tab]) || !$this->tabEditable($nodeType, $tab)) {
+            $this->addFlash('warning', sprintf('L’onglet « %s » ne peut pas être renommé.', $tab));
+
+            return $back;
+        }
+        if ('' === $name || str_contains($name, '/') || $name === $tab) {
+            return $back;
+        }
+        if (isset($tabs[$name])) {
+            $this->addFlash('warning', sprintf('Un onglet « %s » existe déjà.', $name));
+
+            return $back;
+        }
+
+        foreach ($tabs[$tab] as $f) {
+            if ($f instanceof ResolvedField) {
+                $nodeType->setFieldSetting($f->getKey(), ['tab' => $name]);
+            } else {
+                // formulaire d'ELP : l'onglet est porté par le champ partagé
+                $f->setTab($name);
+            }
+        }
+        foreach ($nodeType->getValidationRules() as $rule) {
+            if ($rule->tab === $tab) {
+                $nodeType->removeValidationRule($rule->id);
+                $nodeType->addValidationRule(ValidationRule::fromArray(['tab' => $name] + $rule->toArray()));
+            }
+        }
+        $em->flush();
+        $this->addFlash('success', sprintf('Onglet renommé en « %s ».', $name));
+
+        return $back;
+    }
+
+    /** Supprime un onglet : ses champs sont retirés du formulaire (les champs verrouillés restent), ses règles supprimées. */
+    #[Route('/administration/node-types/{id}/onglets/{tab}/supprimer', name: 'node_type_tab_remove', methods: ['POST'])]
+    public function tabRemove(NodeType $nodeType, string $tab, Request $request, EntityManagerInterface $em, FieldDefRepository $fields, NodeTypeRepository $types): Response
+    {
+        if (null !== ($blocked = $this->impactGuard($nodeType, $request))) {
+            return $blocked;
+        }
+        $tabs = $this->formBuilderData($nodeType, $fields);
+        if (!isset($tabs[$tab]) || !$this->tabEditable($nodeType, $tab)) {
+            $this->addFlash('warning', sprintf('L’onglet « %s » ne peut pas être supprimé.', $tab));
+
+            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+        }
+
+        $kept = 0;
+        foreach ($tabs[$tab] as $f) {
+            $def = $f instanceof ResolvedField ? $f->def : $f;
+            if ($def->isLocked() || \in_array($def->getKey(), $this->ancestorLocked($nodeType), true)) {
+                ++$kept;
+                continue;
+            }
+            $this->removeFromForm($nodeType, $def, $em, $types);
+        }
+        foreach ($nodeType->getValidationRules() as $rule) {
+            if ($rule->tab === $tab) {
+                $nodeType->removeValidationRule($rule->id);
+            }
+        }
+        $em->flush();
+        $this->addFlash($kept > 0 ? 'warning' : 'info', $kept > 0
+            ? sprintf('Onglet « %s » vidé ; %d champ(s) verrouillé(s) conservé(s).', $tab, $kept)
+            : sprintf('Onglet « %s » supprimé.', $tab));
+
+        return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+    }
+
+    /**
+     * Onglets figés dans le code : ceux de la fiche matière (liste fixe, cf. FicheMatiereForms::TABS)
+     * et, pour un formulaire d'ELP, les onglets lus par le panneau (props, volume horaire, MCCC).
+     */
+    private function lastPosition(NodeType $nodeType, FieldDefRepository $fields): int
+    {
+        $max = 0;
+        foreach ($this->formBuilderData($nodeType, $fields) as $tabFields) {
+            foreach ($tabFields as $f) {
+                $max = max($max, $f instanceof ResolvedField ? $f->position : $f->getPosition());
+            }
+        }
+
+        return $max;
+    }
+
+    private function tabsFixed(NodeType $nodeType): bool
+    {
+        return FormScope::FicheMatiere === $nodeType->getScope();
+    }
+
+    private function tabEditable(NodeType $nodeType, string $tab): bool
+    {
+        return !$this->tabsFixed($nodeType) && (self::isFicheForm($nodeType) || !\in_array($tab, self::ELP_RESERVED_TABS, true));
+    }
+
     /** Retire le champ du formulaire de ce type ; supprime le FieldDef du catalogue si plus aucun autre type ne l'utilise. */
     #[Route('/administration/node-types/{id}/champs/{fieldId}/supprimer', name: 'node_type_field_remove', methods: ['POST'], requirements: ['fieldId' => '\d+'])]
     public function fieldRemove(NodeType $nodeType, int $fieldId, Request $request, EntityManagerInterface $em, FieldDefRepository $fields, NodeTypeRepository $types): Response
@@ -400,22 +599,16 @@ final class NodeTypeController extends AbstractController
             return $blocked;
         }
 
-        $key = $field->getKey();
-        $parent = $nodeType->getParent();
-        if (null !== $parent && \array_key_exists($key, $this->forms->capabilities($parent))) {
-            // champ hérité : la variante le masque, le formulaire de départ le garde
-            $nodeType->setCapabilities(array_merge($nodeType->getCapabilities(), [$key => false]));
-            $em->flush();
-            $this->addFlash('info', 'Champ masqué dans cette variante.');
+        if (\in_array($field->getKey(), $this->ancestorLocked($nodeType), true)) {
+            $this->addFlash('warning', sprintf('« %s » est imposé par le formulaire de départ : il ne peut pas être retiré.', $field->getLabel()));
 
             return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
         }
-        $this->setCapability($nodeType, $key, false, false);
-        $em->flush();
+        $hidden = $this->removeFromForm($nodeType, $field, $em, $types);
+        if ($hidden) {
+            $this->addFlash('info', 'Champ masqué dans cette variante.');
 
-        if (!$field->isSystem() && 0 === $types->countUsingCapability($key)) {
-            $em->remove($field);
-            $em->flush();
+            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
         }
 
         $this->addFlash('info', 'Champ retiré du formulaire.');
@@ -511,6 +704,11 @@ final class NodeTypeController extends AbstractController
         }
         if ($field->isLocked()) {
             $this->addFlash('warning', sprintf('« %s » est un champ verrouillé : il reste affiché.', $field->getLabel()));
+
+            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+        }
+        if (!$request->request->getBoolean('visible') && $this->isLockedInLineage($nodeType, $field->getKey())) {
+            $this->addFlash('warning', sprintf('« %s » est obligatoirement présent dans ce formulaire : il ne peut pas être masqué.', $field->getLabel()));
 
             return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
         }
