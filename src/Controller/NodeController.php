@@ -10,6 +10,7 @@ use App\FicheMatiere\EcValueResolver;
 use App\FicheMatiere\FicheMatiereAccess;
 use App\FicheMatiere\FicheMatiereLifecycle;
 use App\FicheMatiere\SourcePinner;
+use App\FieldType\ImageFieldType;
 use App\Maquette\AttributeCatalog;
 use App\Maquette\Doc\MaquetteDoc;
 use App\Maquette\Doc\TreeNode;
@@ -247,6 +248,7 @@ final class NodeController extends AbstractController
             'competencies' => array_values(array_filter(
                 array_map(static fn ($v) => trim((string) $v), $request->request->all('attr_competencies')),
             )),
+            'image' => ImageFieldType::clean($request->request->all("attr_$key")),
             'checkbox' => array_values(array_filter(
                 array_map(static fn ($v) => trim((string) $v), $request->request->all("attr_$key")),
             )),

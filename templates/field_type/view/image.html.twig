@@ -1,0 +1,10 @@
+{# Image en lecture ; cliquable si un lien http(s) est renseigné (nouvel onglet). #}
+{% if value is iterable and (value.src ?? '') is not empty %}
+    {% set img %}<img src="{{ value.src }}" alt="{{ def.label ?? '' }}" class="max-h-48 max-w-full rounded-lg object-contain">{% endset %}
+    {% set href = value.href ?? '' %}
+    {% if href matches '{^https?://}i' %}
+        <a href="{{ href }}" target="_blank" rel="noopener noreferrer" class="inline-block hover:opacity-90" title="{{ href }}">{{ img }}</a>
+    {% else %}
+        {{ img }}
+    {% endif %}
+{% endif %}

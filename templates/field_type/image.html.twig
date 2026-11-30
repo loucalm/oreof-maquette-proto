@@ -1,0 +1,37 @@
+{# Image téléversée + lien facultatif. Le fichier part tout de suite vers image_upload ;
+   seuls name[src] (URL renvoyée) et name[href] sont postés avec le formulaire. #}
+{% set cur = value is iterable ? value : {} %}
+{% set src = cur.src ?? '' %}
+<div class="{{ variant == 'param' ? 'mt-1 ' }}space-y-2"
+     data-controller="image-field"
+     data-image-field-url-value="{{ path('image_upload') }}">
+    <input type="hidden" name="{{ name }}[src]" value="{{ src }}" data-image-field-target="src">
+
+    <div class="flex items-start gap-3">
+        <div class="flex h-24 w-36 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-gray-300 bg-gray-50"
+             data-image-field-target="frame">
+            <img src="{{ src }}" alt="" class="max-h-full max-w-full object-contain{{ src is empty ? ' hidden' }}" data-image-field-target="preview">
+            <span class="text-gray-400{{ src is not empty ? ' hidden' }}" data-image-field-target="placeholder">{{ ux_icon('ph:image', {class: 'size-8'}) }}</span>
+        </div>
+        <div class="flex flex-col gap-2 text-sm">
+            <label class="inline-flex cursor-pointer items-center gap-2 font-medium text-indigo-600 hover:text-indigo-800">
+                {{ ux_icon('ph:image', {class: 'size-4'}) }}
+                <span data-image-field-target="pickLabel">{{ src is empty ? 'Choisir une image' : "Remplacer l'image" }}</span>
+                <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="sr-only"
+                       data-action="change->image-field#upload">
+            </label>
+            <button type="button" class="inline-flex items-center gap-2 text-gray-500 hover:text-red-600{{ src is empty ? ' hidden' }}"
+                    data-image-field-target="remove" data-action="image-field#remove">
+                {{ ux_icon('ph:trash', {class: 'size-4'}) }} Retirer
+            </button>
+            <span class="text-xs text-gray-500">PNG, JPEG, GIF ou WebP, 5 Mo max.</span>
+            <span class="text-xs text-red-600 hidden" data-image-field-target="error"></span>
+        </div>
+    </div>
+
+    <label class="flex items-center gap-2 text-sm">
+        <span class="shrink-0 text-gray-500">{{ ux_icon('ph:link', {class: 'size-4'}) }}</span>
+        <input type="url" name="{{ name }}[href]" value="{{ cur.href ?? '' }}" class="fld"
+               placeholder="Lien ouvert au clic sur l'image (facultatif) : https://…">
+    </label>
+</div>
