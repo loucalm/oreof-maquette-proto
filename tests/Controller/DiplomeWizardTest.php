@@ -83,7 +83,7 @@ final class DiplomeWizardTest extends WebTestCase
         $crawler = $this->client->request('GET', '/diplomes/nouveau/formulaires');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('form[action*="adapter"]'));
-        self::assertCount(0, $crawler->filter('turbo-frame#admin-content'));
+        self::assertCount(0, $crawler->filter('turbo-frame#forms-editor'));
         self::assertStringContainsString('seront recopiés à la création du type', $crawler->filter('[data-copy-note]')->text());
     }
 

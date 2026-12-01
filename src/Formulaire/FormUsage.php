@@ -32,6 +32,11 @@ final class FormUsage
     {
         $using = [];
         foreach ($this->versions->findAll() as $version) {
+            // formulaire d'élément de structure recopié pour la version
+            if (\in_array($form->getKey(), $version->config()->elementForms, true)) {
+                $using[$version->getId()] = $version;
+                continue;
+            }
             $canvas = $this->canvas->forConfig($version->config());
             foreach (CanvasSpec::FICHES as $fiche) {
                 foreach ($canvas->entries($fiche) as $entry) {

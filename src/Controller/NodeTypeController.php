@@ -14,6 +14,7 @@ use App\Formulaire\Copy\FieldGrafter;
 use App\Formulaire\Copy\FieldProposer;
 use App\Formulaire\Copy\MissingOriginFields;
 use App\Formulaire\FormResolver;
+use App\Formulaire\FormsEditorNav;
 use App\Formulaire\Preview\PreviewStarter;
 use App\Formulaire\FormUsage;
 use App\Formulaire\ResolvedField;
@@ -53,6 +54,9 @@ final class NodeTypeController extends AbstractController
      */
     private const INTERNAL_KEYS = ['bloc_choix'];
 
+    /** Cadre Turbo de l'éditeur de formulaires intégré (cf. formulaire/_editor_nav.html.twig). */
+    public const EDITOR_FRAME = 'forms-editor';
+
     public function __construct(
         private readonly FieldTypeRegistry $fieldTypes,
         private readonly TabValidator $validator,
@@ -65,8 +69,19 @@ final class NodeTypeController extends AbstractController
     }
 
     #[Route('/node-types', name: 'node_type_index', methods: ['GET'])]
-    public function index(NodeTypeRepository $repo): Response
+    public function index(NodeTypeRepository $repo, FormsEditorNav $nav, Request $request): Response
     {
+        $groups = $nav->forBase();
+        $vue = (string) $request->query->get('vue', 'canevas');
+        $selected = null;
+        foreach ($groups as $group) {
+            foreach ($group['items'] as $item) {
+                if (null !== $item['vue'] && $item['vue'] === $vue) {
+                    $selected = $item;
+                }
+            }
+        }
+
         $all = $repo->findAllOrdered();
         $isElp = static fn (NodeType $t) => NodeFamily::Parameter !== $t->getFamily()
             && NodeFamily::Competence !== $t->getFamily()
@@ -75,6 +90,9 @@ final class NodeTypeController extends AbstractController
         return $this->render('node_type/index.html.twig', [
             'library' => $this->library(array_values(array_filter($all, static fn (NodeType $t) => NodeFamily::Parameter === $t->getFamily()))),
             'elpTypes' => array_values(array_filter($all, $isElp)),
+            'nav' => $groups,
+            'vue' => null === $selected ? 'canevas' : $vue,
+            'selected' => $selected,
         ]);
     }
 
@@ -204,6 +222,8 @@ final class NodeTypeController extends AbstractController
             'previewable' => !$isNew && self::isPreviewable($nodeType),
             'retour' => $this->rememberedReturn($request, $nodeType),
             'embedded' => self::isEmbedded($request),
+            // éditeur intégré (modèle de base, onglet Formulaires d'un diplôme) : son propre cadre, distinct du cadre de l'administration
+            'frameId' => self::EDITOR_FRAME === $request->headers->get('Turbo-Frame') ? self::EDITOR_FRAME : 'admin-content',
         ]);
     }
 
@@ -914,7 +934,8 @@ final class NodeTypeController extends AbstractController
     /** Vrai si l'éditeur est chargé dans le cadre Turbo d'une autre page (étape « Formulaires » d'un diplôme). */
     private static function isEmbedded(Request $request): bool
     {
-        return 'admin-content' === $request->headers->get('Turbo-Frame') && str_starts_with((string) parse_url((string) $request->headers->get('referer'), \PHP_URL_PATH), '/diplomes/');
+        return self::EDITOR_FRAME === $request->headers->get('Turbo-Frame')
+            || ('admin-content' === $request->headers->get('Turbo-Frame') && str_starts_with((string) parse_url((string) $request->headers->get('referer'), \PHP_URL_PATH), '/diplomes/'));
     }
 
     /** URL de retour (canevas d'un diplôme), acceptée seulement si elle reste dans /diplomes/. */

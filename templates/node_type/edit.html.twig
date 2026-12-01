@@ -192,8 +192,8 @@
 {% endblock %}
 
 {% block body %}
-<turbo-frame id="admin-content">
-<div class="w-full" data-controller="impact">
+<turbo-frame id="{{ frameId|default('admin-content') }}">
+<div class="w-full" data-controller="impact" {% if not isNew %}data-form-key="{{ nodeType.key }}"{% endif %}>
     {% if retour and not embedded|default(false) %}
         <twig:Alerte type="info" class="mb-4" data-back-to-canvas>
             <p class="font-semibold">{{ 'node_type.edit.from_canvas_title'|trans({}, 'node_type') }}</p>
@@ -585,7 +585,7 @@
         </div>
 
         {# ─── panneau « Propriétés » du champ sélectionné ─── #}
-        <aside class="field-props rounded-lg border border-secondary-200 bg-surface lg:sticky lg:top-[13rem] lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto" aria-label="Propriétés du champ">
+        <aside data-editor-config class="field-props rounded-lg border border-secondary-200 bg-surface lg:sticky lg:top-[13rem] lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto" aria-label="Propriétés du champ">
             <div class="flex items-center justify-between gap-2 border-b border-secondary-200 px-4 py-3">
                 <span class="text-xs font-bold uppercase tracking-wide text-primary-600">Propriétés</span>
                 <button type="button" class="inline-flex h-7 w-7 items-center justify-center rounded text-secondary-400 hover:bg-secondary-100 hover:text-secondary-700" hidden
@@ -601,6 +601,22 @@
                                 <div class="text-xs text-secondary-500"><code>{{ f.key }}</code> · {{ fieldTypes[f.type] ?? f.type }} · onglet {{ tab }}</div>
                             </div>
                             {{ ui.fieldForm(path('node_type_field_edit', {id: nodeType.id, fieldId: f.id}), f, referentiels, fieldTypes, fieldTypesConfig, 'common.save'|trans({}, 'common'), not nodeType.isCapabilityLocked(f.key)) }}
+                            {# socle : présent et obligatoire dans tous les types de diplôme ; fixé par le modèle de base, figé dans une copie #}
+                            {% set inSocle = nodeType.isCapabilityLocked(f.key) %}
+                            {% if nodeType.copy %}
+                                <label class="flex items-start gap-2 text-sm text-secondary-500" title="{{ 'node_type.edit.socle_fixed'|trans({}, 'node_type') }}">
+                                    <input type="checkbox" data-socle-toggle disabled {{ inSocle ? 'checked' }} class="mt-0.5">
+                                    <span>{{ ux_icon('ph:lock-simple-fill', {class: 'icon'}) }} {{ 'node_type.edit.socle_label'|trans({}, 'node_type') }}<small class="block text-xs">{{ 'node_type.edit.socle_copy_help'|trans({}, 'node_type') }}</small></span>
+                                </label>
+                            {% elseif isParam %}
+                                <form method="post" action="{{ path('node_type_field_lock', {id: nodeType.id, fieldId: f.id}) }}">
+                                    {% if concerned is not empty %}<input type="hidden" name="confirmImpact" value="1">{% endif %}
+                                    <label class="flex items-start gap-2 text-sm text-secondary-800">
+                                        <input type="checkbox" data-socle-toggle {{ inSocle ? 'checked' }} onchange="this.form.requestSubmit()" class="mt-0.5">
+                                        <span>{{ ux_icon('ph:lock-simple', {class: 'icon'}) }} {{ 'node_type.edit.socle_label'|trans({}, 'node_type') }}<small class="block text-xs text-secondary-500">{{ 'node_type.edit.socle_base_help'|trans({}, 'node_type') }}</small></span>
+                                    </label>
+                                </form>
+                            {% endif %}
                         </div>
                     {% endif %}
                 {% endfor %}

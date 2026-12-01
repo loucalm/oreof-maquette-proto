@@ -13,7 +13,7 @@ use App\Enum\NodeFamily;
 use App\Form\Diplome\CanvasType;
 use App\Formulaire\Builtin\BuiltinScreenRegistry;
 use App\Formulaire\CanvasResolver;
-use App\Formulaire\DiplomeFormsNav;
+use App\Formulaire\FormsEditorNav;
 use App\Repository\NodeTypeRepository;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 
@@ -28,7 +28,7 @@ final class CanvasStep extends AbstractWizardStep
         private readonly CanvasResolver $canvas,
         private readonly BuiltinScreenRegistry $builtins,
         private readonly NodeTypeRepository $types,
-        private readonly DiplomeFormsNav $nav,
+        private readonly FormsEditorNav $nav,
     ) {
     }
 
@@ -138,7 +138,7 @@ final class CanvasStep extends AbstractWizardStep
             'formIds' => array_combine(array_map(static fn (NodeType $t) => $t->getKey(), $forms), array_map(static fn (NodeType $t) => $t->getId(), $forms)),
             'formLabels' => array_combine(array_map(static fn (NodeType $t) => $t->getKey(), $forms), array_map(static fn (NodeType $t) => $t->getLabel(), $forms)),
             'library' => $this->library($forms, $referenced),
-            'nav' => $this->nav->groups($draft->config()),
+            'nav' => $this->nav->forVersion($draft->config()),
             'formTree' => $this->formTree($forms, $referenced),
         ];
     }

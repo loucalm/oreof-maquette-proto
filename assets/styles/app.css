@@ -699,6 +699,9 @@ a.dnav-item:hover { background: var(--sec-100); color: var(--sec-800); }
     flex: 0 0 auto; padding: 0 6px; border-radius: 9999px; background: var(--sec-100);
     font-size: 11px; font-weight: 600; line-height: 18px; color: var(--sec-600);
 }
+.dnav-tag-added { background: color-mix(in oklab, var(--color-success-600, #16a34a) 14%, white); color: var(--color-success-700, #15803d); }
+.dnav-add { width: 100%; color: var(--pri); font-size: 13px; background: none; border-style: dashed; cursor: pointer; text-align: left; }
+.dnav-add:hover { background: color-mix(in oklab, var(--pri) 6%, white); }
 .dnav-canvas { margin-bottom: 12px; font-weight: 600; color: var(--sec-800); }
 .dnav-canvas .icon { color: var(--pri); }
 .dnav-empty { margin: 0 8px; font-size: 13px; color: #8b93a1; }

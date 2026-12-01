@@ -104,12 +104,17 @@ diplome:
         formation: Fiche formation
         parcours: Fiche parcours
         fiche_matiere: Fiche matière
-        elp: Éléments pédagogiques
+        structure: Structure
         empty: Aucun
-        shared: partagé
+        shared: modèle
+        added: ajouté
+        add_form: Formulaire
+        add_element: Type d'élément
+        base_title: Modèle de base
+        overview: Vue d'ensemble
         builtin_help: Écran intégré à l'application, listé pour information.
-        shared_help: "Formulaire partagé « %form% » : « Adapter » crée la variante propre à ce diplôme."
-        shared_intro: "Ce diplôme utilise le formulaire partagé « %form% », commun à d'autres diplômes : il n'est pas modifiable d'ici. « Adapter » crée une variante propre au diplôme et l'ouvre."
+        shared_help: "Formulaire du modèle de base « %form% » : il sera recopié pour ce diplôme à son prochain enregistrement."
+        shared_intro: "Ce diplôme désigne encore le formulaire du modèle de base « %form% », en lecture seule ici : il lui sera recopié au prochain enregistrement de la version."
         no_field: Aucun champ.
         loading: Chargement du formulaire…
       adapt_help: Crée une variante de ce formulaire pour ce diplôme et la choisit pour l'entrée.

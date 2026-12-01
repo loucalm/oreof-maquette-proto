@@ -84,6 +84,18 @@
     <p class="mt-1 text-sm text-secondary">{{ 'node_type.index.description'|trans({}, 'node_type') }}</p>
 </div>
 
+{% import 'formulaire/_editor_nav.html.twig' as editor %}
+{# éditeur du modèle de base : même mise en page que l'onglet Formulaires d'un type de diplôme #}
+<div class="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+{{ editor.nav(nav, vue, {label: 'diplome.wizard.formulaires.nav.overview'|trans({}, 'diplome'), icon: 'ph:squares-four'}, {formation: path('forms_editor_new', {fiche: 'formation'}), parcours: path('forms_editor_new', {fiche: 'parcours'})}, path('node_type_new')) }}
+<div class="min-w-0">
+{% if selected %}
+    <div data-view="editor">
+        <turbo-frame id="forms-editor" src="{{ path('node_type_edit', {id: selected.form.id, retour: app.request.requestUri}) }}">
+            <p class="rounded-lg border border-secondary-200 p-6 text-sm text-secondary-600">{{ 'diplome.wizard.formulaires.nav.loading'|trans({}, 'diplome') }}</p>
+        </turbo-frame>
+    </div>
+{% else %}
 <div class="space-y-6">
     <div>
         <div class="text-xs font-bold uppercase tracking-wide mb-2 text-primary-600">{{ 'node_type.index.param_title'|trans({}, 'node_type') }}</div>
@@ -103,5 +115,8 @@
         <div class="font-semibold mb-1 text-secondary-500">{{ 'node_type.index.internal_title'|trans({}, 'node_type') }}</div>
         <p>{{ 'node_type.index.internal_help'|trans({}, 'node_type') }}</p>
     </div>
+</div>
+{% endif %}
+</div>
 </div>
 {% endblock %}

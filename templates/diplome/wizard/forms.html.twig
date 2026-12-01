@@ -77,39 +77,7 @@
 
 {# Colonne de gauche : organisation du canevas, puis chaque formulaire du diplôme par catégorie.
    Écran intégré : pour information ; formulaire partagé : lecture seule + « Adapter » ; variante et ELP : éditeur. #}
-{% macro nav(groups, vue) %}
-    {% set icons = {formation: 'ph:graduation-cap', parcours: 'ph:git-branch', fiche_matiere: 'ph:book-open-text', elp: 'ph:tree-structure'} %}
-    {% set route = app.request.attributes.get('_route') %}
-    {% set params = app.request.attributes.get('_route_params') %}
-    <nav class="dnav lg:sticky lg:top-[calc(var(--topbar-height)+1rem)] lg:max-h-[calc(100vh-var(--topbar-height)-2rem)] lg:overflow-y-auto" aria-label="{{ 'diplome.wizard.formulaires.nav.title'|trans({}, 'diplome') }}" data-diplome-nav>
-        <a href="{{ path(route, params) }}" class="dnav-item dnav-canvas {{ vue == 'canevas' ? 'dnav-current' }}" {{ vue == 'canevas' ? 'aria-current="page"' }} data-vue="canevas">
-            {{ ux_icon('ph:list-bullets', {class: 'icon'}) }}<span class="dnav-item-label">{{ 'diplome.wizard.formulaires.nav.canvas'|trans({}, 'diplome') }}</span>
-        </a>
-        {% for group in groups %}
-            <section class="dnav-group" data-nav-group="{{ group.key }}">
-                <h3 class="dnav-group-title">{{ ux_icon(icons[group.key], {class: 'icon'}) }} {{ ('diplome.wizard.formulaires.nav.' ~ group.key)|trans({}, 'diplome') }}</h3>
-                {% if group.items is empty %}<p class="dnav-empty">{{ 'diplome.wizard.formulaires.nav.empty'|trans({}, 'diplome') }}</p>{% endif %}
-                <div class="dnav-list">
-                    {% for item in group.items %}
-                        {% if item.builtin %}
-                            <div class="dnav-item dnav-muted" title="{{ 'diplome.wizard.formulaires.nav.builtin_help'|trans({}, 'diplome') }}">
-                                {{ ux_icon('ph:puzzle-piece', {class: 'icon'}) }}<span class="dnav-item-label">{{ item.label }}</span>
-                            </div>
-                        {% else %}
-                            {% set current = item.vue == vue %}
-                            <a href="{{ path(route, params|merge({vue: item.vue})) }}" data-vue="{{ item.vue }}"
-                               class="dnav-item {{ current ? 'dnav-current' }} {{ not item.editable ? 'dnav-shared' }}" {{ current ? 'aria-current="page"' }}
-                               {% if not item.editable %}title="{{ 'diplome.wizard.formulaires.nav.shared_help'|trans({'%form%': item.form.label}, 'diplome') }}"{% endif %}>
-                                <span class="dnav-item-label">{{ item.label }}</span>
-                                {% if not item.editable %}<span class="dnav-tag">{{ 'diplome.wizard.formulaires.nav.shared'|trans({}, 'diplome') }}</span>{% endif %}
-                            </a>
-                        {% endif %}
-                    {% endfor %}
-                </div>
-            </section>
-        {% endfor %}
-    </nav>
-{% endmacro %}
+{% import 'formulaire/_editor_nav.html.twig' as editor %}
 
 {% block step_content %}
 {% set vue = app.request.query.get('vue', 'canevas') %}
@@ -122,13 +90,14 @@
     <p data-copy-note class="mb-4 flex items-start gap-2 rounded-lg border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-secondary-800">{{ ux_icon('ph:copy', {class: 'icon mt-0.5 text-primary-600'}) }} {{ 'diplome.wizard.formulaires.copy_note'|trans({}, 'diplome') }}</p>
 {% endif %}
 <div class="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
-{{ _self.nav(nav, vue) }}
+{% set addForm = version is defined ? {formation: path('diplome_forms_new', {id: type.id, versionId: version.id, fiche: 'formation'}), parcours: path('diplome_forms_new', {id: type.id, versionId: version.id, fiche: 'parcours'})} : {} %}
+{{ editor.nav(nav, vue, {label: 'diplome.wizard.formulaires.nav.canvas'|trans({}, 'diplome'), icon: 'ph:list-bullets'}, addForm) }}
 <div class="min-w-0">
 {% if selected %}
     {% if selected.editable and not creating %}
         {# éditeur de formulaire intégré : ses actions restent dans ce cadre (cf. NodeTypeController, mode intégré) #}
         <div data-view="editor">
-            <turbo-frame id="admin-content" src="{{ path('node_type_edit', {id: selected.form.id, retour: app.request.pathInfo}) }}">
+            <turbo-frame id="forms-editor" src="{{ path('node_type_edit', {id: selected.form.id, retour: app.request.pathInfo}) }}">
                 <p class="rounded-lg border border-secondary-200 p-6 text-sm text-secondary-600">{{ 'diplome.wizard.formulaires.nav.loading'|trans({}, 'diplome') }}</p>
             </turbo-frame>
         </div>

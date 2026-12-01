@@ -1,0 +1,44 @@
+{# Colonne de gauche de l'éditeur de formulaires (cf. App\Formulaire\FormsEditorNav), commune au modèle de base et aux types de diplôme.
+   options : overview = {label, icon} (premier lien, vue « canevas ») ; addFormUrl(fiche) via addForm = {formation: url, parcours: url} ; addStructureUrl. #}
+{% macro nav(groups, vue, overview, addForm = {}, addStructureUrl = null) %}
+    {% set icons = {formation: 'ph:graduation-cap', parcours: 'ph:git-branch', fiche_matiere: 'ph:book-open-text', structure: 'ph:tree-structure'} %}
+    {% set route = app.request.attributes.get('_route') %}
+    {% set params = app.request.attributes.get('_route_params')|merge(app.request.query.all|filter((v, k) => k != 'vue')) %}
+    <nav data-editor-nav class="dnav lg:sticky lg:top-[calc(var(--topbar-height)+1rem)] lg:max-h-[calc(100vh-var(--topbar-height)-2rem)] lg:overflow-y-auto" aria-label="{{ 'diplome.wizard.formulaires.nav.title'|trans({}, 'diplome') }}">
+        <a href="{{ path(route, params) }}" class="dnav-item dnav-canvas {{ vue == 'canevas' ? 'dnav-current' }}" {{ vue == 'canevas' ? 'aria-current="page"' }} data-vue="canevas">
+            {{ ux_icon(overview.icon, {class: 'icon'}) }}<span class="dnav-item-label">{{ overview.label }}</span>
+        </a>
+        {% for group in groups %}
+            <section class="dnav-group" data-nav-group="{{ group.key }}">
+                <h3 class="dnav-group-title">{{ ux_icon(icons[group.key], {class: 'icon'}) }} {{ ('diplome.wizard.formulaires.nav.' ~ group.key)|trans({}, 'diplome') }}</h3>
+                {% if group.items is empty %}<p class="dnav-empty">{{ 'diplome.wizard.formulaires.nav.empty'|trans({}, 'diplome') }}</p>{% endif %}
+                <div class="dnav-list">
+                    {% for item in group.items %}
+                        {% if item.builtin %}
+                            <div class="dnav-item dnav-muted" title="{{ 'diplome.wizard.formulaires.nav.builtin_help'|trans({}, 'diplome') }}">
+                                {{ ux_icon('ph:puzzle-piece', {class: 'icon'}) }}<span class="dnav-item-label">{{ item.label }}</span>
+                            </div>
+                        {% else %}
+                            {% set current = item.vue == vue %}
+                            <a href="{{ path(route, params|merge({vue: item.vue})) }}" data-vue="{{ item.vue }}"
+                               class="dnav-item {{ current ? 'dnav-current' }} {{ not item.editable ? 'dnav-shared' }}" {{ current ? 'aria-current="page"' }}
+                               {% if not item.editable %}title="{{ 'diplome.wizard.formulaires.nav.shared_help'|trans({'%form%': item.form.label}, 'diplome') }}"{% endif %}>
+                                <span class="dnav-item-label">{{ item.label }}</span>
+                                {% if item.added %}<span class="dnav-tag dnav-tag-added">{{ 'diplome.wizard.formulaires.nav.added'|trans({}, 'diplome') }}</span>{% endif %}
+                                {% if not item.editable %}<span class="dnav-tag">{{ 'diplome.wizard.formulaires.nav.shared'|trans({}, 'diplome') }}</span>{% endif %}
+                            </a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                {% if addForm[group.key] is defined %}
+                    <form method="post" action="{{ addForm[group.key] }}" data-add-form>
+                        {% include 'diplome/_csrf.html.twig' %}
+                        <button class="dnav-item dnav-add">{{ ux_icon('ph:plus', {class: 'icon'}) }}<span class="dnav-item-label">{{ 'diplome.wizard.formulaires.nav.add_form'|trans({}, 'diplome') }}</span></button>
+                    </form>
+                {% elseif group.key == 'structure' and addStructureUrl %}
+                    <a href="{{ addStructureUrl }}" data-turbo-frame="_top" class="dnav-item dnav-add">{{ ux_icon('ph:plus', {class: 'icon'}) }}<span class="dnav-item-label">{{ 'diplome.wizard.formulaires.nav.add_element'|trans({}, 'diplome') }}</span></a>
+                {% endif %}
+            </section>
+        {% endfor %}
+    </nav>
+{% endmacro %}
