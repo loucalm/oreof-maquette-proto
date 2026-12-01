@@ -1,92 +1,97 @@
 {% extends wizard_layout|default('diplome/wizard/_layout.html.twig') %}
 
-{# Une ligne du canevas : une entrée de fiche, formulaire de la bibliothèque ou écran intégré. #}
+{# Une ligne du canevas : une entrée de fiche, formulaire de la bibliothèque ou écran intégré.
+   Grille à colonnes fixes (ordre | libellé | source | masquer | actions) pour que toutes les lignes s'alignent. #}
 {% macro row(r, fiche, builtins, formLabels, formIds = {}) %}
     {% set builtin = r.builtin.vars.value %}
     {% set screen = builtin ? builtins[fiche][builtin]|default({}) : {} %}
     {% set defaultLabel = builtin ? screen.label|default('') : formLabels[r.form.vars.value]|default('') %}
-    <div data-canvas-row data-entry="{{ r.key.vars.value }}" class="rounded-md border p-3 flex gap-3 items-center {{ r.hidden.vars.checked ? 'opacity-60' : '' }} border-secondary-200">
+    <div data-canvas-row data-entry="{{ r.key.vars.value }}" class="canvas-row {{ r.hidden.vars.checked ? 'canvas-row-hidden' : '' }} {{ builtin ? 'canvas-row-builtin' : '' }}">
         {{ form_widget(r.key) }}
         {{ form_widget(r.builtin) }}
         {{ form_widget(r.position) }}
-        <div class="flex gap-1 shrink-0 text-xs">
-            <button type="button" data-action="canvas#up" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm" title="{{ 'diplome.wizard.formulaires.up'|trans({}, 'diplome') }}" aria-label="{{ 'diplome.wizard.formulaires.up'|trans({}, 'diplome') }}">↑</button>
-            <button type="button" data-action="canvas#down" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm" title="{{ 'diplome.wizard.formulaires.down'|trans({}, 'diplome') }}" aria-label="{{ 'diplome.wizard.formulaires.down'|trans({}, 'diplome') }}">↓</button>
+        <div class="flex shrink-0 items-center">
+            <button type="button" data-action="canvas#up" class="inline-flex h-8 w-8 items-center justify-center rounded-md text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-900" title="{{ 'diplome.wizard.formulaires.up'|trans({}, 'diplome') }}" aria-label="{{ 'diplome.wizard.formulaires.up'|trans({}, 'diplome') }}">{{ ux_icon('ph:arrow-up', {class: 'icon'}) }}</button>
+            <button type="button" data-action="canvas#down" class="inline-flex h-8 w-8 items-center justify-center rounded-md text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-900" title="{{ 'diplome.wizard.formulaires.down'|trans({}, 'diplome') }}" aria-label="{{ 'diplome.wizard.formulaires.down'|trans({}, 'diplome') }}">{{ ux_icon('ph:arrow-down', {class: 'icon'}) }}</button>
         </div>
-        <div class="flex-1 min-w-0">
-            {{ form_widget(r.label, {attr: {placeholder: defaultLabel, 'aria-label': 'diplome.wizard.formulaires.label'|trans({}, 'diplome'), class: 'w-full rounded-md border px-2 py-1.5 text-sm'}}) }}
+        <div class="min-w-0">
+            {{ form_widget(r.label, {attr: {placeholder: defaultLabel, 'aria-label': 'diplome.wizard.formulaires.label'|trans({}, 'diplome'), class: 'fld w-full'}}) }}
             {{ form_errors(r.label) }}
         </div>
-        {% if builtin %}
-            <div class="w-56 shrink-0">
-                <span class="inline-block text-xs px-2 py-1 rounded bg-primary-50">{{ 'diplome.wizard.formulaires.builtin'|trans({}, 'diplome') }}</span>
+        <div class="min-w-0">
+            {% if builtin %}
+                <span class="inline-flex items-center gap-1.5 rounded-md bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-700">{{ ux_icon('ph:puzzle-piece', {class: 'icon'}) }} {{ 'diplome.wizard.formulaires.builtin'|trans({}, 'diplome') }}</span>
                 {{ form_errors(r.form) }}
-            </div>
-            {% do r.form.setRendered %}
-            {% if screen.hideable|default(false) %}
-                <div class="flex items-center gap-2 text-sm whitespace-nowrap">
-                    {{ form_widget(r.hidden) }}
-                    {{ form_label(r.hidden) }}
-                </div>
+                {% do r.form.setRendered %}
+            {% else %}
+                {{ form_widget(r.form, {attr: {class: 'fld w-full'}}) }}
+                {{ form_errors(r.form) }}
+            {% endif %}
+        </div>
+        <div class="flex items-center gap-2 text-sm whitespace-nowrap">
+            {% if not builtin or screen.hideable|default(false) %}
+                {{ form_widget(r.hidden) }}
+                {{ form_label(r.hidden) }}
             {% else %}
                 {% do r.hidden.setRendered %}
             {% endif %}
-        {% else %}
-            <div class="w-56 shrink-0">
-                {{ form_widget(r.form, {attr: {class: 'fld w-full'}}) }}
-                {{ form_errors(r.form) }}
-            </div>
-            <div class="flex items-center gap-2 text-sm whitespace-nowrap">
-                {{ form_widget(r.hidden) }}
-                {{ form_label(r.hidden) }}
-            </div>
-            {% set formKey = r.form.vars.value %}
-            {% if r.key.vars.value and formKey and formIds[formKey] is defined %}
-                <div class="flex gap-1 shrink-0 text-xs">
-                    <button type="submit" form="adapt-{{ fiche }}-{{ r.key.vars.value }}" formnovalidate class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm" title="{{ 'diplome.wizard.formulaires.adapt_help'|trans({}, 'diplome') }}">{{ 'diplome.wizard.formulaires.adapt'|trans({}, 'diplome') }}</button>
-                    <a href="{{ path('node_type_edit', {id: formIds[formKey], retour: app.request.pathInfo}) }}" data-turbo-frame="_top" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'diplome.wizard.formulaires.modify'|trans({}, 'diplome') }}</a>
-                </div>
+        </div>
+        <div class="flex items-center justify-end gap-1">
+            {% if not builtin %}
+                {% if not r.key.vars.value %}
+                    <span class="rounded bg-success-50 px-1.5 py-0.5 text-xs font-semibold text-success-700">{{ 'diplome.wizard.formulaires.added'|trans({}, 'diplome') }}</span>
+                {% endif %}
+                {% set formKey = r.form.vars.value %}
+                {% if r.key.vars.value and formKey and formIds[formKey] is defined %}
+                    <button type="submit" form="adapt-{{ fiche }}-{{ r.key.vars.value }}" formnovalidate class="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-surface px-2.5 text-sm font-medium text-secondary-700 transition-colors hover:bg-secondary-100 hover:text-secondary-900" title="{{ 'diplome.wizard.formulaires.adapt_help'|trans({}, 'diplome') }}">{{ 'diplome.wizard.formulaires.adapt'|trans({}, 'diplome') }}</button>
+                {% endif %}
+                <button type="button" data-action="canvas#remove" class="inline-flex h-8 w-8 items-center justify-center rounded-md text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-900 hover:!bg-danger-50 hover:!text-danger-600" title="{{ 'diplome.wizard.formulaires.remove'|trans({}, 'diplome') }}" aria-label="{{ 'diplome.wizard.formulaires.remove'|trans({}, 'diplome') }}">{{ ux_icon('ph:trash', {class: 'icon'}) }}</button>
             {% endif %}
-            <button type="button" data-action="canvas#remove" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs shrink-0">{{ 'diplome.wizard.formulaires.remove'|trans({}, 'diplome') }}</button>
-            {% if not r.key.vars.value %}
-                <span class="shrink-0 text-xs px-1.5 py-0.5 rounded bg-primary-50">{{ 'diplome.wizard.formulaires.added'|trans({}, 'diplome') }}</span>
-            {% endif %}
-        {% endif %}
+        </div>
     </div>
 {% endmacro %}
 
 {% block step_content %}
-<p class="text-sm mb-4 text-secondary-500">{{ 'diplome.wizard.formulaires.help'|trans({}, 'diplome') }}</p>
+<p class="mb-4 text-sm text-secondary-600">{{ 'diplome.wizard.formulaires.help'|trans({}, 'diplome') }}</p>
 {{ form_start(form, {attr: {id: 'wizard-form', class: 'space-y-6', 'data-controller': 'dirty-form'}}) }}
     {{ form_errors(form) }}
 
-    <div class="grid gap-6 lg:grid-cols-[1fr_280px] items-start">
+    <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <div class="space-y-6">
             {% for fiche in ['formation', 'parcours'] %}
                 {% set proto = _self.row(form[fiche].vars.prototype, fiche, builtins, formLabels) %}
-                <section class="rounded-lg border p-4 border-secondary-200" data-fiche="{{ fiche }}" data-controller="canvas" data-canvas-prototype-value="{{ proto|e('html_attr') }}" data-canvas-index-value="{{ form[fiche]|keys|reduce((max, k) => k >= max ? k + 1 : max, 0) }}">
-                    <h3 class="text-sm font-semibold">{{ ('diplome.wizard.formulaires.fiche.' ~ fiche)|trans({}, 'diplome') }}</h3>
-                    <p class="text-xs mt-1 mb-3 text-secondary-500">{{ ('diplome.wizard.formulaires.fiche_help.' ~ fiche)|trans({}, 'diplome') }}</p>
-                    {{ form_errors(form[fiche]) }}
-                    <div data-canvas-target="list" class="space-y-2">
-                        {% for r in form[fiche] %}
-                            {{ _self.row(r, fiche, builtins, formLabels, formIds) }}
-                        {% endfor %}
+                <section class="overflow-hidden rounded-lg border border-secondary-200" data-fiche="{{ fiche }}" data-controller="canvas" data-canvas-prototype-value="{{ proto|e('html_attr') }}" data-canvas-index-value="{{ form[fiche]|keys|reduce((max, k) => k >= max ? k + 1 : max, 0) }}">
+                    <header class="flex flex-wrap items-start justify-between gap-3 border-b border-secondary-200 bg-secondary-50 px-4 py-3">
+                        <div>
+                            <h3 class="flex items-center gap-2 text-sm font-bold text-secondary-900">{{ ux_icon(fiche == 'formation' ? 'ph:graduation-cap' : 'ph:git-branch', {class: 'icon text-primary-600'}) }} {{ ('diplome.wizard.formulaires.fiche.' ~ fiche)|trans({}, 'diplome') }}</h3>
+                            <p class="mt-0.5 text-xs text-secondary-600">{{ ('diplome.wizard.formulaires.fiche_help.' ~ fiche)|trans({}, 'diplome') }}</p>
+                        </div>
+                        {% set previewUrl = version is defined ? path('diplome_canvas_preview', {id: type.id, versionId: version.id}) : path('diplome_wizard_canvas_preview') %}
+                        <button type="submit" name="fiche" value="{{ fiche }}" formaction="{{ previewUrl }}" formtarget="_blank" class="inline-flex h-8 items-center gap-1.5 rounded-md border border-secondary-300 bg-surface px-2.5 text-sm font-medium text-secondary-700 transition-colors hover:bg-secondary-100" title="{{ 'diplome.wizard.formulaires.preview_help'|trans({}, 'diplome') }}">{{ ux_icon('ph:eye', {class: 'icon'}) }} {{ 'diplome.wizard.formulaires.preview'|trans({}, 'diplome') }} ↗</button>
+                    </header>
+                    <div class="p-4">
+                        {{ form_errors(form[fiche]) }}
+                        <div data-canvas-target="list" class="space-y-2">
+                            {% for r in form[fiche] %}
+                                {{ _self.row(r, fiche, builtins, formLabels, formIds) }}
+                            {% endfor %}
+                        </div>
+                        <button type="button" data-action="canvas#add" class="mt-3 flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-secondary-300 px-3 py-2 text-sm font-medium text-secondary-700 transition-colors hover:bg-secondary-100">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'diplome.wizard.formulaires.add'|trans({}, 'diplome') }}</button>
                     </div>
-                    {% set previewUrl = version is defined ? path('diplome_canvas_preview', {id: type.id, versionId: version.id}) : path('diplome_wizard_canvas_preview') %}
-                    <button type="submit" name="fiche" value="{{ fiche }}" formaction="{{ previewUrl }}" formtarget="_blank" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm mt-3 mr-2" title="{{ 'diplome.wizard.formulaires.preview_help'|trans({}, 'diplome') }}">{{ ux_icon('ph:eye', {class: 'icon'}) }} {{ 'diplome.wizard.formulaires.preview'|trans({}, 'diplome') }} ↗</button>
-                    <button type="button" data-action="canvas#add" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm mt-3">{{ 'diplome.wizard.formulaires.add'|trans({}, 'diplome') }}</button>
                 </section>
             {% endfor %}
 
             {# Fiche matière : une seule entrée, dont seul le formulaire se choisit (ni ajout, ni masquage, ni ordre) #}
-            <section class="rounded-lg border p-4 border-secondary-200" data-fiche="fiche_matiere">
-                <h3 class="text-sm font-semibold">{{ 'diplome.wizard.formulaires.fiche.fiche_matiere'|trans({}, 'diplome') }}</h3>
-                <p class="text-xs mt-1 mb-3 text-secondary-500">{{ 'diplome.wizard.formulaires.fiche_help.fiche_matiere'|trans({}, 'diplome') }}</p>
+            <section class="overflow-hidden rounded-lg border border-secondary-200" data-fiche="fiche_matiere">
+                <header class="border-b border-secondary-200 bg-secondary-50 px-4 py-3">
+                    <h3 class="flex items-center gap-2 text-sm font-bold text-secondary-900">{{ ux_icon('ph:book-open-text', {class: 'icon text-primary-600'}) }} {{ 'diplome.wizard.formulaires.fiche.fiche_matiere'|trans({}, 'diplome') }}</h3>
+                    <p class="mt-0.5 text-xs text-secondary-600">{{ 'diplome.wizard.formulaires.fiche_help.fiche_matiere'|trans({}, 'diplome') }}</p>
+                </header>
+                <div class="p-4">
                 {{ form_errors(form.fiche_matiere) }}
                 {% for r in form.fiche_matiere %}
                     {% set formKey = r.form.vars.value %}
-                    <div data-entry="{{ r.key.vars.value }}" class="rounded-md border p-3 flex gap-3 items-center border-secondary-200">
+                    <div data-entry="{{ r.key.vars.value }}" class="flex items-center gap-3 rounded-lg border border-secondary-200 px-2.5 py-2">
                         {{ form_widget(r.key) }}
                         {{ form_widget(r.builtin) }}
                         {{ form_widget(r.position) }}
@@ -97,29 +102,36 @@
                         </div>
                         {% if r.key.vars.value and formKey and formIds[formKey] is defined %}
                             <div class="flex gap-1 shrink-0 text-xs">
-                                <button type="submit" form="adapt-fiche_matiere-{{ r.key.vars.value }}" formnovalidate class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm" title="{{ 'diplome.wizard.formulaires.adapt_help'|trans({}, 'diplome') }}">{{ 'diplome.wizard.formulaires.adapt'|trans({}, 'diplome') }}</button>
-                                <a href="{{ path('node_type_edit', {id: formIds[formKey], retour: app.request.pathInfo}) }}" data-turbo-frame="_top" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'diplome.wizard.formulaires.modify'|trans({}, 'diplome') }}</a>
+                                <button type="submit" form="adapt-fiche_matiere-{{ r.key.vars.value }}" formnovalidate class="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-surface px-2.5 text-sm font-medium text-secondary-700 transition-colors hover:bg-secondary-100 hover:text-secondary-900" title="{{ 'diplome.wizard.formulaires.adapt_help'|trans({}, 'diplome') }}">{{ 'diplome.wizard.formulaires.adapt'|trans({}, 'diplome') }}</button>
                             </div>
                         {% endif %}
                     </div>
                 {% endfor %}
+                </div>
             </section>
         </div>
 
-        <aside class="rounded-lg border p-4 border-secondary-200">
-            <h3 class="text-sm font-semibold">{{ 'diplome.wizard.formulaires.library_title'|trans({}, 'diplome') }}</h3>
-            <p class="text-xs mt-1 text-secondary-500">{{ 'diplome.wizard.formulaires.library_help'|trans({}, 'diplome') }}</p>
-            <div class="space-y-1 pt-3">
+        <aside class="overflow-hidden rounded-lg border border-secondary-200 lg:sticky lg:top-[calc(var(--topbar-height)+1rem)]">
+            <header class="border-b border-secondary-200 bg-secondary-50 px-4 py-3">
+                <h3 class="flex items-center gap-2 text-sm font-bold text-secondary-900">{{ ux_icon('ph:books', {class: 'icon text-primary-600'}) }} {{ 'diplome.wizard.formulaires.library_title'|trans({}, 'diplome') }}</h3>
+                <p class="mt-0.5 text-xs text-secondary-600">{{ 'diplome.wizard.formulaires.library_help'|trans({}, 'diplome') }}</p>
+            </header>
+            <ul class="divide-y divide-secondary-100">
                 {% for item in library %}
-                    <div class="text-sm leading-tight" style="padding-left: {{ 12 * item.depth }}px">
-                        {% if item.depth > 0 %}<span class="text-secondary-500">↳</span> {% endif %}
-                        <span>{{ item.form.label }}</span>
-                        <span class="text-xs text-secondary-500">({{ item.form.key }})</span>
-                        {% if item.form.parent %}<span class="text-xs px-1 py-0.5 rounded bg-primary-50">{{ 'diplome.wizard.formulaires.variant'|trans({}, 'diplome') }}</span>{% endif %}
-                        <span class="text-xs text-secondary-500">{{ item.form.scope.value }}</span>
-                    </div>
+                    <li class="px-4 py-2 text-sm leading-tight" style="padding-left: {{ 16 + 14 * item.depth }}px">
+                        <div class="flex items-center gap-1.5">
+                            {% if item.depth > 0 %}<span class="text-secondary-500">↳</span>{% endif %}
+                            <span class="font-medium text-secondary-800">{{ item.form.label }}</span>
+                            {% if item.form.parent %}<span class="rounded bg-primary-50 px-1 py-0.5 text-[11px] font-semibold text-primary-700">{{ 'diplome.wizard.formulaires.variant'|trans({}, 'diplome') }}</span>{% endif %}
+                        </div>
+                        <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-secondary-600">
+                            {# clé et périmètre passent à la ligne dans la colonne étroite #}
+                            <code class="break-all">{{ item.form.key }}</code>
+                            <span class="rounded bg-secondary-100 px-1.5 py-0.5">{{ item.form.scope.value }}</span>
+                        </div>
+                    </li>
                 {% endfor %}
-            </div>
+            </ul>
         </aside>
     </div>
     {{ form_rest(form) }}

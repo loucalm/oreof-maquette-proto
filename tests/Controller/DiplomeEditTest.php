@@ -55,6 +55,21 @@ final class DiplomeEditTest extends WebTestCase
         return $formation;
     }
 
+    public function testStepsAreShownAsNumberedWizardSteps(): void
+    {
+        $crawler = $this->client->request('GET', $this->editPath($this->type('BUT'), 'formulaires'));
+
+        self::assertResponseIsSuccessful();
+        $steps = $crawler->filter('nav.wsteps a.wstep');
+        self::assertGreaterThan(1, $steps->count());
+        self::assertSame('1', trim($steps->first()->filter('.wstep-num')->text()));
+        $current = $crawler->filter('nav.wsteps a.wstep-current[aria-current=page]');
+        self::assertCount(1, $current);
+        self::assertSame('formulaires', $current->attr('data-step'));
+        // les entrées du canevas s'alignent en colonnes
+        self::assertGreaterThan(0, $crawler->filter('[data-fiche=formation] .canvas-row')->count());
+    }
+
     public function testMcccStepRestrictsTypesForTheWholeFormation(): void
     {
         $type = $this->type('BUT');

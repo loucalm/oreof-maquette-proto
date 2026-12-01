@@ -688,3 +688,43 @@ dialog.help-drawer:modal {
 /* dans le panneau étroit, le formulaire du champ passe sur une colonne */
 .field-props form.grid { grid-template-columns: minmax(0, 1fr); border: 0; padding: 0; }
 .field-props form.grid > * { grid-column: auto; }
+
+/* ─── étapes d'un diplôme, façon wizard sur toute la largeur ─── */
+.wsteps-list {
+    display: flex; width: 100%; overflow-x: auto; padding: 8px;
+    border: 1px solid var(--sec-200); border-radius: 12px; background: var(--c-surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / .05);
+}
+.wsteps-item { position: relative; flex: 1 1 0; min-width: 8.5rem; display: flex; align-items: center; }
+/* trait reliant une étape à la suivante */
+.wsteps-item:not(:last-child)::after {
+    content: ""; flex: 1 1 auto; min-width: 12px; height: 2px; margin: 0 6px; border-radius: 2px; background: var(--sec-200);
+}
+.wstep {
+    display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; padding: 8px 12px;
+    border-radius: 9999px; color: var(--sec-700); font-size: 14px; font-weight: 600; white-space: nowrap;
+    transition: background-color .15s, color .15s;
+}
+.wstep:hover { background: var(--sec-100); color: var(--sec-800); }
+.wstep:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; }
+.wstep-num {
+    display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 auto; border-radius: 9999px;
+    border: 2px solid var(--sec-300); background: var(--c-surface); color: var(--sec-700); font-size: 12px; font-weight: 700;
+}
+.wstep-label { overflow: hidden; text-overflow: ellipsis; }
+.wstep-current, .wstep-current:hover { background: color-mix(in oklab, var(--pri) 10%, white); color: var(--pri); }
+.wstep-current .wstep-num { border-color: var(--pri); background: var(--pri); color: white; }
+
+/* ─── canevas des fiches (diplôme › Formulaires) : lignes alignées en colonnes ─── */
+.canvas-row {
+    display: grid; align-items: center; gap: 8px 12px; padding: 8px 10px;
+    grid-template-columns: auto minmax(0, 1fr);
+    border: 1px solid var(--sec-200); border-radius: 8px; background: var(--c-surface);
+}
+.canvas-row > input[type=hidden] { display: none; }
+@media (min-width: 64rem) {
+    .canvas-row { grid-template-columns: auto minmax(12rem, 1fr) minmax(12rem, 1fr) 6rem 13rem; }
+}
+.canvas-row:hover { border-color: var(--sec-300); }
+.canvas-row-builtin { background: var(--sec-50); }
+.canvas-row-hidden { opacity: .6; }

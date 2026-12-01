@@ -68,7 +68,7 @@ final class CanvasAdaptTest extends WebTestCase
         self::assertSame($variant->getKey(), $draft->config()->canvas->entry(CanvasSpec::PARCOURS, 'organisation')->form);
     }
 
-    public function testCanvasRowsOfferAdaptAndModify(): void
+    public function testCanvasRowsOfferAdaptOnly(): void
     {
         $but = $this->type('BUT');
         $path = sprintf('/diplomes/%d/versions/%d/formulaires', $but->getId(), $but->latestVersion()->getId());
@@ -77,8 +77,8 @@ final class CanvasAdaptTest extends WebTestCase
 
         $presentation = $crawler->filter('[data-fiche="formation"] [data-entry="presentation"]');
         self::assertCount(1, $presentation->filter('button[form^="adapt-"]'));
-        $socle = $this->em->getRepository(NodeType::class)->findOneBy(['key' => 'param_presentation_formation']);
-        self::assertCount(1, $presentation->filter(sprintf('a[href="/node-types/%d/edit?retour=%s"]', $socle->getId(), $path)));
+        // pas de « Modifier » : modifier le formulaire partagé passe par « Adapter » (variante propre au diplôme)
+        self::assertCount(0, $presentation->filter('a[href*="/node-types/"]'));
         self::assertCount(0, $crawler->filter('[data-fiche="formation"] [data-entry="structure"] button[form^="adapt-"]'));
         // « Adapter » quitte l'écran : une saisie non enregistrée du canevas est signalée avant
         self::assertSame('dirty-form', $crawler->filter('form#wizard-form')->attr('data-controller'));
