@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\NodeType;
+use App\Entity\TypeDiplomeVersion;
 use App\Enum\NodeFamily;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -68,6 +69,40 @@ class NodeTypeRepository extends ServiceEntityRepository implements ResetInterfa
         }
 
         return null;
+    }
+
+    /**
+     * Copies dont la chaîne d'origine atteint ce formulaire (copies de copies comprises),
+     * par type de diplôme puis année universitaire.
+     *
+     * @return list<NodeType>
+     */
+    public function findDescendantCopies(NodeType $form): array
+    {
+        $all = $this->findAll();
+        $found = [];
+        $frontier = [$form];
+        while ([] !== $frontier) {
+            $next = [];
+            foreach ($all as $t) {
+                if (null !== $t->getOrigin() && \in_array($t->getOrigin(), $frontier, true) && !\in_array($t, $found, true)) {
+                    $found[] = $t;
+                    $next[] = $t;
+                }
+            }
+            $frontier = $next;
+        }
+        $found = array_values(array_filter($found, static fn (NodeType $t) => $t->isCopy()));
+        usort($found, static fn (NodeType $a, NodeType $b) => [$a->getOwnerVersion()->getTypeDiplome()->getLabel(), $a->getOwnerVersion()->getAnneeUniversitaire(), $a->getId()]
+            <=> [$b->getOwnerVersion()->getTypeDiplome()->getLabel(), $b->getOwnerVersion()->getAnneeUniversitaire(), $b->getId()]);
+
+        return $found;
+    }
+
+    /** @return list<NodeType> formulaires recopiés appartenant à cette version */
+    public function findCopiesOf(TypeDiplomeVersion $version): array
+    {
+        return array_values(array_filter($this->findAllOrdered(), static fn (NodeType $t) => $t->getOwnerVersion() === $version));
     }
 
     public function reset(): void

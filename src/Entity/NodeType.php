@@ -130,6 +130,22 @@ class NodeType
     private ?NodeType $parent = null;
 
     /**
+     * Formulaire recopié pour créer celui-ci (copie à plat, pas un héritage) : sert seulement à
+     * savoir à qui proposer un champ ajouté au modèle de base. Null pour un formulaire du modèle de base.
+     */
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?NodeType $origin = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $copiedAt = null;
+
+    /** Version de type de diplôme à qui appartient cette copie ; null pour un formulaire du modèle de base. */
+    #[ORM\ManyToOne(targetEntity: TypeDiplomeVersion::class)]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    private ?TypeDiplomeVersion $ownerVersion = null;
+
+    /**
      * Réglages propres à ce formulaire, par clé de champ : libellé, aide,
      * obligatoire, onglet et position.
      *
@@ -435,6 +451,51 @@ class NodeType
         $this->parent = $parent;
 
         return $this;
+    }
+
+    public function getOrigin(): ?NodeType
+    {
+        return $this->origin;
+    }
+
+    public function setOrigin(?NodeType $origin): self
+    {
+        if ($origin === $this) {
+            throw new \DomainException('Un formulaire ne peut pas être sa propre origine.');
+        }
+        $this->origin = $origin;
+
+        return $this;
+    }
+
+    public function getCopiedAt(): ?\DateTimeImmutable
+    {
+        return $this->copiedAt;
+    }
+
+    public function setCopiedAt(?\DateTimeImmutable $copiedAt): self
+    {
+        $this->copiedAt = $copiedAt;
+
+        return $this;
+    }
+
+    public function getOwnerVersion(): ?TypeDiplomeVersion
+    {
+        return $this->ownerVersion;
+    }
+
+    public function setOwnerVersion(?TypeDiplomeVersion $ownerVersion): self
+    {
+        $this->ownerVersion = $ownerVersion;
+
+        return $this;
+    }
+
+    /** Copie appartenant à une version de type de diplôme (sinon : formulaire du modèle de base). */
+    public function isCopy(): bool
+    {
+        return null !== $this->ownerVersion;
     }
 
     /** @return array<string, array{label?: string, help?: string, required?: bool, tab?: string, position?: int}> */
