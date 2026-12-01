@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Formulaire;
+
+use App\Entity\NodeType;
+use App\Entity\TypeDiplome;
+use App\Entity\TypeDiplomeVersion;
+use App\Formulaire\Copy\FormCopier;
+use App\Formulaire\FormResolver;
+use App\Formulaire\ResolvedField;
+use App\Formulaire\VariantFactory;
+use App\Repository\NodeTypeRepository;
+use App\Tests\Support\DatabaseTestCase;
+
+/** Copie à plat d'un formulaire : mêmes champs, réglages, socle et règles, sans lien vivant avec la source. */
+final class FormCopierTest extends DatabaseTestCase
+{
+    public function testCopyHasSameFieldsSettingsSocleAndRules(): void
+    {
+        $src = $this->form('param_organisation_formation');
+        $src->setLockedCapabilities([array_key_first($src->getCapabilities())]);
+        $copy = $this->copier()->copy($src, $this->version('L'), 'l_2026');
+        $this->em->flush();
+
+        self::assertSame($this->snapshot($src), $this->snapshot($copy));
+        self::assertSame($src->getLockedCapabilities(), $copy->getLockedCapabilities());
+        self::assertCount(\count($src->getValidationRules()), $copy->getValidationRules());
+        self::assertSame($src, $copy->getOrigin());
+        self::assertSame($this->version('L'), $copy->getOwnerVersion());
+        self::assertNotNull($copy->getCopiedAt());
+        self::assertSame('param_organisation_formation__l_2026', $copy->getKey());
+        self::assertSame($src->getScope(), $copy->getScope());
+    }
+
+    public function testKeyIsUniqueAndDoesNotStackSuffixes(): void
+    {
+        $src = $this->form('param_organisation_formation');
+        $first = $this->copier()->copy($src, $this->version('L'), 'l_2026');
+        $this->em->flush();
+        $second = $this->copier()->copy($src, $this->version('L'), 'l_2026');
+        $ofCopy = $this->copier()->copy($first, $this->version('LP'), 'lp_2026');
+        $this->em->flush();
+
+        self::assertSame('param_organisation_formation__l_2026_2', $second->getKey());
+        self::assertSame('param_organisation_formation__lp_2026', $ofCopy->getKey());
+    }
+
+    public function testSourceChangeDoesNotReachCopy(): void
+    {
+        $src = $this->form('param_organisation_formation');
+        $key = array_key_first($src->getCapabilities());
+        $before = $this->label($src, $key);
+        $copy = $this->copier()->copy($src, $this->version('L'), 'l_2026');
+        $this->em->flush();
+
+        $src->setFieldSetting($key, ['label' => 'Changé dans la source']);
+        $this->em->flush();
+
+        self::assertSame($before, $this->label($copy, $key));
+    }
+
+    public function testCopyOfVariantIsFlat(): void
+    {
+        $src = $this->form('param_organisation_formation');
+        $variant = static::getContainer()->get(VariantFactory::class)->create($src, 'Variante');
+        // un champ ordinaire (un champ verrouillé, comme le nom, ne se masque pas)
+        $hidden = array_key_last($src->getCapabilities());
+        $variant->setCapabilities([$hidden => false]);
+        $this->em->flush();
+
+        $copy = $this->copier()->copy($variant, $this->version('L'), 'l_2026');
+        $this->em->flush();
+
+        self::assertNull($copy->getParent());
+        self::assertSame($this->snapshot($variant), $this->snapshot($copy));
+        self::assertArrayNotHasKey($hidden, $copy->getCapabilities());
+    }
+
+    /** @return array<string, array{string, bool, string, int}> */
+    private function snapshot(NodeType $form): array
+    {
+        $out = [];
+        foreach ($this->resolver()->fields($form) as $f) {
+            $out[$f->getKey()] = [$f->label, $f->required, $f->tab, $f->position];
+        }
+
+        return $out;
+    }
+
+    private function label(NodeType $form, string $key): ?string
+    {
+        foreach ($this->resolver()->fields($form) as $f) {
+            if ($f->getKey() === $key) {
+                return $f->label;
+            }
+        }
+
+        return null;
+    }
+
+    private function form(string $key): NodeType
+    {
+        return static::getContainer()->get(NodeTypeRepository::class)->findOneByKey($key);
+    }
+
+    private function version(string $key): TypeDiplomeVersion
+    {
+        return $this->em->getRepository(TypeDiplome::class)->findOneBy(['key' => $key])->latestVersion();
+    }
+
+    private function resolver(): FormResolver
+    {
+        return static::getContainer()->get(FormResolver::class);
+    }
+
+    private function copier(): FormCopier
+    {
+        // service pas encore utilisé ailleurs (retiré du conteneur compilé) : construit avec ses dépendances réelles
+        return new FormCopier($this->resolver(), static::getContainer()->get(NodeTypeRepository::class), $this->em);
+    }
+}
