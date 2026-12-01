@@ -13,7 +13,7 @@ use App\Tests\Support\SameOriginCsrf;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-/** « Adapter » et « Modifier » depuis le canevas : une variante est créée et choisie pour l'entrée. */
+/** « Adapter » depuis le canevas : une variante est créée et choisie pour l'entrée ; colonne des formulaires du diplôme dans l'éditeur. */
 final class CanvasAdaptTest extends WebTestCase
 {
     use ResetsDatabase;
@@ -40,7 +40,8 @@ final class CanvasAdaptTest extends WebTestCase
         self::assertNotNull($variant);
         self::assertSame('param_presentation_formation', $variant->getParent()->getKey());
         self::assertSame($variant->getKey(), $this->type('BUT')->latestVersion()->config()->canvas->entry(CanvasSpec::FORMATION, 'presentation')->form);
-        self::assertResponseRedirects(sprintf('/node-types/%d/edit?retour=%s', $variant->getId(), $canvasPath));
+        // retour à l'étape, la variante ouverte dans l'éditeur intégré
+        self::assertResponseRedirects($canvasPath.'?vue=formation:presentation');
     }
 
     public function testAdaptWithoutTokenIsRefused(): void
@@ -82,6 +83,74 @@ final class CanvasAdaptTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-fiche="formation"] [data-entry="structure"] button[form^="adapt-"]'));
         // « Adapter » quitte l'écran : une saisie non enregistrée du canevas est signalée avant
         self::assertSame('dirty-form', $crawler->filter('form#wizard-form')->attr('data-controller'));
+    }
+
+    public function testFormsStepListsDiplomeFormsByCategory(): void
+    {
+        $but = $this->type('BUT');
+        $canvasPath = sprintf('/diplomes/%d/versions/%d/formulaires', $but->getId(), $but->latestVersion()->getId());
+
+        $crawler = $this->client->request('GET', $canvasPath);
+
+        $nav = $crawler->filter('[data-diplome-nav]');
+        self::assertCount(1, $nav);
+        self::assertSame(['formation', 'parcours', 'fiche_matiere', 'elp'], $nav->filter('[data-nav-group]')->each(static fn ($g) => $g->attr('data-nav-group')));
+        // par défaut : l'organisation des fiches (le canevas)
+        self::assertSame('canevas', $nav->filter('a.dnav-current')->attr('data-vue'));
+        self::assertNull($crawler->filter('[data-view="canevas"]')->attr('hidden'));
+        // écrans intégrés : pour information, sans lien
+        self::assertGreaterThan(0, $nav->filter('[data-nav-group="formation"] div.dnav-muted')->count());
+        self::assertCount(0, $nav->filter('[data-nav-group="formation"] a.dnav-muted'));
+        // formulaire encore partagé : marqué « partagé »
+        self::assertStringContainsString('partagé', $nav->filter('a[data-vue="formation:presentation"]')->text());
+        // ELP de la structure
+        self::assertContains('UE', $nav->filter('[data-nav-group="elp"] a')->each(static fn ($a) => trim($a->text())));
+    }
+
+    public function testSharedFormIsReadOnlyWithAdapt(): void
+    {
+        $but = $this->type('BUT');
+        $canvasPath = sprintf('/diplomes/%d/versions/%d/formulaires', $but->getId(), $but->latestVersion()->getId());
+
+        $crawler = $this->client->request('GET', $canvasPath.'?vue=formation:presentation');
+
+        $view = $crawler->filter('[data-view="shared"]');
+        self::assertCount(1, $view);
+        self::assertSame('adapt-formation-presentation', $view->filter('button[type=submit]')->attr('form'));
+        self::assertCount(1, $crawler->filter('form#adapt-formation-presentation[action="'.$canvasPath.'/adapter"]'));
+        self::assertCount(0, $crawler->filter('turbo-frame#admin-content'));
+        // le canevas reste dans la page (le bouton de l'étape l'enregistre), masqué
+        self::assertNotNull($crawler->filter('[data-view="canevas"]')->attr('hidden'));
+    }
+
+    public function testAdaptedFormOpensInEmbeddedEditor(): void
+    {
+        $but = $this->type('BUT');
+        $canvasPath = sprintf('/diplomes/%d/versions/%d/formulaires', $but->getId(), $but->latestVersion()->getId());
+        $this->client->request('POST', $canvasPath.'/adapter', ['fiche' => 'formation', 'entry' => 'presentation', '_csrf_token' => $this->csrfToken()]);
+        $crawler = $this->client->followRedirect();
+
+        $variant = $this->em->getRepository(NodeType::class)->findOneBy(['label' => 'Présentation · BUT']);
+        self::assertSame('formation:presentation', $crawler->filter('[data-diplome-nav] a.dnav-current')->attr('data-vue'));
+        $frame = $crawler->filter('[data-view="editor"] turbo-frame#admin-content');
+        self::assertSame(sprintf('/node-types/%d/edit?retour=%s', $variant->getId(), $canvasPath), urldecode((string) $frame->attr('src')));
+
+        // l'éditeur chargé dans le cadre : sans le bandeau « retour au canevas », le retour reste celui du diplôme
+        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $variant->getId()), server: ['HTTP_TURBO_FRAME' => 'admin-content', 'HTTP_REFERER' => 'http://localhost'.$canvasPath.'?vue=formation:presentation']);
+        self::assertCount(0, $crawler->filter('[data-back-to-canvas]'));
+        self::assertCount(1, $crawler->filter('turbo-frame#admin-content nav.ftabs'));
+        self::assertGreaterThan(0, $crawler->filter('turbo-frame#admin-content a[href="'.$canvasPath.'"]')->count());
+        // ses formulaires visent l'éditeur, pas la page hôte
+        self::assertCount(1, $crawler->filter('form[action="'.sprintf('/node-types/%d/edit', $variant->getId()).'"]'));
+    }
+
+    public function testEditorOpenedFromAdministrationHasHorizontalTabs(): void
+    {
+        $socle = $this->em->getRepository(NodeType::class)->findOneBy(['key' => 'param_presentation_formation']);
+        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $socle->getId()));
+
+        self::assertCount(0, $crawler->filter('[data-diplome-nav]'));
+        self::assertCount(1, $crawler->filter('nav.ftabs [role=tablist][aria-orientation=horizontal]'));
     }
 
     private function type(string $key): TypeDiplome

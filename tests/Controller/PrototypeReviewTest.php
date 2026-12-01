@@ -36,9 +36,11 @@ final class PrototypeReviewTest extends WebTestCase
     {
         $this->startWizard();
         $this->client->request('POST', '/diplomes/nouveau/formulaires/adapter', ['fiche' => 'parcours', 'entry' => 'organisation', '_csrf_token' => $this->csrfToken()]);
-        $this->client->followRedirect();
+        self::assertResponseRedirects('/diplomes/nouveau/formulaires?vue=parcours:organisation');
         $variant = $this->em->getRepository(NodeType::class)->findOneBy(['label' => 'Organisation et localisation · DEUST']);
         self::assertNotNull($variant);
+        // ouvert hors de l'étape avec un retour au canevas
+        $this->client->request('GET', sprintf('/node-types/%d/edit?retour=/diplomes/nouveau/formulaires', $variant->getId()));
 
         // un enregistrement sur la page du formulaire redirige sans `?retour=` : le chemin reste proposé
         $this->client->request('POST', sprintf('/node-types/%d/edit', $variant->getId()), ['label' => 'Organisation · DEUST']);

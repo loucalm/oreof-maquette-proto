@@ -96,6 +96,20 @@ diplome:
       add: Ajouter une entrée
       added: ajoutée
       adapt: Adapter
+      nav:
+        title: Formulaires du diplôme
+        canvas: Organisation des fiches
+        formation: Fiche formation
+        parcours: Fiche parcours
+        fiche_matiere: Fiche matière
+        elp: Éléments pédagogiques
+        empty: Aucun
+        shared: partagé
+        builtin_help: Écran intégré à l'application, listé pour information.
+        shared_help: "Formulaire partagé « %form% » : « Adapter » crée la variante propre à ce diplôme."
+        shared_intro: "Ce diplôme utilise le formulaire partagé « %form% », commun à d'autres diplômes : il n'est pas modifiable d'ici. « Adapter » crée une variante propre au diplôme et l'ouvre."
+        no_field: Aucun champ.
+        loading: Chargement du formulaire…
       adapt_help: Crée une variante de ce formulaire pour ce diplôme et la choisit pour l'entrée.
       preview: Aperçu
       preview_help: Ouvre la vraie page d'une formation rendue avec ce canevas, sans rien enregistrer.

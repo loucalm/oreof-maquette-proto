@@ -196,6 +196,7 @@ final class NodeTypeController extends AbstractController
             'newParentFields' => !$isNew && $nodeType->isVariant() ? $this->forms->newParentFields($nodeType) : [],
             'previewable' => !$isNew && self::isPreviewable($nodeType),
             'retour' => $this->rememberedReturn($request, $nodeType),
+            'embedded' => self::isEmbedded($request),
         ]);
     }
 
@@ -856,6 +857,10 @@ final class NodeTypeController extends AbstractController
             return $url;
         }
         $referer = (string) parse_url((string) $request->headers->get('referer'), \PHP_URL_PATH);
+        // éditeur intégré à l'étape « Formulaires » d'un diplôme : la page hôte est le retour
+        if (self::isEmbedded($request) && str_starts_with($referer, '/diplomes/')) {
+            return $referer;
+        }
         if (!str_contains($referer, '/node-types/'.$nodeType->getId().'/')) {
             $session->remove($key);
 
@@ -864,6 +869,12 @@ final class NodeTypeController extends AbstractController
         $remembered = $session->get($key);
 
         return \is_string($remembered) ? $remembered : null;
+    }
+
+    /** Vrai si l'éditeur est chargé dans le cadre Turbo d'une autre page (étape « Formulaires » d'un diplôme). */
+    private static function isEmbedded(Request $request): bool
+    {
+        return 'admin-content' === $request->headers->get('Turbo-Frame') && str_starts_with((string) parse_url((string) $request->headers->get('referer'), \PHP_URL_PATH), '/diplomes/');
     }
 
     /** URL de retour (canevas d'un diplôme), acceptée seulement si elle reste dans /diplomes/. */

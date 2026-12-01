@@ -634,44 +634,74 @@ dialog.help-drawer:modal {
 /* frise des parcours : branche parent → enfant */
 .timeline-branch { fill: none; stroke: #6366f1; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ─── constructeur de formulaire : onglets en colonne à gauche ─── */
-.vtabs { border: 1px solid var(--sec-200); border-radius: 10px; background: var(--c-surface); padding: 12px; }
-.vtabs-title { margin: 0 0 8px 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--sec-600); }
-.vtabs-list { display: flex; flex-direction: column; gap: 4px; }
-.vtab {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; padding: 2px 4px 2px 2px;
-    border: 1px solid transparent; border-radius: 8px; color: var(--sec-600);
+/* ─── constructeur de formulaire : onglets en bandeau au-dessus des champs ─── */
+.ftabs { border-bottom: 1px solid var(--sec-200); }
+.ftabs-list { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px 4px; }
+.ftab {
+    display: flex; align-items: center; gap: 2px; margin-bottom: -1px; padding: 0 6px 0 2px;
+    border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; color: var(--sec-600);
 }
-.vtab:hover { background: var(--sec-100); }
-.vtab-active, .vtab-active:hover {
-    background: color-mix(in oklab, var(--pri) 9%, white); border-color: color-mix(in oklab, var(--pri) 45%, white);
-    color: var(--sec-800); font-weight: 600;
+.ftab:hover { background: var(--sec-100); color: var(--sec-800); }
+.ftab-active, .ftab-active:hover {
+    background: var(--c-surface); border-color: var(--sec-200); color: var(--pri-700, var(--pri)); font-weight: 600;
+    box-shadow: inset 0 3px 0 var(--pri);
 }
-.vtab-name { flex: 1 1 9rem; min-width: 0; display: flex; align-items: baseline; gap: 4px; padding: 6px; text-align: left; }
-.vtab-num { color: var(--sec-600); font-weight: 400; }
-.vtab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vtab-count { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--sec-700); }
-.vtab-rename { flex: 1 1 9rem; display: flex; padding: 3px 0; }
-.vtab-rename[hidden] { display: none; }
-.vtab-input {
-    width: 100%; padding: 2px 6px; font-size: 14px; border: 1px solid #6366f1; border-radius: 4px;
+.ftab-name { display: flex; align-items: center; gap: 6px; padding: 9px 8px; white-space: nowrap; }
+.ftab-label { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
+.ftab-count {
+    min-width: 20px; padding: 0 6px; border-radius: 9999px; background: var(--sec-100);
+    font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; color: var(--sec-700);
+}
+.ftab-active .ftab-count { background: color-mix(in oklab, var(--pri) 14%, white); color: var(--sec-800); }
+.ftab-rename { display: flex; padding: 5px 2px; }
+.ftab-rename[hidden] { display: none; }
+.ftab-input {
+    width: 12rem; padding: 2px 6px; font-size: 14px; border: 1px solid #6366f1; border-radius: 4px;
     background: var(--c-surface); outline: none; box-shadow: 0 0 0 3px rgb(238 242 255 / .8);
 }
-.vtab-tools { display: flex; align-items: center; margin-left: auto; }
-.vtab-icon {
+.ftab-tools { display: flex; align-items: center; }
+.ftab-icon {
     display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center;
     border-radius: 9999px; color: var(--sec-700); flex: 0 0 auto;
 }
-.vtab-icon:hover:not(:disabled) { background: var(--sec-200); color: var(--sec-800); }
-.vtab-icon:disabled { opacity: .35; cursor: default; }
-.vtab-icon-danger:hover { background: color-mix(in oklab, var(--dan) 12%, white); color: var(--dan); }
-/* les actions n'apparaissent que sur l'onglet actif ou survolé (et au clavier) */
-.vtab:not(.vtab-active):not(:hover):not(:focus-within) .vtab-tools { display: none; }
-.vtab-add {
-    display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; padding: 6px;
+.ftab-icon:hover:not(:disabled) { background: var(--sec-200); color: var(--sec-800); }
+.ftab-icon:disabled { opacity: .35; cursor: default; }
+.ftab-icon-danger:hover { background: color-mix(in oklab, var(--dan) 12%, white); color: var(--dan); }
+/* les actions n'apparaissent que sur l'onglet actif (et au clavier) */
+.ftab:not(.ftab-active):not(:focus-within) .ftab-tools { display: none; }
+.ftab-add {
+    display: flex; align-items: center; gap: 6px; margin: 0 0 6px 6px; padding: 5px 10px;
     border: 1px dashed var(--sec-300); border-radius: 8px; color: var(--sec-600); font-size: 14px;
 }
-.vtab-add:hover { background: var(--sec-100); color: var(--sec-800); }
+.ftab-add:hover { background: var(--sec-100); color: var(--sec-800); }
+.ftabs + .tab-canvas { border-top: 0; border-radius: 0 0 10px 10px; }
+
+/* ─── étape « Formulaires » d'un diplôme : colonne des formulaires du diplôme ─── */
+.dnav { border: 1px solid var(--sec-200); border-radius: 10px; background: var(--c-surface); padding: 12px; }
+.dnav-group + .dnav-group { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--sec-100); }
+.dnav-group-title { display: flex; align-items: center; gap: 6px; margin: 0 4px 4px; font-size: 13px; font-weight: 700; color: var(--sec-800); }
+.dnav-group-title .icon { color: var(--pri); }
+.dnav-list { display: flex; flex-direction: column; gap: 2px; }
+.dnav-item {
+    display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px;
+    border: 1px solid transparent; border-radius: 8px; font-size: 14px; color: var(--sec-700);
+}
+a.dnav-item:hover { background: var(--sec-100); color: var(--sec-800); }
+.dnav-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dnav-current, .dnav-current:hover {
+    background: color-mix(in oklab, var(--pri) 9%, white); border-color: color-mix(in oklab, var(--pri) 45%, white);
+    color: var(--sec-800); font-weight: 600;
+}
+.dnav-muted { color: #8b93a1; }
+.dnav-muted .icon { flex: 0 0 auto; }
+.dnav-shared { color: var(--sec-600); }
+.dnav-tag {
+    flex: 0 0 auto; padding: 0 6px; border-radius: 9999px; background: var(--sec-100);
+    font-size: 11px; font-weight: 600; line-height: 18px; color: var(--sec-600);
+}
+.dnav-canvas { margin-bottom: 12px; font-weight: 600; color: var(--sec-800); }
+.dnav-canvas .icon { color: var(--pri); }
+.dnav-empty { margin: 0 8px; font-size: 13px; color: #8b93a1; }
 .tab-canvas {
     border: 1px solid var(--sec-200); border-radius: 10px;
     background: var(--c-surface); padding: 16px; display: flex; flex-direction: column; gap: 12px;

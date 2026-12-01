@@ -30,7 +30,7 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 /**
  * Actions du canevas (onglet « Formulaires » d'une version, étape de l'assistant) :
- * « Adapter » crée une variante du formulaire d'une entrée et la choisit pour cette entrée.
+ * « Adapter » crée une variante du formulaire d'une entrée, la choisit pour cette entrée et l'ouvre.
  * La variante neuve étant identique à son départ, la version est enregistrée sans
  * confirmation d'impact.
  */
@@ -55,11 +55,11 @@ final class CanvasController extends AbstractController
         if (null === $version || $version->getTypeDiplome()->getId() !== $type->getId()) {
             throw $this->createNotFoundException();
         }
-        [$canvas, $variant] = $this->adaptEntry($this->canvas->forConfig($version->config()), $request, $type->getKey());
+        [$canvas, $variant, $vue] = $this->adaptEntry($this->canvas->forConfig($version->config()), $request, $type->getKey());
         $version->setConfig(VersionConfig::fromArray(['canvas' => $canvas->toArray()] + $version->config()->toArray()));
         $this->em->flush();
 
-        return $this->toVariant($variant, $this->generateUrl('diplome_edit', ['id' => $type->getId(), 'versionId' => $versionId, 'step' => 'formulaires']));
+        return $this->toVariant($variant, $this->generateUrl('diplome_edit', ['id' => $type->getId(), 'versionId' => $versionId, 'step' => 'formulaires', 'vue' => $vue]));
     }
 
     #[Route('/diplomes/nouveau/formulaires/adapter', name: 'diplome_wizard_canvas_adapt', methods: ['POST'], priority: 10)]
@@ -70,7 +70,7 @@ final class CanvasController extends AbstractController
         if (!$draft instanceof WizardDraft || !$draft->informationsValid) {
             return $this->redirectToRoute('diplome_wizard_step', ['step' => 'informations']);
         }
-        [$canvas, $variant] = $this->adaptEntry($this->canvas->forConfig($draft->config()), $request, (string) $draft->informationsData()['sigle']);
+        [$canvas, $variant, $vue] = $this->adaptEntry($this->canvas->forConfig($draft->config()), $request, (string) $draft->informationsData()['sigle']);
         $this->em->flush();
         $config = $draft->configData;
         unset($config['forms']);
@@ -78,7 +78,7 @@ final class CanvasController extends AbstractController
         $draft->configData = $config;
         $session->set(WizardDraft::SESSION_KEY, $draft);
 
-        return $this->toVariant($variant, $this->generateUrl('diplome_wizard_step', ['step' => 'formulaires']));
+        return $this->toVariant($variant, $this->generateUrl('diplome_wizard_step', ['step' => 'formulaires', 'vue' => $vue]));
     }
 
     /** Aperçu du canevas soumis (non enregistré) sur la vraie page d'une formation de la version. */
@@ -136,7 +136,7 @@ final class CanvasController extends AbstractController
         return $this->redirect($url);
     }
 
-    /** @return array{0: CanvasSpec, 1: NodeType} canevas où l'entrée désigne la nouvelle variante, et la variante */
+    /** @return array{0: CanvasSpec, 1: NodeType, 2: string} canevas où l'entrée désigne la nouvelle variante, la variante et la vue qui l'ouvre */
     private function adaptEntry(CanvasSpec $canvas, Request $request, string $sigle): array
     {
         $fiche = (string) $request->request->get('fiche');
@@ -153,13 +153,14 @@ final class CanvasController extends AbstractController
             $canvas->entries($fiche),
         ));
 
-        return [$canvas, $variant];
+        return [$canvas, $variant, $fiche.':'.$key];
     }
 
+    /** Retour à l'étape « Formulaires », la variante ouverte dans l'éditeur intégré. */
     private function toVariant(NodeType $variant, string $canvasUrl): RedirectResponse
     {
         $this->addFlash('success', sprintf('Variante « %s » créée et choisie pour cette entrée.', $variant->getLabel()));
 
-        return $this->redirectToRoute('node_type_edit', ['id' => $variant->getId(), 'retour' => $canvasUrl]);
+        return $this->redirect($canvasUrl);
     }
 }

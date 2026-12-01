@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 
 /**
- * Onglets du constructeur de formulaire, en colonne à gauche.
+ * Onglets du constructeur de formulaire, en bandeau au-dessus des champs.
  *  - clic sur un onglet : affiche ses champs ; l'onglet actif est mémorisé (sessionStorage)
  *    pour survivre au rechargement du cadre après chaque action ;
  *  - crayon : le nom devient éditable (Entrée = enregistrer, Échap = annuler) ;
@@ -42,7 +42,7 @@ export default class extends Controller {
 
         const tab = this.localTabTarget.content.firstElementChild.cloneNode(true);
         this._setLocalName(tab, name);
-        this.stripTarget.insertBefore(tab, this.stripTarget.querySelector('.vtab-add'));
+        this.stripTarget.insertBefore(tab, this.stripTarget.querySelector('.ftab-add'));
         this._activate(name);
         this._openRename(tab);
     }
@@ -96,26 +96,26 @@ export default class extends Controller {
     }
 
     _openRename(tab) {
-        const form = tab.querySelector('.vtab-rename');
+        const form = tab.querySelector('.ftab-rename');
         if (!form) return;
         const input = form.querySelector('input');
         input.value = tab.dataset.tab;
-        tab.querySelector('.vtab-name').hidden = true;
+        tab.querySelector('.ftab-name').hidden = true;
         form.hidden = false;
         input.focus();
         input.select();
     }
 
     _closeRename(tab) {
-        const form = tab.querySelector('.vtab-rename');
+        const form = tab.querySelector('.ftab-rename');
         if (!form) return;
         form.hidden = true;
-        tab.querySelector('.vtab-name').hidden = false;
+        tab.querySelector('.ftab-name').hidden = false;
     }
 
     _setLocalName(tab, name) {
         tab.dataset.tab = name;
-        const btn = tab.querySelector('.vtab-name');
+        const btn = tab.querySelector('.ftab-name');
         btn.textContent = name;
         btn.dataset.formTabsTabParam = name;
     }
@@ -124,7 +124,7 @@ export default class extends Controller {
         this.active = name;
         this.tabTargets.forEach((t) => {
             const on = t.dataset.tab === name;
-            t.classList.toggle('vtab-active', on);
+            t.classList.toggle('ftab-active', on);
             t.setAttribute('aria-selected', on ? 'true' : 'false');
         });
         let shown = false;
