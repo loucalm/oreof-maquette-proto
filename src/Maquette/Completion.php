@@ -170,7 +170,7 @@ final class Completion
     private function ruleCheck(TreeNode $node): array
     {
         return $this->validator->check(
-            $node->getType(),
+            $node->getForm(),
             fn (string $key) => $this->values->value($node, $key),
             array_keys(array_filter($node->effectiveCapabilities())),
         );

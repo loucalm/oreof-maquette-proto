@@ -600,7 +600,11 @@
                                 <div class="font-semibold text-secondary-800">{{ f.label }}{% if f.required %}{% include '_required_mark.html.twig' %}{% endif %}</div>
                                 <div class="text-xs text-secondary-500"><code>{{ f.key }}</code> · {{ fieldTypes[f.type] ?? f.type }} · onglet {{ tab }}</div>
                             </div>
+                            {% if sharedDefinitions|default(false) %}
+                                <p class="text-xs text-secondary-500">{{ 'node_type.edit.shared_definition'|trans({}, 'node_type') }}</p>
+                            {% else %}
                             {{ ui.fieldForm(path('node_type_field_edit', {id: nodeType.id, fieldId: f.id}), f, referentiels, fieldTypes, fieldTypesConfig, 'common.save'|trans({}, 'common'), not nodeType.isCapabilityLocked(f.key)) }}
+                            {% endif %}
                             {# socle : présent et obligatoire dans tous les types de diplôme ; fixé par le modèle de base, figé dans une copie #}
                             {% set inSocle = nodeType.isCapabilityLocked(f.key) %}
                             {% if nodeType.copy %}

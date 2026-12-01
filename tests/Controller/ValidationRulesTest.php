@@ -135,8 +135,8 @@ final class ValidationRulesTest extends WebTestCase
         $maquette = static::getContainer()->get(Maquette::class);
         $ec = FormationFactory::create(static::getContainer())->first($maquette->open($formation), 'ec');
 
-        // une règle « au moins un » sur le type EC, entre deux champs que l'EC porte
-        $ec->getType()->addValidationRule(new ValidationRule('t1', ValidationRule::ONE_OF, 'props', ['ects', 'ficheMatiere']));
+        // une règle « au moins un » sur le formulaire EC de la version (copie), entre deux champs que l'EC porte
+        $ec->getForm()->addValidationRule(new ValidationRule('t1', ValidationRule::ONE_OF, 'props', ['ects', 'ficheMatiere']));
 
         $ec->setAttribute('ects', null);
         $ec->setAttribute('ficheMatiere', null);

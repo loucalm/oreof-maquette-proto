@@ -223,6 +223,7 @@ final class NodeTypeController extends AbstractController
             'retour' => $this->rememberedReturn($request, $nodeType),
             'embedded' => self::isEmbedded($request),
             // éditeur intégré (modèle de base, onglet Formulaires d'un diplôme) : son propre cadre, distinct du cadre de l'administration
+            'sharedDefinitions' => !$isNew && $nodeType->isCopy() && FormScope::Element === $nodeType->getScope(),
             'frameId' => self::EDITOR_FRAME === $request->headers->get('Turbo-Frame') ? self::EDITOR_FRAME : 'admin-content',
         ]);
     }
@@ -370,6 +371,13 @@ final class NodeTypeController extends AbstractController
             return $blocked;
         }
 
+        // copie d'un formulaire de structure : elle règle la présence des champs, le socle et les règles d'onglet ;
+        // libellé, aide et caractère obligatoire d'un champ d'élément viennent de sa définition, commune à tous les diplômes
+        if ($nodeType->isCopy() && FormScope::Element === $nodeType->getScope()) {
+            $this->addFlash('warning', sprintf('« %s » : le libellé, l’aide et le caractère obligatoire des champs de structure sont communs à tous les diplômes ; ce formulaire règle leur présence et les règles d’onglet.', $field->getLabel()));
+
+            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+        }
         if (!$request->request->getBoolean('required') && null !== ($blocked = $this->socleRefusal($nodeType, $field))) {
             return $blocked;
         }

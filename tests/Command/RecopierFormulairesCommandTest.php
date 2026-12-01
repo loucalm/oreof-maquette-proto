@@ -40,6 +40,23 @@ final class RecopierFormulairesCommandTest extends DatabaseTestCase
         self::assertNotEmpty($config->elementForms);
     }
 
+    public function testCommandRestoresFlagsMissingFromCopies(): void
+    {
+        $key = $this->em->getRepository(TypeDiplome::class)->findOneBy(['key' => 'L'])->latestVersion()->config()->elementFormFor('ec');
+        $copy = $this->form((string) $key);
+        $copy->setCapabilities(array_diff_key($copy->getCapabilities(), ['code' => 1, 'mutualisable' => 1]));
+        $copy->setLockedCapabilities(array_values(array_diff($copy->getLockedCapabilities(), ['code'])));
+        $this->em->flush();
+
+        self::assertSame(0, $this->recopier());
+
+        $this->em->clear();
+        $copy = $this->form((string) $key);
+        self::assertTrue($copy->getCapabilities()['code'] ?? false);
+        self::assertTrue($copy->getCapabilities()['mutualisable'] ?? false);
+        self::assertTrue($copy->isCapabilityLocked('code'));
+    }
+
     private function recopier(): int
     {
         $tester = new CommandTester((new Application(self::$kernel))->find('app:formulaires:recopier'));

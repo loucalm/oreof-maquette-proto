@@ -56,6 +56,18 @@ final class NodeFormBindingTest extends DatabaseTestCase
         self::assertSame($this->copyOf('L', 'ue'), $added->getForm());
     }
 
+    public function testTabRulesComeFromVersionCopy(): void
+    {
+        $licence = $this->factory()->fromType('L', 3, 'Licence', withLeaves: true);
+        $copy = $this->copyOf('L', 'ue');
+        $copy->addValidationRule(new \App\Validation\ValidationRule('ue_one_of', \App\Validation\ValidationRule::ONE_OF, 'props', ['ueType', 'competencies'], message: 'regle-de-la-copie'));
+        $this->em->flush();
+
+        $missing = static::getContainer()->get(\App\Maquette\Completion::class)->missing($this->ue($licence));
+
+        self::assertContains('regle-de-la-copie', array_map(static fn (array $m) => $m['label'], $missing));
+    }
+
     private function ue(Formation $formation): TreeNode
     {
         $this->em->clear();

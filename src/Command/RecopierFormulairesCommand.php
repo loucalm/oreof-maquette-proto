@@ -6,6 +6,7 @@ namespace App\Command;
 
 use App\Entity\TypeDiplomeVersion;
 use App\Formulaire\Copy\VersionFormsCopier;
+use App\Maquette\AttributeCatalog;
 use App\Repository\NodeTypeRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -36,7 +37,25 @@ final class RecopierFormulairesCommand
             $count += \count($this->types->findCopiesOf($version)) - $before;
         }
 
-        $io->success(sprintf('%d formulaire(s) recopié(s).', $count));
+        // copies faites avant que les drapeaux sans champ (code, mutualisable…) soient recopiés : on les rétablit
+        $repaired = 0;
+        foreach ($this->types->findAll() as $copy) {
+            $origin = $copy->getOrigin();
+            if (!$copy->isCopy() || null === $origin) {
+                continue;
+            }
+            $missing = array_diff_key(array_intersect_key(array_filter($origin->getCapabilities()), AttributeCatalog::FLAGS), array_filter($copy->getCapabilities()));
+            if ([] === $missing) {
+                continue;
+            }
+            $copy->setCapabilities(array_merge($copy->getCapabilities(), $missing));
+            $locks = array_intersect(array_keys($missing), $origin->getLockedCapabilities());
+            $copy->setLockedCapabilities(array_values(array_unique([...$copy->getLockedCapabilities(), ...$locks])));
+            ++$repaired;
+        }
+        $this->em->flush();
+
+        $io->success(sprintf('%d formulaire(s) recopié(s), %d copie(s) réparée(s).', $count, $repaired));
 
         return Command::SUCCESS;
     }

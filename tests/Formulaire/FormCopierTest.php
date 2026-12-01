@@ -60,6 +60,28 @@ final class FormCopierTest extends DatabaseTestCase
         self::assertSame($before, $this->label($copy, $key));
     }
 
+    public function testElementCopyKeepsFlagCapabilitiesAndTheirLock(): void
+    {
+        $ec = $this->form('ec');
+        $copy = $this->copier()->copy($ec, $this->version('L'), 'essai');
+        $this->em->flush();
+
+        self::assertTrue($copy->getCapabilities()['code'] ?? false);
+        self::assertTrue($copy->getCapabilities()['mutualisable'] ?? false);
+        self::assertTrue($copy->isCapabilityLocked('code'));
+    }
+
+    public function testSocleFieldsAreRequiredInCopy(): void
+    {
+        $src = $this->form('param_presentation_formation');
+        $src->setFieldSetting('rythme', ['required' => false]);
+        $src->setLockedCapabilities(['rythme']);
+        $copy = $this->copier()->copy($src, $this->version('L'), 'essai');
+        $this->em->flush();
+
+        self::assertSame(true, $this->snapshot($copy)['rythme'][1]);
+    }
+
     /** @return array<string, array{string, bool, string, int}> */
     private function snapshot(NodeType $form): array
     {

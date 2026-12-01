@@ -108,6 +108,21 @@ final class FormCopySocleTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-missing-origin-fields]'));
     }
 
+    public function testStructureCopyFieldDefinitionIsShared(): void
+    {
+        $version = $this->em->getRepository(\App\Entity\TypeDiplome::class)->findOneBy(['key' => 'L'])->latestVersion();
+        $copy = $this->form($version->config()->elementFormFor('ue'));
+        $before = $copy->getFieldSettings()['competencies'] ?? [];
+
+        $this->client->request('POST', sprintf('/administration/node-types/%d/champs/%d', $copy->getId(), $this->fieldDef('competencies')->getId()), ['label' => 'Autre libellé', 'type' => 'competencies', 'required' => '1', 'confirmImpact' => '1']);
+        $crawler = $this->client->followRedirect();
+
+        self::assertStringContainsString('communs à tous les diplômes', $crawler->filter('body')->text());
+        $this->em->clear();
+        self::assertSame($before, $this->form($copy->getKey())->getFieldSettings()['competencies'] ?? []);
+        self::assertCount(0, $crawler->filter('[data-field-props-target="pane"][data-key="competencies"] form[action$="/champs/'.$this->fieldDef('competencies')->getId().'"]'));
+    }
+
     private function resolved(string $formKey, string $key): ?ResolvedField
     {
         $this->em->clear();

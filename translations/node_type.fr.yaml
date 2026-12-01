@@ -42,6 +42,7 @@ node_type:
     impact_confirm: Je confirme que la modification s'applique aussitôt aux %count% formation(s) concernée(s).
     copy_of: "Formulaire de %type%, copié de « %origin% » le %date%"
     copy_help: "Une copie, pas un lien : un changement du modèle de base ne s'applique pas ici, sauf s'il vous est proposé et que vous l'acceptez. Les champs du socle restent présents et obligatoires."
+    shared_definition: "Libellé, aide et caractère obligatoire de ce champ de structure sont communs à tous les diplômes ; ce formulaire règle sa présence, le socle et les règles d'onglet."
     socle_label: Socle
     socle_base_help: Toujours présent et obligatoire dans les types de diplôme recopiés de ce formulaire.
     socle_copy_help: Fixé par le modèle de base, ce champ reste présent et obligatoire.

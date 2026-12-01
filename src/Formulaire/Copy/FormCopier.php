@@ -60,10 +60,18 @@ final class FormCopier
             array_push($locked, ...$t->getLockedCapabilities());
             array_push($rules, ...$t->getValidationRules());
         }
+        // drapeaux sans champ du catalogue (code, mutualisable…) : recopiés tels quels
+        foreach ($this->forms->capabilities($source) as $key => $on) {
+            if ($on) {
+                $capabilities[$key] = true;
+            }
+        }
+        $socle = array_flip($locked);
         foreach ($this->forms->fields($source) as $field) {
             $key = $field->getKey();
             $capabilities[$key] = true;
-            $settings[$key] = ['label' => $field->label, 'help' => $field->help, 'required' => $field->required, 'tab' => $field->tab, 'position' => $field->position];
+            // un champ du socle est toujours obligatoire
+            $settings[$key] = ['label' => $field->label, 'help' => $field->help, 'required' => $field->required || isset($socle[$key]), 'tab' => $field->tab, 'position' => $field->position];
             $addedAt = $source->getFieldSettings()[$key]['addedAt'] ?? null;
             if (null !== $addedAt) {
                 $settings[$key]['addedAt'] = $addedAt;
