@@ -41,31 +41,75 @@ final class FormCopier
             ->setOwnerVersion($owner)
             ->setCopiedAt(new \DateTimeImmutable());
 
-        $capabilities = [];
-        $locked = [];
-        foreach ($this->forms->lineage($source) as $t) {
-            array_push($locked, ...$t->getLockedCapabilities());
-            foreach ($t->getValidationRules() as $rule) {
-                $copy->addValidationRule($rule);
-            }
-        }
-        foreach ($this->forms->fields($source) as $field) {
-            $key = $field->getKey();
-            $capabilities[$key] = true;
-            $settings = ['label' => $field->label, 'help' => $field->help, 'required' => $field->required, 'tab' => $field->tab, 'position' => $field->position];
-            $addedAt = $source->getFieldSettings()[$key]['addedAt'] ?? null;
-            if (null !== $addedAt) {
-                $settings['addedAt'] = $addedAt;
-            }
-            $copy->setFieldSetting($key, $settings);
-        }
-        $copy->setCapabilities($capabilities);
-        $copy->setLockedCapabilities(array_values(array_unique(array_filter($locked, static fn (string $k) => isset($capabilities[$k])))));
+        $this->write($copy, $this->snapshot($source));
 
         $this->em->persist($copy);
         $this->types->reset();
 
         return $copy;
+    }
+
+    /**
+     * Aplatit une ancienne variante sur place : ses champs, réglages, socle et règles résolus le long de sa
+     * lignée lui sont écrits, puis son parent devient son origine (cf. app:formulaires:recopier).
+     */
+    public function flatten(NodeType $variant): void
+    {
+        $parent = $variant->getParent();
+        if (null === $parent) {
+            return;
+        }
+        $snapshot = $this->snapshot($variant);
+        foreach (array_keys($variant->getFieldSettings()) as $key) {
+            $variant->setFieldSetting($key, array_fill_keys(array_keys($variant->getFieldSettings()[$key]), null));
+        }
+        foreach ($variant->getValidationRules() as $rule) {
+            $variant->removeValidationRule($rule->id);
+        }
+        $variant->setParent(null)->setOrigin($parent);
+        $this->write($variant, $snapshot);
+    }
+
+    /** @return array{capabilities: array<string, true>, settings: array<string, array<string, mixed>>, locked: list<string>, rules: list<\App\Validation\ValidationRule>} */
+    private function snapshot(NodeType $source): array
+    {
+        $capabilities = [];
+        $settings = [];
+        $locked = [];
+        $rules = [];
+        foreach ($this->forms->lineage($source) as $t) {
+            array_push($locked, ...$t->getLockedCapabilities());
+            array_push($rules, ...$t->getValidationRules());
+        }
+        foreach ($this->forms->fields($source) as $field) {
+            $key = $field->getKey();
+            $capabilities[$key] = true;
+            $settings[$key] = ['label' => $field->label, 'help' => $field->help, 'required' => $field->required, 'tab' => $field->tab, 'position' => $field->position];
+            $addedAt = $source->getFieldSettings()[$key]['addedAt'] ?? null;
+            if (null !== $addedAt) {
+                $settings[$key]['addedAt'] = $addedAt;
+            }
+        }
+
+        return [
+            'capabilities' => $capabilities,
+            'settings' => $settings,
+            'locked' => array_values(array_unique(array_filter($locked, static fn (string $k) => isset($capabilities[$k])))),
+            'rules' => $rules,
+        ];
+    }
+
+    /** @param array{capabilities: array<string, true>, settings: array<string, array<string, mixed>>, locked: list<string>, rules: list<\App\Validation\ValidationRule>} $snapshot */
+    private function write(NodeType $form, array $snapshot): void
+    {
+        foreach ($snapshot['settings'] as $key => $settings) {
+            $form->setFieldSetting($key, $settings);
+        }
+        $form->setCapabilities($snapshot['capabilities']);
+        $form->setLockedCapabilities($snapshot['locked']);
+        foreach ($snapshot['rules'] as $rule) {
+            $form->addValidationRule($rule);
+        }
     }
 
     private function uniqueKey(NodeType $source, string $suffix): string
