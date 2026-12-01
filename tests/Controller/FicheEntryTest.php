@@ -196,9 +196,12 @@ final class FicheEntryTest extends WebTestCase
         return FormationFactory::create(static::getContainer())->fromType('L', 3, 'Licence de test', $avecParcours);
     }
 
+    /** Formulaire que la Licence des tests utilise pour cette clé du modèle de base : sa copie (cf. VersionFormsCopier). */
     private function form(string $key): NodeType
     {
-        return static::getContainer()->get(NodeTypeRepository::class)->findOneByKey($key);
+        $types = static::getContainer()->get(NodeTypeRepository::class);
+
+        return $types->findOneByKey($key.'__l_2026') ?? $types->findOneByKey($key);
     }
 
     private function variantOf(string $parentKey): NodeType

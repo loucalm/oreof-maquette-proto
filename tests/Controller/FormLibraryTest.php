@@ -95,21 +95,21 @@ final class FormLibraryTest extends WebTestCase
     public function testModificationOfUsedFormRequiresImpactConfirmation(): void
     {
         FormationFactory::create(static::getContainer())->fromType('BUT', 6);
-        $socle = $this->form('param_presentation_formation');
+        $socle = $this->form('param_presentation_formation__but_2026');
         $url = sprintf('/administration/node-types/%d/champs/%d', $socle->getId(), $this->fieldDef('objectif')->getId());
         $edit = ['label' => 'But', 'type' => 'textarea', 'required' => '1'];
 
         $this->client->request('POST', $url, $edit);
         self::assertResponseRedirects();
         $this->em->clear();
-        self::assertSame('Objectif', $this->resolved('param_presentation_formation', 'objectif')->label);
+        self::assertSame('Objectif', $this->resolved('param_presentation_formation__but_2026', 'objectif')->label);
 
         $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $socle->getId()));
         self::assertStringContainsString('BUT', $crawler->filter('[data-form-usage]')->text());
 
         $this->client->request('POST', $url, $edit + ['confirmImpact' => '1']);
         $this->em->clear();
-        self::assertSame('But', $this->resolved('param_presentation_formation', 'objectif')->label);
+        self::assertSame('But', $this->resolved('param_presentation_formation__but_2026', 'objectif')->label);
     }
 
     public function testUsedFormCannotBeDeleted(): void
@@ -175,13 +175,13 @@ final class FormLibraryTest extends WebTestCase
 
     public function testKeyOfUsedFormCannotChange(): void
     {
-        $socle = $this->form('param_presentation_formation');
+        $socle = $this->form('param_presentation_formation__l_2026');
         $this->client->request('POST', '/role/superadmin');
 
         $this->client->request('POST', sprintf('/node-types/%d/edit', $socle->getId()), ['label' => 'Présentation', 'key' => 'presentation_renommee', 'confirmImpact' => '1']);
 
         $this->em->clear();
-        self::assertNotNull($this->form('param_presentation_formation'));
+        self::assertNotNull($this->form('param_presentation_formation__l_2026'));
         self::assertNull($this->form('presentation_renommee'));
     }
 

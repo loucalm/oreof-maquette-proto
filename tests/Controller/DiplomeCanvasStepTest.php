@@ -132,7 +132,7 @@ final class DiplomeCanvasStepTest extends WebTestCase
     {
         $this->startFromLicence();
         $values = $this->values();
-        $values['canvas']['formation'][] = ['key' => '', 'builtin' => '', 'label' => '', 'form' => 'param_presentation_formation', 'position' => '9'];
+        $values['canvas']['formation'][] = ['key' => '', 'builtin' => '', 'label' => '', 'form' => 'param_presentation_formation__l_2026', 'position' => '9'];
 
         $crawler = $this->client->request('POST', self::STEP, $values);
 

@@ -21,7 +21,7 @@ final class FormCopierTest extends DatabaseTestCase
     {
         $src = $this->form('param_organisation_formation');
         $src->setLockedCapabilities([array_key_first($src->getCapabilities())]);
-        $copy = $this->copier()->copy($src, $this->version('L'), 'l_2026');
+        $copy = $this->copier()->copy($src, $this->version('L'), 'essai');
         $this->em->flush();
 
         self::assertSame($this->snapshot($src), $this->snapshot($copy));
@@ -30,21 +30,21 @@ final class FormCopierTest extends DatabaseTestCase
         self::assertSame($src, $copy->getOrigin());
         self::assertSame($this->version('L'), $copy->getOwnerVersion());
         self::assertNotNull($copy->getCopiedAt());
-        self::assertSame('param_organisation_formation__l_2026', $copy->getKey());
+        self::assertSame('param_organisation_formation__essai', $copy->getKey());
         self::assertSame($src->getScope(), $copy->getScope());
     }
 
     public function testKeyIsUniqueAndDoesNotStackSuffixes(): void
     {
         $src = $this->form('param_organisation_formation');
-        $first = $this->copier()->copy($src, $this->version('L'), 'l_2026');
+        $first = $this->copier()->copy($src, $this->version('L'), 'essai');
         $this->em->flush();
-        $second = $this->copier()->copy($src, $this->version('L'), 'l_2026');
-        $ofCopy = $this->copier()->copy($first, $this->version('LP'), 'lp_2026');
+        $second = $this->copier()->copy($src, $this->version('L'), 'essai');
+        $ofCopy = $this->copier()->copy($first, $this->version('LP'), 'essai_lp');
         $this->em->flush();
 
-        self::assertSame('param_organisation_formation__l_2026_2', $second->getKey());
-        self::assertSame('param_organisation_formation__lp_2026', $ofCopy->getKey());
+        self::assertSame('param_organisation_formation__essai_2', $second->getKey());
+        self::assertSame('param_organisation_formation__essai_lp', $ofCopy->getKey());
     }
 
     public function testSourceChangeDoesNotReachCopy(): void
@@ -52,7 +52,7 @@ final class FormCopierTest extends DatabaseTestCase
         $src = $this->form('param_organisation_formation');
         $key = array_key_first($src->getCapabilities());
         $before = $this->label($src, $key);
-        $copy = $this->copier()->copy($src, $this->version('L'), 'l_2026');
+        $copy = $this->copier()->copy($src, $this->version('L'), 'essai');
         $this->em->flush();
 
         $src->setFieldSetting($key, ['label' => 'Changé dans la source']);
@@ -70,7 +70,7 @@ final class FormCopierTest extends DatabaseTestCase
         $variant->setCapabilities([$hidden => false]);
         $this->em->flush();
 
-        $copy = $this->copier()->copy($variant, $this->version('L'), 'l_2026');
+        $copy = $this->copier()->copy($variant, $this->version('L'), 'essai');
         $this->em->flush();
 
         self::assertNull($copy->getParent());

@@ -33,7 +33,9 @@ final class NodeTypeCopyTest extends DatabaseTestCase
         );
         self::assertTrue($copieL->isCopy());
         self::assertFalse($base->isCopy());
-        self::assertSame([$autre->getId()], array_map(static fn (NodeType $t) => $t->getId(), $repo->findCopiesOf($versions('M'))));
+        $ofMaster = $repo->findCopiesOf($versions('M'));
+        self::assertContains($autre, $ofMaster);
+        self::assertNotContains($copieL, $ofMaster);
     }
 
     public function testDeletingOriginKeepsCopy(): void

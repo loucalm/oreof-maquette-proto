@@ -7,6 +7,7 @@ namespace App\Diplome\Wizard;
 use App\Diplome\WizardDraft;
 use App\Entity\TypeDiplome;
 use App\Entity\TypeDiplomeVersion;
+use App\Formulaire\Copy\VersionFormsCopier;
 use App\Repository\TypeDiplomeVersionRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -20,6 +21,7 @@ final class DraftPublisher
         private readonly TypeDiplomeVersionRepository $versions,
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface $translator,
+        private readonly VersionFormsCopier $forms,
     ) {
     }
 
@@ -49,6 +51,7 @@ final class DraftPublisher
         } catch (UniqueConstraintViolationException) {
             throw new \DomainException($this->translator->trans('diplome.wizard.error.sigle_taken', [], 'diplome'));
         }
+        $this->forms->copyVersion($type->latestVersion());
 
         return $type;
     }

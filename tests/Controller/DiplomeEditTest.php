@@ -209,7 +209,15 @@ final class DiplomeEditTest extends WebTestCase
         $versions = $this->type('L')->getVersions();
         self::assertCount(2, $versions);
         self::assertSame('2027-2028', $versions[1]->getAnneeUniversitaire());
-        self::assertSame($previous->config()->toArray(), $versions[1]->config()->toArray());
+        // même configuration, sauf les formulaires : la nouvelle version a ses propres copies, recopiées des précédentes
+        $without = static fn (array $c) => array_diff_key($c, ['canvas' => 1, 'elementForms' => 1]);
+        self::assertSame($without($previous->config()->toArray()), $without($versions[1]->config()->toArray()));
+        $types = $this->em->getRepository(\App\Entity\NodeType::class);
+        foreach ($versions[1]->config()->elementForms as $typeKey => $formKey) {
+            $form = $types->findOneBy(['key' => $formKey]);
+            self::assertSame($versions[1]->getId(), $form->getOwnerVersion()?->getId());
+            self::assertSame($previous->config()->elementFormFor($typeKey), $form->getOrigin()?->getKey());
+        }
     }
 
     public function testListOffersEditAndNewVersion(): void

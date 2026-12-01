@@ -7,6 +7,7 @@ namespace App\DataFixtures;
 use App\Diplome\Spec\VersionConfig;
 use App\Entity\TypeDiplome;
 use App\Entity\TypeDiplomeVersion;
+use App\Formulaire\Copy\VersionFormsCopier;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
@@ -20,6 +21,10 @@ final class TypeDiplomeFixtures extends Fixture implements DependentFixtureInter
 {
     public const REF_PREFIX = 'type-diplome-';
     public const YEAR = '2026-2027';
+
+    public function __construct(private readonly VersionFormsCopier $forms)
+    {
+    }
 
     public function getDependencies(): array
     {
@@ -49,6 +54,10 @@ final class TypeDiplomeFixtures extends Fixture implements DependentFixtureInter
             $this->addReference(self::REF_PREFIX.$key, $type);
         }
         $manager->flush();
+        // chaque version possède ses propres copies des formulaires du modèle de base
+        foreach ($defs as [$key]) {
+            $this->forms->copyVersion($this->getReference(self::REF_PREFIX.$key, TypeDiplome::class)->latestVersion());
+        }
     }
 
     /** @return array<string, mixed> */

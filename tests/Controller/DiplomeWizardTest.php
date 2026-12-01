@@ -63,6 +63,28 @@ final class DiplomeWizardTest extends WebTestCase
         self::assertSame('2026-2027', $version->getAnneeUniversitaire());
         self::assertSame($expectedStructure, $version->config()->structure->toArray());
         self::assertSame($licence->getKey().'@2026-2027', $version->getBasedOn());
+
+        // les formulaires du nouveau type sont ses propres copies, recopiées de ceux de la Licence
+        $canvas = static::getContainer()->get(\App\Formulaire\CanvasResolver::class)->forConfig($version->config());
+        foreach ($canvas->entries('formation') as $entry) {
+            if (!$entry->isBuiltin()) {
+                $form = $this->em->getRepository(\App\Entity\NodeType::class)->findOneBy(['key' => $entry->form]);
+                self::assertSame($version->getId(), $form->getOwnerVersion()?->getId(), $entry->form);
+                self::assertSame($licence->latestVersion()->getId(), $form->getOrigin()?->getOwnerVersion()?->getId());
+            }
+        }
+    }
+
+    public function testWizardFormsStepIsReadOnly(): void
+    {
+        $this->client->request('GET', '/diplomes/nouveau', ['depuis' => $this->licenceVersionId()]);
+        $this->submitInformations(['informations[label]' => 'Deust', 'informations[sigle]' => 'DEUST']);
+
+        $crawler = $this->client->request('GET', '/diplomes/nouveau/formulaires');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('form[action*="adapter"]'));
+        self::assertCount(0, $crawler->filter('turbo-frame#admin-content'));
+        self::assertStringContainsString('seront recopiés à la création du type', $crawler->filter('[data-copy-note]')->text());
     }
 
     public function testInformationsRequireLabelAndUniqueSigle(): void

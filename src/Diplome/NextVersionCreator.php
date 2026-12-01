@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Diplome;
 
+use App\Formulaire\Copy\VersionFormsCopier;
 use App\Entity\TypeDiplome;
 use App\Entity\TypeDiplomeVersion;
 use Doctrine\ORM\EntityManagerInterface;
@@ -11,7 +12,10 @@ use Doctrine\ORM\EntityManagerInterface;
 /** Crée la version de l'année suivante d'un type de diplôme, par copie de sa dernière version. */
 final class NextVersionCreator
 {
-    public function __construct(private readonly EntityManagerInterface $em)
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly VersionFormsCopier $forms,
+    )
     {
     }
 
@@ -27,6 +31,8 @@ final class NextVersionCreator
         $type->addVersion($version);
         $this->em->persist($version);
         $this->em->flush();
+        // la nouvelle version recopie les formulaires de la précédente
+        $this->forms->copyVersion($version);
 
         return $version;
     }

@@ -17,6 +17,8 @@ use App\Maquette\Doc\TreeNode;
  * - `options` : quitus / assiduité / sans note ;
  * - `bccLevels` : noms des niveaux de BCC (au moins un, nombre libre) ;
  * - `bccLinkLevel` : indice 0-based du niveau relié aux éléments (défaut : le dernier) ;
+ * - `elementForms` : clé de type d'élément de structure → clé du formulaire recopié pour cette
+ *   version (cf. App\Formulaire\Copy\VersionFormsCopier) ; sans entrée, le formulaire est le type lui-même ;
  * - `admission` : plateforme d'admission (clé du référentiel `plateformes_admission`) → numéros
  *   des années où l'on y candidate (ex. Licence : Parcoursup en année 1).
  *
@@ -31,6 +33,7 @@ final readonly class VersionConfig
      * @param array{quitus: bool, assiduite: bool, sansNote: bool}  $options
      * @param list<string>                                          $bccLevels
      * @param array<string, list<int>>                              $admission
+     * @param array<string, string>                                 $elementForms
      */
     public function __construct(
         public StructureSpec $structure,
@@ -41,6 +44,7 @@ final readonly class VersionConfig
         public array $bccLevels,
         public int $bccLinkLevel,
         public array $admission = [],
+        public array $elementForms = [],
     ) {
     }
 
@@ -93,6 +97,7 @@ final readonly class VersionConfig
                 static fn ($years) => array_values(array_unique(array_map('intval', (array) $years))),
                 array_filter((array) ($a['admission'] ?? []), static fn ($years) => [] !== (array) $years),
             ),
+            array_map('strval', array_filter((array) ($a['elementForms'] ?? []), static fn ($form) => \is_string($form) && '' !== $form)),
         );
     }
 
@@ -111,6 +116,12 @@ final readonly class VersionConfig
             'bccLevels' => $this->bccLevels,
             'bccLinkLevel' => $this->bccLinkLevel,
             'admission' => $this->admission,
-        ];
+        ] + ([] !== $this->elementForms ? ['elementForms' => $this->elementForms] : []);
+    }
+
+    /** Clé du formulaire recopié pour ce type d'élément, ou null (le formulaire est alors le type lui-même). */
+    public function elementFormFor(string $typeKey): ?string
+    {
+        return $this->elementForms[$typeKey] ?? null;
     }
 }

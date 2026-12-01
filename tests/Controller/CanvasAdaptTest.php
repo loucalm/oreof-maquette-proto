@@ -38,7 +38,7 @@ final class CanvasAdaptTest extends WebTestCase
         $this->em->clear();
         $variant = $this->em->getRepository(NodeType::class)->findOneBy(['label' => 'Présentation · BUT']);
         self::assertNotNull($variant);
-        self::assertSame('param_presentation_formation', $variant->getParent()->getKey());
+        self::assertSame('param_presentation_formation__but_2026', $variant->getParent()->getKey());
         self::assertSame($variant->getKey(), $this->type('BUT')->latestVersion()->config()->canvas->entry(CanvasSpec::FORMATION, 'presentation')->form);
         // retour à l'étape, la variante ouverte dans l'éditeur intégré
         self::assertResponseRedirects($canvasPath.'?vue=formation:presentation');
@@ -155,7 +155,7 @@ final class CanvasAdaptTest extends WebTestCase
 
         $pick = $crawler->filter('[data-fiche="formation"] [data-entry="presentation"] [data-controller="form-pick"]');
         // 1re liste : formulaire de départ ; 2e : variante, « Défaut » puis les variantes au libellé raccourci
-        self::assertSame('param_presentation_formation', $pick->filter('[data-form-pick-target=root] option[selected]')->attr('value'));
+        self::assertSame('param_presentation_formation__but_2026', $pick->filter('[data-form-pick-target=root] option[selected]')->attr('value'));
         $variants = $pick->filter('[data-form-pick-target=variant] option');
         self::assertSame('Défaut', $variants->first()->text());
         self::assertSame('BUT', trim($pick->filter('[data-form-pick-target=variant] option[selected]')->text()));
