@@ -61,6 +61,7 @@ final class NodeTypeController extends AbstractController
         private readonly FormUsage $usage,
         private readonly MissingOriginFields $missingOrigin,
         private readonly FieldProposer $proposer,
+        private readonly NodeTypeRepository $types,
         private readonly VariantFactory $variants,
     ) {
     }
@@ -196,6 +197,7 @@ final class NodeTypeController extends AbstractController
             // copie : son socle (recopié du modèle de base) est figé, comme un verrou imposé par le départ
             'ancestorLocked' => $isNew ? [] : ($nodeType->isCopy() ? $nodeType->getLockedCapabilities() : $this->ancestorLocked($nodeType)),
             'missingOriginFields' => $isNew ? [] : $this->missingOrigin->missing($nodeType),
+            'removal' => $isNew || 0 === $request->query->getInt('retrait') ? null : $this->removal($nodeType, $request->query->getInt('retrait'), $fields),
             'proposal' => $isNew || '' === ($proposed = (string) $request->query->get('propose')) ? null : $this->proposal($nodeType, $proposed),
             'reservedTabs' => $isNew || self::isFicheForm($nodeType) ? [] : self::ELP_RESERVED_TABS,
             'catalog' => $fields->allOrdered(),
@@ -532,6 +534,28 @@ final class NodeTypeController extends AbstractController
         return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
     }
 
+    /** @return list<NodeType> copies descendantes de ce formulaire du modèle de base qui ont ce champ */
+    private function copiesUsing(NodeType $nodeType, string $key): array
+    {
+        if ($nodeType->isCopy()) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $this->types->findDescendantCopies($nodeType),
+            static fn (NodeType $copy) => $copy->getCapabilities()[$key] ?? false,
+        ));
+    }
+
+    /** @return array{field: FieldDef, copies: list<NodeType>}|null retrait demandé d'un champ encore utilisé par des types de diplôme */
+    private function removal(NodeType $nodeType, int $fieldId, FieldDefRepository $fields): ?array
+    {
+        $field = $fields->find($fieldId);
+        $copies = null === $field ? [] : $this->copiesUsing($nodeType, $field->getKey());
+
+        return [] === $copies ? null : ['field' => $field, 'copies' => $copies];
+    }
+
     /** @return array{key: string, label: string, candidates: list<NodeType>}|null champ à proposer aux types de diplôme */
     private function proposal(NodeType $nodeType, string $key): ?array
     {
@@ -730,6 +754,10 @@ final class NodeTypeController extends AbstractController
 
         if (null !== ($blocked = $this->socleRefusal($nodeType, $field))) {
             return $blocked;
+        }
+        // modèle de base : les types de diplôme qui ont recopié ce champ le gardent ; on prévient avant de retirer
+        if (!$request->request->getBoolean('confirmRemove') && [] !== $this->copiesUsing($nodeType, $field->getKey())) {
+            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId(), 'retrait' => $field->getId()]);
         }
         if (\in_array($field->getKey(), $this->ancestorLocked($nodeType), true)) {
             $this->addFlash('warning', sprintf('« %s » est imposé par le formulaire de départ : il ne peut pas être retiré.', $field->getLabel()));

@@ -1,0 +1,27 @@
+{# Retrait d'un champ du modèle de base encore utilisé par des types de diplôme : ils le gardent (cf. NodeTypeController::fieldRemove). #}
+<div data-controller="modal" data-modal-auto-open-value="true">
+    <dialog data-remove-warning data-modal-target="dialog" data-action="click->modal#clickOutside"
+            class="rounded-2xl border-0 p-0 w-[min(560px,92vw)] backdrop:bg-black/40" aria-labelledby="remove-title">
+        <form method="post" action="{{ path('node_type_field_remove', {id: nodeType.id, fieldId: removal.field.id}) }}">
+            <input type="hidden" name="confirmRemove" value="1">
+            <div class="space-y-1 border-b border-secondary-100 p-5">
+                <h3 id="remove-title" class="text-lg font-bold">{{ 'node_type.remove_warning.title'|trans({'%field%': removal.field.label}, 'node_type') }}</h3>
+            </div>
+            <div class="space-y-3 p-5">
+                <p class="flex items-start gap-2 rounded-lg border border-warning-500/40 bg-warning-50 px-3 py-2 text-sm text-secondary-800">
+                    {{ ux_icon('ph:warning-bold', {class: 'icon mt-0.5 shrink-0 text-warning-700'}) }}
+                    <span>{{ 'node_type.remove_warning.help'|trans({'%count%': removal.copies|length}, 'node_type') }}</span>
+                </p>
+                <ul class="space-y-1 text-sm">
+                    {% for copy in removal.copies %}
+                        <li>{{ copy.ownerVersion.typeDiplome.label }} <span class="text-secondary-500">· {{ copy.ownerVersion.anneeUniversitaire }}</span></li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2 border-t border-secondary-100 bg-secondary-50 p-4">
+                <button type="button" data-action="modal#close" class="rounded-md border border-secondary-300 bg-white px-3 py-1.5 text-sm font-medium text-secondary-700">{{ 'common.cancel'|trans({}, 'common') }}</button>
+                <button class="rounded-md border border-danger-300 bg-white px-3 py-1.5 text-sm font-medium text-danger-700 hover:bg-danger-50">{{ 'node_type.remove_warning.submit'|trans({}, 'node_type') }}</button>
+            </div>
+        </form>
+    </dialog>
+</div>

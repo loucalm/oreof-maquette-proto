@@ -166,3 +166,7 @@ node_type:
     copied_at: "copié le %date%"
     later: Plus tard
     submit: Ajouter aux types cochés
+  remove_warning:
+    title: "Retirer « %field% » du modèle de base ?"
+    help: "%count% type(s) de diplôme utilisent encore ce champ. Ils le gardent : seul le modèle de base change, et les prochains types créés ne l'auront pas."
+    submit: Retirer du modèle de base

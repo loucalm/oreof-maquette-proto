@@ -240,6 +240,7 @@
     {% endif %}
 
     {% if proposal %}{% include 'node_type/_propose_modal.html.twig' %}{% endif %}
+    {% if removal %}{% include 'node_type/_remove_warning.html.twig' %}{% endif %}
 
     {# ─── copie d'un type de diplôme : champs de son modèle qu'elle n'a pas (ajout possible après coup) ─── #}
     {% if missingOriginFields is not empty %}
