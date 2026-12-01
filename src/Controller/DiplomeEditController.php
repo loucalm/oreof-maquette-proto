@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Formulaire\Copy\VersionFormsCopier;
 use App\Diplome\NextVersionCreator;
 use App\Diplome\VersionUsage;
 use App\Diplome\Wizard\WizardStepInterface;
@@ -41,6 +42,7 @@ final class DiplomeEditController extends AbstractController
         private readonly NextVersionCreator $nextVersion,
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface $translator,
+        private readonly VersionFormsCopier $forms,
     ) {
     }
 
@@ -69,6 +71,8 @@ final class DiplomeEditController extends AbstractController
             $current->apply($draft, $form->getData());
             $current->persist($version, $draft);
             $this->em->flush();
+            // un formulaire du modèle de base choisi dans le canevas, ou un niveau de structure ajouté, est recopié pour la version
+            $this->forms->copyVersion($version);
             $this->addFlash('success', $this->translator->trans('diplome.edit.saved', ['%year%' => $version->getAnneeUniversitaire()], 'diplome'));
 
             return $this->redirectToRoute('diplome_edit', ['id' => $type->getId(), 'versionId' => $version->getId(), 'step' => $step]);

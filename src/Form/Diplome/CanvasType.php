@@ -90,9 +90,10 @@ final class CanvasType extends AbstractType
                     $add('diplome.wizard.formulaires.error.no_form', $ficheParam + ['%label%' => '' !== $label ? $label : (string) ($row['key'] ?? '')]);
                     continue;
                 }
+                // deux copies d'un même formulaire du modèle de base dans une fiche : doublon
                 $root = $form;
-                while (null !== $root->getParent()) {
-                    $root = $root->getParent();
+                while (null !== $root->getOrigin()) {
+                    $root = $root->getOrigin();
                 }
                 if (isset($roots[$root->getKey()])) {
                     $add('diplome.wizard.formulaires.error.duplicate_form', $ficheParam + ['%form%' => $root->getLabel()]);

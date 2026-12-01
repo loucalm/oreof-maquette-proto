@@ -65,14 +65,4 @@ final class FormUsage
         return [] !== $this->versionsUsing($form);
     }
 
-    public function hasVariants(NodeType $form): bool
-    {
-        foreach ($this->types->findAllOrdered() as $type) {
-            if ($type->getParent() === $form) {
-                return true;
-            }
-        }
-
-        return false;
-    }
 }

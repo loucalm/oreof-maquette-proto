@@ -18,7 +18,6 @@ use App\FicheMatiere\FicheMatiereForms;
 use App\FieldType\Options\FieldOptionsSources;
 use App\Formulaire\CanvasResolver;
 use App\Formulaire\ResolvedField;
-use App\Formulaire\VariantFactory;
 use App\Maquette\Maquette;
 use App\Tests\Support\DatabaseTestCase;
 use App\Tests\Support\EditsCanvas;
@@ -65,8 +64,11 @@ final class FicheMatiereFormsTest extends DatabaseTestCase
 
     public function testVersionCanvasPicksVariant(): void
     {
-        $variant = static::getContainer()->get(VariantFactory::class)->create($this->socle(), 'Fiche matière · L');
+        $socle = $this->socle();
+        $variant = (new NodeType('param_fiche_matiere_l', 'Fiche matière · L'))->setFamily($socle->getFamily())->setScope($socle->getScope())->setCapabilities($socle->getCapabilities());
+        $this->em->persist($variant);
         $this->em->flush();
+        static::getContainer()->get(\App\Repository\NodeTypeRepository::class)->reset();
         $canvas = $this->canvasOf($this->formation);
         $this->setCanvas($this->formation, $canvas->withEntries(CanvasSpec::FICHE_MATIERE, [
             new CanvasEntry(CanvasSpec::FICHE_MATIERE, $variant->getKey(), null, null, false),
@@ -212,7 +214,7 @@ final class FicheMatiereFormsTest extends DatabaseTestCase
     {
         $socles = array_values(array_filter(
             $this->em->getRepository(NodeType::class)->findAll(),
-            static fn (NodeType $t) => FormScope::FicheMatiere === $t->getScope() && null === $t->getParent(),
+            static fn (NodeType $t) => FormScope::FicheMatiere === $t->getScope() && 'param_fiche_matiere' === $t->getKey(),
         ));
         self::assertCount(1, $socles);
 

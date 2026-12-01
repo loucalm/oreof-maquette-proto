@@ -143,19 +143,6 @@ final class DiplomeWizardStructureTest extends WebTestCase
         self::assertStringContainsString("Aucun type de nœud n'est désigné comme niveau élément", $crawler->text());
     }
 
-    public function testVariantsNotProposed(): void
-    {
-        $variant = (new NodeType('ue_variante', 'UE variante'))->setParent($this->em->getRepository(NodeType::class)->findOneBy(['key' => 'ue']));
-        $this->em->persist($variant);
-        $this->em->flush();
-        static::getContainer()->get('services_resetter')->reset();
-
-        $this->startFrom('L');
-        $crawler = $this->client->request('GET', '/diplomes/nouveau/structure');
-        self::assertGreaterThan(0, $crawler->filter('select option[value="ue"]')->count());
-        self::assertCount(0, $crawler->filter('select option[value="ue_variante"]'));
-    }
-
     public function testEcLinkOnlyAboveElementLevel(): void
     {
         $payload = $this->chainPayload(['annee', 'semestre', 'ue', 'ec']);

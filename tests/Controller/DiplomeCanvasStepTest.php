@@ -11,7 +11,6 @@ use App\Diplome\WizardDraft;
 use App\Entity\NodeType;
 use App\Entity\TypeDiplome;
 use App\Enum\FormScope;
-use App\Formulaire\VariantFactory;
 use App\Tests\Support\FormationFactory;
 use App\Tests\Support\ResetsDatabase;
 use App\Tests\Support\SameOriginCsrf;
@@ -57,15 +56,17 @@ final class DiplomeCanvasStepTest extends WebTestCase
     public function testFicheMatiereFormIsChosenNotEdited(): void
     {
         $socle = $this->ficheMatiereSocle();
-        $variant = static::getContainer()->get(VariantFactory::class)->create($socle, 'Fiche matière · DEUST');
+        $variant = (new NodeType('param_fiche_matiere_deust', 'Fiche matière · DEUST'))->setFamily($socle->getFamily())->setScope($socle->getScope())->setCapabilities($socle->getCapabilities());
+        $this->em->persist($variant);
         $this->em->flush();
+        static::getContainer()->get(\App\Repository\NodeTypeRepository::class)->reset();
         $this->startFromLicence();
         $crawler = $this->client->request('GET', self::STEP);
 
         // seul le formulaire se choisit : ni libellé, ni masquage, ni ajout ; les choix sont ceux de la portée
         self::assertCount(0, $crawler->filter('[name="canvas[fiche_matiere][0][label]"], [name="canvas[fiche_matiere][0][hidden]"]'));
         $choices = array_values(array_filter($crawler->filter('select[name="canvas[fiche_matiere][0][form]"] option')->each(static fn ($o) => (string) $o->attr('value'))));
-        self::assertSame([$socle->getKey(), $variant->getKey()], $choices);
+        self::assertEqualsCanonicalizing([$socle->getKey(), $variant->getKey()], $choices);
         self::assertSame($socle->getKey(), $crawler->filter('select[name="canvas[fiche_matiere][0][form]"] option[selected]')->attr('value'));
 
         $values = $crawler->filter('form#wizard-form')->form()->getPhpValues();
@@ -138,6 +139,14 @@ final class DiplomeCanvasStepTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('« Présentation » est déjà utilisé', $crawler->filter('form#wizard-form')->text());
+    }
+
+    public function testAdaptRouteIsGone(): void
+    {
+        $this->client->request('POST', '/diplomes/1/versions/1/formulaires/adapter');
+        self::assertContains($this->client->getResponse()->getStatusCode(), [404, 405]);
+        $this->client->request('POST', '/diplomes/nouveau/formulaires/adapter');
+        self::assertContains($this->client->getResponse()->getStatusCode(), [404, 405]);
     }
 
     public function testBuiltinsCannotBeRemoved(): void
@@ -233,7 +242,7 @@ final class DiplomeCanvasStepTest extends WebTestCase
 
     private function ficheMatiereSocle(): NodeType
     {
-        $socle = $this->em->getRepository(NodeType::class)->findOneBy(['scope' => FormScope::FicheMatiere, 'parent' => null]);
+        $socle = $this->em->getRepository(NodeType::class)->findOneBy(['key' => 'param_fiche_matiere']);
         self::assertNotNull($socle);
 
         return $socle;

@@ -122,52 +122,55 @@ final class CanvasStep extends AbstractWizardStep
             }
         }
         $forms = array_values(array_filter($this->types->findAllOrdered(), static fn (NodeType $t) => NodeFamily::Parameter === $t->getFamily() && null !== $t->getScope()));
+        // copies de cette version : celles que son canevas désigne
+        $referenced = [];
+        $canvas = $this->canvas->forConfig($draft->config());
+        foreach (CanvasSpec::FICHES as $fiche) {
+            foreach ($canvas->entries($fiche) as $entry) {
+                if (null !== $entry->form) {
+                    $referenced[$entry->form] = true;
+                }
+            }
+        }
 
         return [
             'builtins' => $builtins,
             'formIds' => array_combine(array_map(static fn (NodeType $t) => $t->getKey(), $forms), array_map(static fn (NodeType $t) => $t->getId(), $forms)),
             'formLabels' => array_combine(array_map(static fn (NodeType $t) => $t->getKey(), $forms), array_map(static fn (NodeType $t) => $t->getLabel(), $forms)),
-            'library' => $this->library($forms),
+            'library' => $this->library($forms, $referenced),
             'nav' => $this->nav->groups($draft->config()),
-            'formTree' => $this->formTree($forms),
+            'formTree' => $this->formTree($forms, $referenced),
         ];
     }
 
     /**
-     * Choix du formulaire d'une entrée en deux listes : formulaire de départ, puis variante (« Défaut » = le
-     * formulaire de départ lui-même). Par fiche : les formulaires de départ de sa portée, chacun avec ses variantes
-     * (descendants, libellé raccourci quand il reprend celui du départ), et la racine de chaque clé.
+     * Choix du formulaire d'une entrée en deux listes : formulaire du modèle de base, puis la copie de cette
+     * version (« Défaut » = le formulaire du modèle de base, recopié à l'enregistrement). Par fiche : les
+     * formulaires du modèle de base de sa portée, chacun avec les copies de la version qui en descendent.
      *
-     * @param list<NodeType> $forms
+     * @param list<NodeType>      $forms
+     * @param array<string, true> $referenced clés des formulaires désignés par le canevas de la version
      *
      * @return array<string, array{roots: list<array{key: string, label: string, variants: list<array{key: string, label: string}>}>, rootOf: array<string, string>}>
      */
-    private function formTree(array $forms): array
+    private function formTree(array $forms, array $referenced): array
     {
         $out = [];
         foreach (CanvasSpec::FICHES as $fiche) {
-            $scoped = array_values(array_filter($forms, static fn (NodeType $t) => $fiche === $t->getScope()?->value));
             $roots = [];
             $rootOf = [];
-            foreach ($scoped as $root) {
-                if (null !== $root->getParent() && \in_array($root->getParent(), $scoped, true)) {
+            foreach ($forms as $root) {
+                if ($fiche !== $root->getScope()?->value || $root->isCopy()) {
                     continue;
                 }
-                $variants = [];
-                $walk = function (NodeType $parent, int $depth) use (&$walk, &$variants, &$rootOf, $scoped, $root): void {
-                    foreach ($scoped as $form) {
-                        if ($form->getParent() === $parent) {
-                            $label = $form->getLabel();
-                            $prefix = $root->getLabel().' · ';
-                            $short = str_starts_with($label, $prefix) ? substr($label, \strlen($prefix)) : $label;
-                            $variants[] = ['key' => $form->getKey(), 'label' => str_repeat('↳ ', $depth - 1).$short];
-                            $rootOf[$form->getKey()] = $root->getKey();
-                            $walk($form, $depth + 1);
-                        }
-                    }
-                };
                 $rootOf[$root->getKey()] = $root->getKey();
-                $walk($root, 1);
+                $variants = [];
+                foreach ($forms as $copy) {
+                    if ($copy->isCopy() && isset($referenced[$copy->getKey()]) && self::rootOf($copy) === $root) {
+                        $variants[] = ['key' => $copy->getKey(), 'label' => self::copyLabel($copy)];
+                        $rootOf[$copy->getKey()] = $root->getKey();
+                    }
+                }
                 $roots[] = ['key' => $root->getKey(), 'label' => $root->getLabel(), 'variants' => $variants];
             }
             $out[$fiche] = ['roots' => $roots, 'rootOf' => $rootOf];
@@ -177,26 +180,46 @@ final class CanvasStep extends AbstractWizardStep
     }
 
     /**
-     * Bibliothèque en arbre (formulaire de départ, puis ses variantes en retrait).
+     * Bibliothèque : chaque formulaire du modèle de base, puis en retrait les copies de cette version qui en descendent.
      *
-     * @param list<NodeType> $forms
+     * @param list<NodeType>      $forms
+     * @param array<string, true> $referenced
      *
      * @return list<array{form: NodeType, depth: int}>
      */
-    private function library(array $forms): array
+    private function library(array $forms, array $referenced): array
     {
         $out = [];
-        $walk = function (?NodeType $parent, int $depth) use (&$walk, &$out, $forms): void {
-            foreach ($forms as $form) {
-                if ($form->getParent() === $parent) {
-                    $out[] = ['form' => $form, 'depth' => $depth];
-                    $walk($form, $depth + 1);
+        foreach ($forms as $root) {
+            if ($root->isCopy()) {
+                continue;
+            }
+            $out[] = ['form' => $root, 'depth' => 0];
+            foreach ($forms as $copy) {
+                if ($copy->isCopy() && isset($referenced[$copy->getKey()]) && self::rootOf($copy) === $root) {
+                    $out[] = ['form' => $copy, 'depth' => 1];
                 }
             }
-        };
-        $walk(null, 0);
+        }
 
         return $out;
+    }
+
+    private static function rootOf(NodeType $form): NodeType
+    {
+        $root = $form;
+        while (null !== $root->getOrigin()) {
+            $root = $root->getOrigin();
+        }
+
+        return $root;
+    }
+
+    private static function copyLabel(NodeType $copy): string
+    {
+        $version = $copy->getOwnerVersion();
+
+        return null === $version ? $copy->getLabel() : $version->getTypeDiplome()->getLabel().' '.$version->getAnneeUniversitaire();
     }
 
     /** @param array<string, true> $taken */

@@ -59,21 +59,4 @@ final class NodeTypeElementLevelTest extends WebTestCase
         self::assertTrue($this->type('ec')->isElementLevel());
     }
 
-    public function testVariantCannotBeElementLevel(): void
-    {
-        $variant = (new NodeType('ec_variante', 'EC variante'))->setParent($this->type('ec'));
-        $this->em->persist($variant);
-        $this->em->flush();
-        $id = $variant->getId();
-
-        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $id));
-        self::assertCount(0, $crawler->filter('input[name="elementLevel"]'), 'la case n\'apparaît pas pour une variante');
-        self::assertCount(1, $this->client->request('GET', sprintf('/node-types/%d/edit', $this->type('ue')->getId()))->filter('input[name="elementLevel"]'));
-
-        $this->client->request('POST', sprintf('/node-types/%d/edit', $id), ['label' => 'EC variante', 'elementLevelForm' => '1', 'elementLevel' => '1']);
-        $crawler = $this->client->followRedirect();
-        self::assertStringContainsString('Une variante ne peut pas être le niveau élément', $crawler->text());
-        $this->em->clear();
-        self::assertFalse($this->em->find(NodeType::class, $id)->isElementLevel());
-    }
 }

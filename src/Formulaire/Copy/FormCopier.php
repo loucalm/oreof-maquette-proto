@@ -49,27 +49,6 @@ final class FormCopier
         return $copy;
     }
 
-    /**
-     * Aplatit une ancienne variante sur place : ses champs, réglages, socle et règles résolus le long de sa
-     * lignée lui sont écrits, puis son parent devient son origine (cf. app:formulaires:recopier).
-     */
-    public function flatten(NodeType $variant): void
-    {
-        $parent = $variant->getParent();
-        if (null === $parent) {
-            return;
-        }
-        $snapshot = $this->snapshot($variant);
-        foreach (array_keys($variant->getFieldSettings()) as $key) {
-            $variant->setFieldSetting($key, array_fill_keys(array_keys($variant->getFieldSettings()[$key]), null));
-        }
-        foreach ($variant->getValidationRules() as $rule) {
-            $variant->removeValidationRule($rule->id);
-        }
-        $variant->setParent(null)->setOrigin($parent);
-        $this->write($variant, $snapshot);
-    }
-
     /** @return array{capabilities: array<string, true>, settings: array<string, array<string, mixed>>, locked: list<string>, rules: list<\App\Validation\ValidationRule>} */
     private function snapshot(NodeType $source): array
     {

@@ -40,6 +40,8 @@ node_type:
     usage_title: Utilisé par
     usage_none: Aucun diplôme n'utilise ce formulaire.
     impact_confirm: Je confirme que la modification s'applique aussitôt aux %count% formation(s) concernée(s).
+    copy_of: "Formulaire de %type%, copié de « %origin% » le %date%"
+    copy_help: "Une copie, pas un lien : un changement du modèle de base ne s'applique pas ici, sauf s'il vous est proposé et que vous l'acceptez. Les champs du socle restent présents et obligatoires."
     socle_fixed: "Socle : fixé par le modèle de base, ce champ reste présent et obligatoire"
     missing_origin_fields: "Champs de « %origin% » (modèle) absents de ce formulaire"
     new_parent_fields: "Nouveaux champs dans le formulaire de départ depuis votre dernière visite :"

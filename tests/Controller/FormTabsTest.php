@@ -142,29 +142,6 @@ final class FormTabsTest extends WebTestCase
         self::assertCount(0, $row->filter('form[action$="/affichage"]'));
     }
 
-    public function testLockedFieldCannotBeHiddenNorRemovedInVariant(): void
-    {
-        $socle = $this->form('param_presentation_formation');
-        $objectif = $this->em->getRepository(\App\Entity\FieldDef::class)->findOneBy(['key' => 'objectif']);
-        $this->client->request('POST', sprintf('/administration/node-types/%d/champs/%d/verrou', $socle->getId(), $objectif->getId()), ['confirmImpact' => '1']);
-        $this->em->clear();
-        self::assertTrue($this->form('param_presentation_formation')->isCapabilityLocked('objectif'));
-
-        $this->client->request('POST', sprintf('/administration/node-types/%d/variante', $socle->getId()), ['label' => 'Variante test']);
-        $variant = $this->em->getRepository(NodeType::class)->findOneBy(['label' => 'Variante test']);
-        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $variant->getId()));
-        $row = $crawler->filter('[data-chain-key="objectif"]');
-        self::assertCount(0, $row->filter('form[action$="/affichage"]'));
-        self::assertCount(0, $row->filter('form[action$="/supprimer"]'));
-        self::assertCount(1, $crawler->filter('[data-chain-key="contenu"] form[action$="/affichage"]'));
-
-        $this->client->request('POST', sprintf('/administration/node-types/%d/champs/%d/affichage', $variant->getId(), $objectif->getId()), ['visible' => '0', 'confirmImpact' => '1']);
-        $this->client->request('POST', sprintf('/administration/node-types/%d/champs/%d/supprimer', $variant->getId(), $objectif->getId()), ['confirmImpact' => '1']);
-
-        $this->em->clear();
-        self::assertArrayHasKey('objectif', $this->fields($variant->getKey()));
-    }
-
     public function testRequiredFieldShowsRedAsteriskWithTooltip(): void
     {
         $socle = $this->form('param_presentation_formation');

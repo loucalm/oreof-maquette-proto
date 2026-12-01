@@ -124,11 +124,6 @@ class NodeType
     #[ORM\Column]
     private bool $system = false;
 
-    /** Type dont ce type hérite : une variante reprend le formulaire de son parent. */
-    #[ORM\ManyToOne(targetEntity: self::class)]
-    #[ORM\JoinColumn(onDelete: 'RESTRICT')]
-    private ?NodeType $parent = null;
-
     /**
      * Formulaire recopié pour créer celui-ci (copie à plat, pas un héritage) : sert seulement à
      * savoir à qui proposer un champ ajouté au modèle de base. Null pour un formulaire du modèle de base.
@@ -165,14 +160,6 @@ class NodeType
     /** Rang de cette entrée dans le canevas par défaut. */
     #[ORM\Column(nullable: true)]
     private ?int $defaultEntryPosition = null;
-
-    /**
-     * Champs visibles du parent au dernier acquittement de la variante (cf. FormResolver::newParentFields()).
-     *
-     * @var list<string>
-     */
-    #[ORM\Column(type: Types::JSON)]
-    private array $knownParentFields = [];
 
     public function __construct(string $key, string $label)
     {
@@ -413,46 +400,6 @@ class NodeType
         return $this;
     }
 
-    public function getParent(): ?NodeType
-    {
-        return $this->parent;
-    }
-
-    /** Ce type hérite-t-il d'un autre type (variante de formulaire) ? */
-    public function isVariant(): bool
-    {
-        return null !== $this->parent;
-    }
-
-    public function setParent(?NodeType $parent): self
-    {
-        if (null !== $parent) {
-            if ($parent === $this) {
-                throw new \DomainException('Un type de nœud ne peut pas être son propre parent.');
-            }
-
-            $ancestor = $parent->getParent();
-            while (null !== $ancestor) {
-                if ($ancestor === $this) {
-                    throw new \DomainException('Un type de nœud ne peut pas hériter de l\'un de ses descendants.');
-                }
-                $ancestor = $ancestor->getParent();
-            }
-
-            if ($parent->getFamily() !== $this->family) {
-                throw new \DomainException('Un parent doit appartenir à la même famille que son enfant.');
-            }
-
-            if ($parent->getScope() !== $this->scope) {
-                throw new \DomainException('Un parent doit avoir la même portée que son enfant.');
-            }
-        }
-
-        $this->parent = $parent;
-
-        return $this;
-    }
-
     public function getOrigin(): ?NodeType
     {
         return $this->origin;
@@ -563,20 +510,6 @@ class NodeType
     public function setDefaultEntryPosition(?int $position): self
     {
         $this->defaultEntryPosition = $position;
-
-        return $this;
-    }
-
-    /** @return list<string> */
-    public function getKnownParentFields(): array
-    {
-        return $this->knownParentFields;
-    }
-
-    /** @param list<string> $keys */
-    public function setKnownParentFields(array $keys): self
-    {
-        $this->knownParentFields = array_values(array_unique(array_map('strval', $keys)));
 
         return $this;
     }

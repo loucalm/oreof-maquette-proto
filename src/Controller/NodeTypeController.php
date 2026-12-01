@@ -17,7 +17,6 @@ use App\Formulaire\FormResolver;
 use App\Formulaire\Preview\PreviewStarter;
 use App\Formulaire\FormUsage;
 use App\Formulaire\ResolvedField;
-use App\Formulaire\VariantFactory;
 use App\Enum\FormScope;
 use App\Enum\NodeFamily;
 use App\Enum\NodeKind;
@@ -62,7 +61,6 @@ final class NodeTypeController extends AbstractController
         private readonly MissingOriginFields $missingOrigin,
         private readonly FieldProposer $proposer,
         private readonly NodeTypeRepository $types,
-        private readonly VariantFactory $variants,
     ) {
     }
 
@@ -139,9 +137,9 @@ final class NodeTypeController extends AbstractController
             if ('' === $key) {
                 $key = $isNew ? $this->uniqueKey($label, $types) : $nodeType->getKey();
             }
-            // la clé d'un formulaire désigné par un canevas, ou dont dérive une variante, ne change pas
-            if (!$isNew && $key !== $nodeType->getKey() && ($this->usage->isUsed($nodeType) || $this->usage->hasVariants($nodeType))) {
-                $this->addFlash('warning', sprintf('La clé de « %s » ne peut pas changer : des canevas de diplôme ou des variantes la désignent.', $nodeType->getLabel()));
+            // la clé d'un formulaire désigné par un canevas ne change pas
+            if (!$isNew && $key !== $nodeType->getKey() && $this->usage->isUsed($nodeType)) {
+                $this->addFlash('warning', sprintf('La clé de « %s » ne peut pas changer : des canevas de diplôme la désignent.', $nodeType->getLabel()));
                 $key = $nodeType->getKey();
             }
             $owner = $types->findOneByKey($key);
@@ -194,8 +192,8 @@ final class NodeTypeController extends AbstractController
             'form' => $isNew ? [] : $this->formBuilderData($nodeType, $fields),
             'rules' => $isNew ? [] : $this->rulesByTab($nodeType),
             'tabsFixed' => !$isNew && $this->tabsFixed($nodeType),
-            // copie : son socle (recopié du modèle de base) est figé, comme un verrou imposé par le départ
-            'ancestorLocked' => $isNew ? [] : ($nodeType->isCopy() ? $nodeType->getLockedCapabilities() : $this->ancestorLocked($nodeType)),
+            // copie : son socle (recopié du modèle de base) est figé
+            'ancestorLocked' => !$isNew && $nodeType->isCopy() ? $nodeType->getLockedCapabilities() : [],
             'missingOriginFields' => $isNew ? [] : $this->missingOrigin->missing($nodeType),
             'removal' => $isNew || 0 === $request->query->getInt('retrait') ? null : $this->removal($nodeType, $request->query->getInt('retrait'), $fields),
             'proposal' => $isNew || '' === ($proposed = (string) $request->query->get('propose')) ? null : $this->proposal($nodeType, $proposed),
@@ -203,7 +201,6 @@ final class NodeTypeController extends AbstractController
             'catalog' => $fields->allOrdered(),
             'usage' => $isNew || !self::isFicheForm($nodeType) ? [] : $this->usage->versionsUsing($nodeType),
             'concerned' => $isNew || !self::isFicheForm($nodeType) ? [] : $this->usage->formationsConcerned($nodeType),
-            'newParentFields' => !$isNew && $nodeType->isVariant() ? $this->forms->newParentFields($nodeType) : [],
             'previewable' => !$isNew && self::isPreviewable($nodeType),
             'retour' => $this->rememberedReturn($request, $nodeType),
             'embedded' => self::isEmbedded($request),
@@ -219,8 +216,8 @@ final class NodeTypeController extends AbstractController
             return $this->redirectToRoute('node_type_index');
         }
 
-        if ($this->usage->isUsed($nodeType) || $this->usage->hasVariants($nodeType)) {
-            $this->addFlash('warning', sprintf('Impossible de supprimer « %s » : un canevas de diplôme l’utilise, ou une variante en dérive.', $nodeType->getLabel()));
+        if ($this->usage->isUsed($nodeType)) {
+            $this->addFlash('warning', sprintf('Impossible de supprimer « %s » : un canevas de diplôme l’utilise.', $nodeType->getLabel()));
 
             return $this->redirectToRoute('node_type_index');
         }
@@ -468,21 +465,12 @@ final class NodeTypeController extends AbstractController
     }
 
     /**
-     * Retire un champ du formulaire de ce type ; un champ hérité est seulement masqué dans la variante.
+     * Retire un champ du formulaire de ce type.
      * Supprime le FieldDef du catalogue si plus aucun type ne l'utilise.
-     *
-     * @return bool vrai si le champ a seulement été masqué (champ hérité)
      */
-    private function removeFromForm(NodeType $nodeType, FieldDef $field, EntityManagerInterface $em, NodeTypeRepository $types): bool
+    private function removeFromForm(NodeType $nodeType, FieldDef $field, EntityManagerInterface $em, NodeTypeRepository $types): void
     {
         $key = $field->getKey();
-        $parent = $nodeType->getParent();
-        if (null !== $parent && \array_key_exists($key, $this->forms->capabilities($parent))) {
-            $nodeType->setCapabilities(array_merge($nodeType->getCapabilities(), [$key => false]));
-            $em->flush();
-
-            return true;
-        }
         $this->setCapability($nodeType, $key, false, false);
         $em->flush();
 
@@ -490,8 +478,6 @@ final class NodeTypeController extends AbstractController
             $em->remove($field);
             $em->flush();
         }
-
-        return false;
     }
 
     /**
@@ -511,11 +497,6 @@ final class NodeTypeController extends AbstractController
         $key = $field->getKey();
         if ($nodeType->isCopy()) {
             $this->addFlash('warning', 'Le socle de ce formulaire est fixé par le modèle de base : il ne se modifie pas ici.');
-
-            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
-        }
-        if (\in_array($key, $this->ancestorLocked($nodeType), true)) {
-            $this->addFlash('warning', sprintf('« %s » est imposé par le formulaire de départ.', $field->getLabel()));
 
             return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
         }
@@ -567,22 +548,6 @@ final class NodeTypeController extends AbstractController
         }
 
         return null;
-    }
-
-    /** @return list<string> champs verrouillés par un formulaire de départ (parent, grand-parent…) */
-    private function ancestorLocked(NodeType $nodeType): array
-    {
-        $out = [];
-        for ($t = $nodeType->getParent(); null !== $t; $t = $t->getParent()) {
-            array_push($out, ...$t->getLockedCapabilities());
-        }
-
-        return array_values(array_unique($out));
-    }
-
-    private function isLockedInLineage(NodeType $nodeType, string $key): bool
-    {
-        return $nodeType->isCapabilityLocked($key) || \in_array($key, $this->ancestorLocked($nodeType), true);
     }
 
     /** Renomme un onglet du formulaire : ses champs et ses règles de validation suivent. */
@@ -691,7 +656,7 @@ final class NodeTypeController extends AbstractController
         $kept = 0;
         foreach ($tabs[$tab] as $f) {
             $def = $f instanceof ResolvedField ? $f->def : $f;
-            if ($def->isLocked() || \in_array($def->getKey(), $this->ancestorLocked($nodeType), true)) {
+            if ($def->isLocked() || ($nodeType->isCopy() && $nodeType->isCapabilityLocked($def->getKey()))) {
                 ++$kept;
                 continue;
             }
@@ -759,17 +724,7 @@ final class NodeTypeController extends AbstractController
         if (!$request->request->getBoolean('confirmRemove') && [] !== $this->copiesUsing($nodeType, $field->getKey())) {
             return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId(), 'retrait' => $field->getId()]);
         }
-        if (\in_array($field->getKey(), $this->ancestorLocked($nodeType), true)) {
-            $this->addFlash('warning', sprintf('« %s » est imposé par le formulaire de départ : il ne peut pas être retiré.', $field->getLabel()));
-
-            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
-        }
-        $hidden = $this->removeFromForm($nodeType, $field, $em, $types);
-        if ($hidden) {
-            $this->addFlash('info', 'Champ masqué dans cette variante.');
-
-            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
-        }
+        $this->removeFromForm($nodeType, $field, $em, $types);
 
         $this->addFlash('info', 'Champ retiré du formulaire.');
 
@@ -840,17 +795,6 @@ final class NodeTypeController extends AbstractController
         return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
     }
 
-    /** Crée une variante du formulaire (bibliothèque) et ouvre son écran « Adapter ». */
-    #[Route('/administration/node-types/{id}/variante', name: 'node_type_variant_new', methods: ['POST'])]
-    public function variantNew(NodeType $nodeType, Request $request, EntityManagerInterface $em): Response
-    {
-        $variant = $this->variants->create($nodeType, (string) $request->request->get('label'));
-        $em->flush();
-        $this->addFlash('success', sprintf('Variante « %s » créée.', $variant->getLabel()));
-
-        return $this->redirectToRoute('node_type_edit', array_filter(['id' => $variant->getId(), 'retour' => self::returnUrl($request)]));
-    }
-
     /** Affiche ou masque un champ dans ce formulaire ; un champ verrouillé reste affiché. */
     #[Route('/administration/node-types/{id}/champs/{fieldId}/affichage', name: 'node_type_field_visibility', methods: ['POST'], requirements: ['fieldId' => '\d+'])]
     public function fieldVisibility(NodeType $nodeType, int $fieldId, Request $request, EntityManagerInterface $em, FieldDefRepository $fields): Response
@@ -870,7 +814,7 @@ final class NodeTypeController extends AbstractController
         if (!$request->request->getBoolean('visible') && null !== ($blocked = $this->socleRefusal($nodeType, $field))) {
             return $blocked;
         }
-        if (!$request->request->getBoolean('visible') && $this->isLockedInLineage($nodeType, $field->getKey())) {
+        if (!$request->request->getBoolean('visible') && $nodeType->isCapabilityLocked($field->getKey())) {
             $this->addFlash('warning', sprintf('« %s » est obligatoirement présent dans ce formulaire : il ne peut pas être masqué.', $field->getLabel()));
 
             return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
@@ -920,16 +864,6 @@ final class NodeTypeController extends AbstractController
         return $this->redirect($url);
     }
 
-    /** La variante prend acte des champs apparus dans son formulaire de départ. */
-    #[Route('/administration/node-types/{id}/nouveautes-vues', name: 'node_type_variant_ack', methods: ['POST'])]
-    public function variantAcknowledge(NodeType $nodeType, EntityManagerInterface $em): Response
-    {
-        $this->forms->acknowledgeParentFields($nodeType);
-        $em->flush();
-
-        return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
-    }
-
     /**
      * Formulaires de fiche en arbre (formulaire de départ, puis ses variantes en retrait), avec le
      * nombre de versions de diplôme qui les utilisent.
@@ -940,18 +874,7 @@ final class NodeTypeController extends AbstractController
      */
     private function library(array $forms): array
     {
-        $out = [];
-        $walk = function (?NodeType $parent, int $depth) use (&$walk, &$out, $forms): void {
-            foreach ($forms as $form) {
-                if ($form->getParent() === $parent) {
-                    $out[] = ['type' => $form, 'depth' => $depth, 'usage' => \count($this->usage->versionsUsing($form))];
-                    $walk($form, $depth + 1);
-                }
-            }
-        };
-        $walk(null, 0);
-
-        return $out;
+        return array_map(fn (NodeType $form) => ['type' => $form, 'depth' => 0, 'usage' => \count($this->usage->versionsUsing($form))], array_values(array_filter($forms, static fn (NodeType $t) => !$t->isCopy())));
     }
 
     /**
@@ -1025,11 +948,11 @@ final class NodeTypeController extends AbstractController
         }
         $wanted = $request->request->getBoolean('elementLevel');
         if (!$wanted || $nodeType->isElementLevel()) {
-            $nodeType->setElementLevel($wanted && NodeFamily::Structural === $nodeType->getFamily() && !$nodeType->isVariant());
+            $nodeType->setElementLevel($wanted && NodeFamily::Structural === $nodeType->getFamily());
 
             return;
         }
-        if ($nodeType->isVariant() || NodeFamily::Structural !== $nodeType->getFamily()) {
+        if (NodeFamily::Structural !== $nodeType->getFamily()) {
             $this->addFlash('warning', 'Une variante ne peut pas être le niveau élément.');
 
             return;
@@ -1121,7 +1044,7 @@ final class NodeTypeController extends AbstractController
     {
         $out = [];
         if (self::isFicheForm($nodeType)) {
-            foreach ($this->forms->fields($nodeType, $nodeType->isVariant()) as $f) {
+            foreach ($this->forms->fields($nodeType) as $f) {
                 $out[$f->tab][] = $f;
             }
 

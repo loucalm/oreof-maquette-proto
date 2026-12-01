@@ -14,8 +14,8 @@ use App\Repository\NodeTypeRepository;
  * parcours et matière, puis les éléments pédagogiques (ELP) de la structure. Chaque élément a un
  * identifiant de vue (`fiche:entrée`, `elp:id`) qui choisit ce que montre la zone centrale.
  *
- * - variante (formulaire propre au diplôme) ou ELP : modifiable dans l'éditeur intégré ;
- * - formulaire partagé : lecture seule, seul « Adapter » est proposé (il crée la variante) ;
+ * - copie propre à la version, ou ELP : modifiable dans l'éditeur intégré ;
+ * - formulaire du modèle de base (version pas encore recopiée) : lecture seule ;
  * - écran intégré : listé pour information.
  */
 final class DiplomeFormsNav
@@ -43,7 +43,7 @@ final class DiplomeFormsNav
                 if (!$entry->isBuiltin() && null === $form) {
                     continue;
                 }
-                $editable = null !== $form && $form->isVariant();
+                $editable = null !== $form && $form->isCopy();
                 $items[] = [
                     'vue' => $entry->isBuiltin() ? null : $fiche.':'.$entry->key,
                     'label' => $this->canvas->label($fiche, $entry),

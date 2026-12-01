@@ -11,7 +11,6 @@ use App\Entity\NodeType;
 use App\Entity\TypeDiplome;
 use App\Formulaire\CanvasResolver;
 use App\Formulaire\FormResolver;
-use App\Formulaire\VariantFactory;
 use App\Tests\Support\DatabaseTestCase;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -39,24 +38,6 @@ final class RecopierFormulairesCommandTest extends DatabaseTestCase
         self::assertTrue($form->isCopy());
         self::assertSame('param_presentation_formation', $form->getOrigin()->getKey());
         self::assertNotEmpty($config->elementForms);
-    }
-
-    public function testCommandFlattensVariantKeepingFields(): void
-    {
-        $base = $this->form('param_presentation_formation');
-        $variant = static::getContainer()->get(VariantFactory::class)->create($base, 'Variante');
-        $variant->setCapabilities(['rythme' => false]);
-        $variant->setFieldSetting('contenu', ['label' => 'Programme']);
-        $this->em->flush();
-        $before = $this->snapshot($variant);
-
-        self::assertSame(0, $this->recopier());
-
-        $this->em->clear();
-        $flat = $this->form($variant->getKey());
-        self::assertNull($flat->getParent());
-        self::assertSame('param_presentation_formation', $flat->getOrigin()?->getKey());
-        self::assertSame($before, $this->snapshot($flat));
     }
 
     private function recopier(): int

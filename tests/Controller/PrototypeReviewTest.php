@@ -32,30 +32,6 @@ final class PrototypeReviewTest extends WebTestCase
         $this->resetDatabase();
     }
 
-    public function testAdaptedFormKeepsTheWayBackToTheCanvasAfterSaving(): void
-    {
-        $this->startWizard();
-        $this->client->request('POST', '/diplomes/nouveau/formulaires/adapter', ['fiche' => 'parcours', 'entry' => 'organisation', '_csrf_token' => $this->csrfToken()]);
-        self::assertResponseRedirects('/diplomes/nouveau/formulaires?vue=parcours:organisation');
-        $variant = $this->em->getRepository(NodeType::class)->findOneBy(['label' => 'Organisation et localisation · DEUST']);
-        self::assertNotNull($variant);
-        // ouvert hors de l'étape avec un retour au canevas
-        $this->client->request('GET', sprintf('/node-types/%d/edit?retour=/diplomes/nouveau/formulaires', $variant->getId()));
-
-        // un enregistrement sur la page du formulaire redirige sans `?retour=` : le chemin reste proposé
-        $this->client->request('POST', sprintf('/node-types/%d/edit', $variant->getId()), ['label' => 'Organisation · DEUST']);
-        self::assertResponseRedirects(sprintf('/node-types/%d/edit', $variant->getId()));
-        $crawler = $this->client->followRedirect();
-
-        self::assertCount(1, $crawler->filter('[data-back-to-canvas] a[href="/diplomes/nouveau/formulaires"]'));
-        self::assertCount(1, $crawler->filter('a[href="/diplomes/nouveau/formulaires"]:contains("Annuler")'), '« Annuler » ramène au canevas, pas à la liste des types.');
-
-        // ouvert ensuite depuis l'administration : plus de retour au canevas
-        $this->client->request('GET', '/node-types');
-        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $variant->getId()));
-        self::assertCount(0, $crawler->filter('[data-back-to-canvas]'));
-    }
-
     public function testDiplomaListOffersToResumeOrDiscardTheCreationInProgress(): void
     {
         $crawler = $this->client->request('GET', '/diplomes');

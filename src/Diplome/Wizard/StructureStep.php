@@ -165,7 +165,7 @@ final class StructureStep extends AbstractWizardStep
     {
         $types = [];
         foreach ($this->nodeTypes->findAllOrdered() as $type) {
-            if (NodeFamily::Structural === $type->getFamily() && !$type->isVariant()) {
+            if (NodeFamily::Structural === $type->getFamily()) {
                 $types[$type->getKey()] = [
                     'key' => $type->getKey(),
                     'label' => $type->getLabel(),

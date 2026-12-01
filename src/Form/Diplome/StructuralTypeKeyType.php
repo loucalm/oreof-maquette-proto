@@ -36,7 +36,7 @@ final class StructuralTypeKeyType extends AbstractType
     {
         $choices = [];
         foreach ($this->nodeTypes->findAllOrdered() as $type) {
-            if (NodeFamily::Structural === $type->getFamily() && !$type->isVariant()) {
+            if (NodeFamily::Structural === $type->getFamily()) {
                 $choices[$type->getLabel().' ('.$type->getKey().')'] = $type->getKey();
             }
         }

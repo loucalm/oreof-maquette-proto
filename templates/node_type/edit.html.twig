@@ -203,12 +203,11 @@
     {% endif %}
     {% set isParam = not isNew and nodeType.family.value == 'parameter' %}
 
-    {# ─── variante : rappel du formulaire de départ ─── #}
-    {% if not isNew and nodeType.parent %}
-        {% set parentLink = '<a href="' ~ path('node_type_edit', {id: nodeType.parent.id}) ~ '" data-turbo-frame="_top" class="underline">' ~ nodeType.parent.label|e('html') ~ '</a>' %}
-        <div data-variant-of="{{ nodeType.parent.key }}" class="rounded-xl border px-4 py-3 mb-5 border-secondary-200 bg-secondary-50">
-            <div class="text-sm font-semibold">{{ 'node_type.edit.variant_of'|trans({'%parent%': parentLink}, 'node_type')|raw }}</div>
-            <p class="text-xs mt-1 text-secondary-500">{{ 'node_type.edit.variant_help'|trans({}, 'node_type') }}</p>
+    {# ─── copie d'un type de diplôme : rappel de son origine (lien, pas héritage) ─── #}
+    {% if not isNew and nodeType.copy %}
+        <div data-copy-of="{{ nodeType.origin.key|default('') }}" class="rounded-xl border px-4 py-3 mb-5 border-secondary-200 bg-secondary-50">
+            <div class="text-sm font-semibold">{{ ux_icon('ph:copy', {class: 'icon'}) }} {{ 'node_type.edit.copy_of'|trans({'%type%': nodeType.ownerVersion.typeDiplome.label ~ ' ' ~ nodeType.ownerVersion.anneeUniversitaire, '%origin%': nodeType.origin ? nodeType.origin.label : '—', '%date%': nodeType.copiedAt ? nodeType.copiedAt|date('d/m/Y') : '—'}, 'node_type') }}</div>
+            <p class="text-xs mt-1 text-secondary-500">{{ 'node_type.edit.copy_help'|trans({}, 'node_type') }}</p>
         </div>
     {% endif %}
 
@@ -260,20 +259,6 @@
         </div>
     {% endif %}
 
-    {# ─── champs apparus dans le formulaire de départ depuis la dernière visite ─── #}
-    {% if newParentFields is not empty %}
-        <div data-new-parent-fields class="rounded-xl border px-4 py-3 mb-5 border-secondary-200 bg-secondary-50">
-            <div class="text-sm font-semibold">{{ 'node_type.edit.new_parent_fields'|trans({}, 'node_type') }}</div>
-            <ul class="mt-2 space-y-1 text-sm">
-                {% for f in newParentFields %}
-                    <li>{{ f.label }} <code class="text-xs text-secondary-500">{{ f.key }}</code></li>
-                {% endfor %}
-            </ul>
-            <form method="post" action="{{ path('node_type_variant_ack', {id: nodeType.id}) }}" class="mt-3 flex justify-end">
-                <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs">{{ 'node_type.edit.new_parent_fields_ack'|trans({}, 'node_type') }}</button>
-            </form>
-        </div>
-    {% endif %}
 
     <form method="post" action="{{ isNew ? path('node_type_new') : path('node_type_edit', {id: nodeType.id}) }}" {{ isNew ? 'data-turbo-frame="_top"' }} class="rounded-xl border bg-white p-5 space-y-4 mb-5 border-secondary-200">
         <div class="text-xs font-bold uppercase tracking-wide text-primary-600">{{ 'node_type.edit.properties_title'|trans({}, 'node_type') }}</div>
@@ -350,7 +335,7 @@
                 <input type="checkbox" name="choiceTransformable" value="1" {{ (nodeType.choiceTransformable ?? true) ? 'checked' }}>
                 {{ 'node_type.edit.choice_transformable_label'|trans({}, 'node_type') }}
             </label>
-            {% if not (nodeType is not null and nodeType.variant) and (isNew or nodeType.family.value == 'structural') %}
+            {% if (isNew or nodeType.family.value == 'structural') %}
             <input type="hidden" name="elementLevelForm" value="1">
             <label class="mt-2 flex items-center gap-2 text-sm">
                 <input type="checkbox" name="elementLevel" value="1" {{ (nodeType.elementLevel ?? false) ? 'checked' }}>
@@ -487,7 +472,7 @@
                                     {# champ masqué dans ce formulaire : on ne peut plus l'éditer, seulement le réafficher #}
                                     <div class="flex items-center gap-2 rounded-md border px-3 py-2 text-sm border-secondary-200 bg-secondary-100 text-secondary-500">
                                         <span class="flex-1 min-w-0">{{ f.label }}{% if f.required %}{% include '_required_mark.html.twig' %}{% endif %} <code class="text-xs text-secondary-500">{{ f.key }}</code>
-                                            {{ ui.origins(f, nodeType.parent is not null, nodeType.copy) }}
+                                            {{ ui.origins(f, false, nodeType.copy) }}
                                         </span>
                                         <span class="ml-auto flex shrink-0 items-center gap-1">
                                         <form method="post" action="{{ path('node_type_field_visibility', {id: nodeType.id, fieldId: f.id}) }}">
@@ -508,7 +493,7 @@
                                          data-field-props-target="row" data-key="{{ f.key }}"
                                          data-action="click->field-props#select keydown->field-props#key">
                                             <span class="flex-1 min-w-0">{{ f.label }}{% if f.required %}{% include '_required_mark.html.twig' %}{% endif %} <code class="text-xs text-secondary-500">{{ f.key }}</code>
-                                                {% if isParam %}{{ ui.origins(f, nodeType.parent is not null, nodeType.copy) }}{% endif %}
+                                                {% if isParam %}{{ ui.origins(f, false, nodeType.copy) }}{% endif %}
                                             </span>
                                             <span class="ml-auto flex shrink-0 items-center gap-1">
                                                 {# cadenas : verrouillé = champ obligatoirement présent dans les formulaires dérivés et les diplômes #}
@@ -524,8 +509,8 @@
                                                         </button>
                                                     </form>
                                                 {% endif %}
-                                                {# œil : masquer un champ n'a de sens que dans une variante (le formulaire de départ le garde) #}
-                                                {% if isParam and nodeType.parent and not imposed and togglableDefault %}
+                                                {# œil : plus de masquage (une copie retire ses champs ; le modèle de base propose les siens) #}
+                                                {% if false %}
                                                     <form method="post" action="{{ path('node_type_field_visibility', {id: nodeType.id, fieldId: f.id}) }}" onclick="event.stopPropagation()">
                                                         <input type="hidden" name="visible" value="0">
                                                         <button class="inline-flex h-7 w-7 items-center justify-center rounded hover:bg-secondary-200" title="{{ 'node_type.edit.hide_field'|trans({}, 'node_type') }}" aria-label="{{ 'node_type.edit.hide_field'|trans({}, 'node_type') }}">{{ ux_icon('ph:eye', {class: 'icon'}) }}</button>

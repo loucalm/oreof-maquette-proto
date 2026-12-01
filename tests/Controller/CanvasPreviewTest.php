@@ -90,22 +90,6 @@ final class CanvasPreviewTest extends WebTestCase
         $this->hostFromRedirect();
     }
 
-    public function testPreviewFromLibraryShowsVariant(): void
-    {
-        $socle = $this->em->getRepository(NodeType::class)->findOneBy(['key' => 'param_presentation_formation']);
-        $this->client->request('POST', sprintf('/administration/node-types/%d/variante', $socle->getId()), ['label' => 'Présentation BUT']);
-        $this->em->clear();
-        $variant = $this->em->getRepository(NodeType::class)->findOneBy(['label' => 'Présentation BUT']);
-        $variant->setFieldSetting('objectif', ['label' => 'But visé par la formation']);
-        $this->em->flush();
-
-        $this->client->request('POST', sprintf('/administration/node-types/%d/apercu', $variant->getId()));
-
-        $host = $this->hostFromRedirect();
-        $crawler = $this->client->request('GET', sprintf('/formations/%d/parametre/presentation', $host));
-        self::assertStringContainsString('But visé par la formation', $crawler->text());
-    }
-
     /** @return int formation hôte de l'aperçu */
     private function previewWithPresentationHidden(): int
     {

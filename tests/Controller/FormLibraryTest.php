@@ -31,21 +31,6 @@ final class FormLibraryTest extends WebTestCase
         $this->resetDatabase();
     }
 
-    public function testCreateVariantFromSocle(): void
-    {
-        $socle = $this->form('param_presentation_formation');
-
-        $this->client->request('POST', sprintf('/administration/node-types/%d/variante', $socle->getId()), ['label' => 'Présentation allégée']);
-
-        $variant = $this->em->getRepository(NodeType::class)->findOneBy(['label' => 'Présentation allégée']);
-        self::assertNotNull($variant);
-        self::assertSame('param_presentation_formation', $variant->getParent()->getKey());
-        self::assertSame(FormScope::Formation, $variant->getScope());
-        self::assertResponseRedirects(sprintf('/node-types/%d/edit', $variant->getId()));
-        $crawler = $this->client->followRedirect();
-        self::assertCount(1, $crawler->filter('[data-variant-of="param_presentation_formation"]'));
-    }
-
     public function testEditingFieldLabelOnSocleStaysOnThatForm(): void
     {
         $socle = $this->form('param_presentation_formation');
@@ -58,38 +43,6 @@ final class FormLibraryTest extends WebTestCase
         self::assertSame('But', $this->resolved('param_presentation_formation', 'objectif')->label);
         self::assertSame('Aide propre', $this->resolved('param_presentation_formation', 'objectif')->help);
         self::assertSame('Objectif', $this->resolved('param_presentation_parcours', 'objectif')->label);
-    }
-
-    public function testHidingInheritedFieldInVariant(): void
-    {
-        $variant = $this->variantOf('param_presentation_formation');
-
-        $this->client->request('POST', sprintf('/administration/node-types/%d/champs/%d/affichage', $variant->getId(), $this->fieldDef('contenu')->getId()), ['visible' => '0']);
-
-        $this->em->clear();
-        self::assertFalse($this->form($variant->getKey())->getCapabilities()['contenu']);
-        self::assertTrue($this->resolved($variant->getKey(), 'contenu', true)->hidden);
-    }
-
-    public function testLockedFieldCannotBeHidden(): void
-    {
-        $variant = $this->variantOf('param_organisation_formation');
-
-        $this->client->request('POST', sprintf('/administration/node-types/%d/champs/%d/affichage', $variant->getId(), $this->fieldDef('name')->getId()), ['visible' => '0']);
-
-        $this->em->clear();
-        self::assertArrayNotHasKey('name', $this->form($variant->getKey())->getCapabilities());
-    }
-
-    public function testRemovingInheritedFieldFromVariantHidesIt(): void
-    {
-        $variant = $this->variantOf('param_presentation_formation');
-
-        $this->client->request('POST', sprintf('/administration/node-types/%d/champs/%d/supprimer', $variant->getId(), $this->fieldDef('contenu')->getId()));
-
-        $this->em->clear();
-        self::assertFalse($this->form($variant->getKey())->getCapabilities()['contenu']);
-        self::assertNotNull($this->fieldDef('contenu'));
     }
 
     public function testModificationOfUsedFormRequiresImpactConfirmation(): void
@@ -124,17 +77,6 @@ final class FormLibraryTest extends WebTestCase
         self::assertNotNull($this->form($variant->getKey()));
     }
 
-    public function testFormWithVariantCannotBeDeleted(): void
-    {
-        $v1 = $this->variantOf('param_presentation_formation');
-        $this->variantOf($v1->getKey());
-
-        $this->client->request('POST', sprintf('/node-types/%d/delete', $v1->getId()));
-
-        $this->em->clear();
-        self::assertNotNull($this->form($v1->getKey()));
-    }
-
     public function testUnusedVariantCanBeDeleted(): void
     {
         $variant = $this->variantOf('param_presentation_formation');
@@ -143,34 +85,6 @@ final class FormLibraryTest extends WebTestCase
 
         $this->em->clear();
         self::assertNull($this->form($variant->getKey()));
-    }
-
-    public function testNewParentFieldsBannerUntilAcknowledged(): void
-    {
-        $variant = $this->variantOf('param_presentation_formation');
-        $parent = $this->form('param_presentation_formation');
-        $parent->setCapabilities($parent->getCapabilities() + ['motsCles' => true]);
-        $this->em->flush();
-
-        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $variant->getId()));
-        self::assertStringContainsString('Mots clés', $crawler->filter('[data-new-parent-fields]')->text());
-
-        $this->client->request('POST', sprintf('/administration/node-types/%d/nouveautes-vues', $variant->getId()));
-        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $variant->getId()));
-        self::assertCount(0, $crawler->filter('[data-new-parent-fields]'));
-    }
-
-    public function testIndexShowsVariantsUnderTheirParentWithUsage(): void
-    {
-        $variant = $this->variantOf('param_presentation_formation');
-
-        $crawler = $this->client->request('GET', '/node-types');
-
-        $keys = $crawler->filter('[data-form-key]')->each(static fn ($n) => $n->attr('data-form-key'));
-        $at = array_search('param_presentation_formation', $keys, true);
-        self::assertSame($variant->getKey(), $keys[$at + 1]);
-        self::assertSame('1', $crawler->filter(sprintf('[data-form-key="%s"]', $variant->getKey()))->attr('data-depth'));
-        self::assertCount(1, $crawler->filter('[data-form-key="param_presentation_formation"] [data-usage]'));
     }
 
     public function testKeyOfUsedFormCannotChange(): void
@@ -195,13 +109,19 @@ final class FormLibraryTest extends WebTestCase
         return $this->em->getRepository(FieldDef::class)->findOneBy(['key' => $key]);
     }
 
+    /** Autre formulaire de même portée et mêmes champs (il n'y a plus de variante héritée). */
     private function variantOf(string $parentKey): NodeType
     {
         $parent = $this->form($parentKey);
-        $this->client->request('POST', sprintf('/administration/node-types/%d/variante', $parent->getId()), ['label' => $parent->getLabel().' '.bin2hex(random_bytes(2))]);
-        $this->em->clear();
+        $other = (new NodeType($parentKey.'_'.bin2hex(random_bytes(2)), $parent->getLabel().' · autre'))
+            ->setFamily($parent->getFamily())
+            ->setScope($parent->getScope())
+            ->setCapabilities($parent->getCapabilities());
+        $this->em->persist($other);
+        $this->em->flush();
+        static::getContainer()->get(\App\Repository\NodeTypeRepository::class)->reset();
 
-        return $this->em->getRepository(NodeType::class)->findOneBy(['parent' => $this->form($parentKey)], ['id' => 'DESC']);
+        return $other;
     }
 
     private function resolved(string $formKey, string $field, bool $withHidden = false): ResolvedField

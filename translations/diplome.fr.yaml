@@ -77,6 +77,7 @@ diplome:
       help: Choisissez un type existant dont la configuration sera copiée, ou partez de zéro.
     formulaires:
       none: Aucun
+      own_copy: copie du diplôme
       copy_note: Les formulaires seront recopiés à la création du type ; vous les adapterez ensuite dans son onglet Formulaires. La copie ne suit plus le modèle de base, qui pourra seulement vous proposer ses nouveaux champs.
       help: Le canevas des fiches telles que le responsable de formation les voit. Pour chaque entrée, choisissez son formulaire, renommez-la, masquez-la ou déplacez-la ; ajoutez une entrée propre au diplôme si besoin. Les écrans intégrés (BCC, structure, ramification) se placent mais ne se remplacent pas.
       fiche:

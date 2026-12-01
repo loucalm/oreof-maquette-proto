@@ -10,7 +10,6 @@ use App\Entity\TypeDiplomeVersion;
 use App\Formulaire\Copy\FormCopier;
 use App\Formulaire\FormResolver;
 use App\Formulaire\ResolvedField;
-use App\Formulaire\VariantFactory;
 use App\Repository\NodeTypeRepository;
 use App\Tests\Support\DatabaseTestCase;
 
@@ -59,23 +58,6 @@ final class FormCopierTest extends DatabaseTestCase
         $this->em->flush();
 
         self::assertSame($before, $this->label($copy, $key));
-    }
-
-    public function testCopyOfVariantIsFlat(): void
-    {
-        $src = $this->form('param_organisation_formation');
-        $variant = static::getContainer()->get(VariantFactory::class)->create($src, 'Variante');
-        // un champ ordinaire (un champ verrouillé, comme le nom, ne se masque pas)
-        $hidden = array_key_last($src->getCapabilities());
-        $variant->setCapabilities([$hidden => false]);
-        $this->em->flush();
-
-        $copy = $this->copier()->copy($variant, $this->version('L'), 'essai');
-        $this->em->flush();
-
-        self::assertNull($copy->getParent());
-        self::assertSame($this->snapshot($variant), $this->snapshot($copy));
-        self::assertArrayNotHasKey($hidden, $copy->getCapabilities());
     }
 
     /** @return array<string, array{string, bool, string, int}> */

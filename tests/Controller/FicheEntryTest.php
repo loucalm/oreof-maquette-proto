@@ -53,7 +53,7 @@ final class FicheEntryTest extends WebTestCase
         $formation = $this->formation();
         $this->setParam($formation, 'presentation', ['contenu' => 'Programme détaillé']);
         $variant = $this->variantOf('param_presentation_formation');
-        $variant->setCapabilities(['contenu' => false]);
+        $variant->setCapabilities(array_merge($variant->getCapabilities(), ['contenu' => false]));
         $this->setEntryForm($formation, CanvasSpec::FORMATION, 'presentation', $variant->getKey());
 
         $this->client->request('POST', sprintf('/formations/%d/parametre/presentation', $formation->getId()), ['p' => ['objectif' => 'Former']]);
@@ -210,7 +210,7 @@ final class FicheEntryTest extends WebTestCase
         $variant = (new NodeType($parentKey.'_v', $parent->getLabel().' · variante'))
             ->setFamily(NodeFamily::Parameter)
             ->setScope($parent->getScope())
-            ->setParent($parent);
+            ->setCapabilities($parent->getCapabilities());
         $this->em->persist($variant);
         $this->em->flush();
         // le dépôt mémorise les types lus pendant la requête de création de la formation

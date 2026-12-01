@@ -69,10 +69,6 @@
                 {% if not r.key.vars.value %}
                     <span class="rounded bg-success-50 px-1.5 py-0.5 text-xs font-semibold text-success-700">{{ 'diplome.wizard.formulaires.added'|trans({}, 'diplome') }}</span>
                 {% endif %}
-                {% set formKey = r.form.vars.value %}
-                {% if r.key.vars.value and formKey and formIds[formKey] is defined %}
-                    <button type="submit" form="adapt-{{ fiche }}-{{ r.key.vars.value }}" formnovalidate class="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-surface px-2.5 text-sm font-medium text-secondary-700 transition-colors hover:bg-secondary-100 hover:text-secondary-900" title="{{ 'diplome.wizard.formulaires.adapt_help'|trans({}, 'diplome') }}">{{ 'diplome.wizard.formulaires.adapt'|trans({}, 'diplome') }}</button>
-                {% endif %}
                 <button type="button" data-action="canvas#remove" class="inline-flex h-8 w-8 items-center justify-center rounded-md text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-900 hover:!bg-danger-50 hover:!text-danger-600" title="{{ 'diplome.wizard.formulaires.remove'|trans({}, 'diplome') }}" aria-label="{{ 'diplome.wizard.formulaires.remove'|trans({}, 'diplome') }}">{{ ux_icon('ph:trash', {class: 'icon'}) }}</button>
             {% endif %}
         </div>
@@ -137,14 +133,14 @@
             </turbo-frame>
         </div>
     {% else %}
-        {# formulaire partagé : aperçu en lecture seule, « Adapter » pour en faire la variante du diplôme #}
+        {# formulaire du modèle de base (version pas encore recopiée) ou étape de création : aperçu en lecture seule #}
         <section data-view="shared" class="overflow-hidden rounded-lg border border-secondary-200">
             <header class="flex flex-wrap items-start justify-between gap-3 border-b border-secondary-200 bg-secondary-50 px-4 py-3">
                 <div>
                     <h3 class="text-base font-bold text-secondary-900">{{ selected.label }}</h3>
                     <p class="mt-0.5 text-sm text-secondary-600">{{ 'diplome.wizard.formulaires.nav.shared_intro'|trans({'%form%': selected.form.label}, 'diplome') }}</p>
                 </div>
-                {% if not creating %}<button type="submit" form="adapt-{{ selected.fiche }}-{{ selected.entry }}" class="inline-flex h-9 items-center gap-1.5 rounded-md border border-transparent bg-primary-600 px-3 text-sm font-medium text-white transition-colors hover:bg-primary-700">{{ ux_icon('ph:copy', {class: 'icon'}) }} {{ 'diplome.wizard.formulaires.adapt'|trans({}, 'diplome') }}</button>{% endif %}
+                
             </header>
             <div class="space-y-4 p-4">
                 {% for tab, labels in selected.tabs %}
@@ -209,11 +205,6 @@
                         <div class="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
                             {{ _self.pick(r.form, formTree.fiche_matiere) }}
                         </div>
-                        {% if not creating and r.key.vars.value and formKey and formIds[formKey] is defined %}
-                            <div class="flex gap-1 shrink-0 text-xs">
-                                <button type="submit" form="adapt-fiche_matiere-{{ r.key.vars.value }}" formnovalidate class="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-surface px-2.5 text-sm font-medium text-secondary-700 transition-colors hover:bg-secondary-100 hover:text-secondary-900" title="{{ 'diplome.wizard.formulaires.adapt_help'|trans({}, 'diplome') }}">{{ 'diplome.wizard.formulaires.adapt'|trans({}, 'diplome') }}</button>
-                            </div>
-                        {% endif %}
                     </div>
                 {% endfor %}
                 </div>
@@ -231,7 +222,7 @@
                         <div class="flex items-center gap-1.5">
                             {% if item.depth > 0 %}<span class="text-secondary-500">↳</span>{% endif %}
                             <span class="font-medium text-secondary-800">{{ item.form.label }}</span>
-                            {% if item.form.parent %}<span class="rounded bg-primary-50 px-1 py-0.5 text-[11px] font-semibold text-primary-700">{{ 'diplome.wizard.formulaires.variant'|trans({}, 'diplome') }}</span>{% endif %}
+                            {% if item.form.copy %}<span class="rounded bg-primary-50 px-1 py-0.5 text-[11px] font-semibold text-primary-700">{{ 'diplome.wizard.formulaires.own_copy'|trans({}, 'diplome') }}</span>{% endif %}
                         </div>
                         <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-secondary-600">
                             {# clé et périmètre passent à la ligne dans la colonne étroite #}
@@ -249,19 +240,6 @@
 </div>
 </div>
 
-{# « Adapter » : un petit formulaire par entrée, hors du formulaire de l'étape (pas de formulaires imbriqués) #}
-{% set adaptUrl = version is defined ? path('diplome_canvas_adapt', {id: type.id, versionId: version.id}) : null %}
-{% for fiche in ['formation', 'parcours', 'fiche_matiere'] %}
-    {% for r in form[fiche] %}
-        {% if not creating and r.key.vars.value and not r.builtin.vars.value %}
-            <form id="adapt-{{ fiche }}-{{ r.key.vars.value }}" method="post" action="{{ adaptUrl }}" hidden>
-                <input type="hidden" name="fiche" value="{{ fiche }}">
-                <input type="hidden" name="entry" value="{{ r.key.vars.value }}">
-                {% include 'diplome/_csrf.html.twig' %}
-            </form>
-        {% endif %}
-    {% endfor %}
-{% endfor %}
 {% endblock %}
 {% block step_next %}
     <button form="wizard-form" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'diplome.wizard.next'|trans({}, 'diplome') }}</button>

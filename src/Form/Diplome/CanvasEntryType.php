@@ -58,20 +58,15 @@ final class CanvasEntryType extends AbstractType
         $resolver->setDefaults(['translation_domain' => 'diplome']);
     }
 
-    /** @return array<string, string> libellé → clé ; une variante est indentée sous son formulaire de départ */
+    /** @return array<string, string> libellé → clé : formulaires du modèle de base, puis copies des types de diplôme */
     private function choices(FormScope $scope): array
     {
-        $forms = array_filter($this->types->findAllOrdered(), static fn (NodeType $t) => NodeFamily::Parameter === $t->getFamily() && $scope === $t->getScope());
         $choices = [];
-        $add = function (?NodeType $parent, int $depth) use (&$add, &$choices, $forms): void {
-            foreach ($forms as $form) {
-                if ($form->getParent() === $parent) {
-                    $choices[str_repeat('  ↳ ', $depth).$form->getLabel().' ('.$form->getKey().')'] = $form->getKey();
-                    $add($form, $depth + 1);
-                }
+        foreach ($this->types->findAllOrdered() as $form) {
+            if (NodeFamily::Parameter === $form->getFamily() && $scope === $form->getScope()) {
+                $choices[$form->getLabel().' ('.$form->getKey().')'] = $form->getKey();
             }
-        };
-        $add(null, 0);
+        }
 
         return $choices;
     }
