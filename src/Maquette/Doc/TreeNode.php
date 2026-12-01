@@ -31,6 +31,8 @@ final class TreeNode
 
     private ?NodeType $type = null;
 
+    private ?NodeType $form = null;
+
     /**
      * @param array<string, mixed>       $attributes
      * @param array<string, bool>|null   $capabilityOverrides
@@ -52,6 +54,21 @@ final class TreeNode
     }
 
     // ─── résolution du type (posée par Maquette à l'hydratation) ───
+
+    /**
+     * Formulaire du nœud : la copie que la version de sa formation a faite du formulaire de son type
+     * (cf. VersionConfig::$elementForms). Le type garde l'identité (clé, numérotation, rôle d'EC) ;
+     * le formulaire décide des champs (capacités et verrous).
+     */
+    public function bindForm(NodeType $form): void
+    {
+        $this->form = $form;
+    }
+
+    public function getForm(): NodeType
+    {
+        return $this->form ?? $this->getType();
+    }
 
     public function bindType(NodeType $type): void
     {
@@ -155,11 +172,12 @@ final class TreeNode
     public function effectiveCapabilities(): array
     {
         $caps = [];
-        foreach ($this->getType()->getCapabilities() as $name => $value) {
+        $form = $this->getForm();
+        foreach ($form->getCapabilities() as $name => $value) {
             $caps[$name] = (bool) $value;
         }
         foreach ($this->capabilityOverrides ?? [] as $name => $value) {
-            if (!$this->getType()->isCapabilityLocked($name)) {
+            if (!$form->isCapabilityLocked($name)) {
                 $caps[$name] = (bool) $value;
             }
         }

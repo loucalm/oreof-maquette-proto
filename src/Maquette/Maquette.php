@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maquette;
 
+use App\Diplome\TypeDiplomeResolver;
 use App\Entity\Formation;
 use App\Diplome\Check\StructureGuard;
 use App\Diplome\Check\StructureViolationException;
@@ -54,6 +55,7 @@ final class Maquette
         private readonly FormationRevisionRepository $revisions,
         private readonly Completion $completion,
         private readonly StructureGuard $guard,
+        private readonly TypeDiplomeResolver $versions,
     ) {
     }
 
@@ -409,12 +411,13 @@ final class Maquette
     private function hydrateRaw(Formation $formation, array $snap): MaquetteDoc
     {
         $types = $this->typeMap();
-        $doc = new MaquetteDoc($formation, $types);
+        $forms = $this->formMap($formation);
+        $doc = new MaquetteDoc($formation, $types, $forms);
         $doc->parametres = (array) ($snap['parametres'] ?? []);
         $doc->parcours = (array) ($snap['dataParcours'] ?? []);
 
         $doc->roots = array_values(array_filter(array_map(
-            fn (array $raw) => $this->buildNode($raw, $types),
+            fn (array $raw) => $this->buildNode($raw, $types, $forms),
             (array) ($snap['arbre'] ?? []),
         )));
         $doc->reindex();
@@ -508,10 +511,28 @@ final class Maquette
     }
 
     /**
+     * Formulaires recopiés par la version de la formation, par clé de type d'élément.
+     *
+     * @return array<string, \App\Entity\NodeType>
+     */
+    private function formMap(Formation $formation): array
+    {
+        $out = [];
+        foreach ($this->versions->configFor($formation)?->elementForms ?? [] as $typeKey => $formKey) {
+            if (null !== ($form = $this->types->findOneByKey($formKey))) {
+                $out[$typeKey] = $form;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * @param array<string, mixed>                   $raw
      * @param array<string, \App\Entity\NodeType>    $types
+     * @param array<string, \App\Entity\NodeType>    $forms
      */
-    private function buildNode(array $raw, array $types): ?TreeNode
+    private function buildNode(array $raw, array $types, array $forms = []): ?TreeNode
     {
         $node = TreeNode::fromArray($raw);
         $type = $types[$node->typeKey] ?? null;
@@ -519,10 +540,11 @@ final class Maquette
             return null; // type inconnu : on ignore silencieusement (proto)
         }
         $node->bindType($type);
+        $node->bindForm($forms[$node->typeKey] ?? $type);
 
         foreach ((array) ($raw['children'] ?? []) as $childRaw) {
             if (\is_array($childRaw)) {
-                $child = $this->buildNode($childRaw, $types);
+                $child = $this->buildNode($childRaw, $types, $forms);
                 if ($child !== null) {
                     $child->parent = $node;
                     $node->children[] = $child;

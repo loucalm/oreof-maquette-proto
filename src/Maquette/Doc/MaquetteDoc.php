@@ -47,6 +47,7 @@ final class MaquetteDoc
     public function __construct(
         public readonly Formation $formation,
         public array $types = [],
+        public array $forms = [],
     ) {
     }
 
@@ -161,6 +162,7 @@ final class MaquetteDoc
 
         $node = new TreeNode($this->newNid(), $typeKey, $label, $code !== '' ? $code : null);
         $node->bindType($type);
+        $node->bindForm($this->forms[$typeKey] ?? $type);
         $node->doc = $this;
 
         $parent = $parentNid !== null ? $this->node($parentNid) : null;
@@ -369,6 +371,7 @@ final class MaquetteDoc
             locked: $src->locked,
         );
         $copy->bindType($src->getType());
+        $copy->bindForm($this->forms[$src->typeKey] ?? $src->getType());
         $copy->doc = $this;
         $copy->parent = $parent;
         $this->index[$copy->nid] = $copy;
