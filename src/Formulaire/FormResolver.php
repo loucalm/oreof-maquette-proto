@@ -137,7 +137,7 @@ final class FormResolver
         $origins = [];
         if ($hidden) {
             $origins[] = ResolvedField::HIDDEN;
-        } elseif ($isVariant && (null === $base || $base->hidden)) {
+        } elseif (isset($settings['addedAt']) || ($isVariant && (null === $base || $base->hidden))) {
             $origins[] = ResolvedField::ADDED;
         }
         if ($label !== $ref['label']) {

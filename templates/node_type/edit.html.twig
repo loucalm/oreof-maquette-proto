@@ -168,9 +168,9 @@
 
 {# ─── badges d'origine : en quoi ce champ diffère de son formulaire de départ ─── #}
 {# Un formulaire sans parent n'hérite de rien : le badge « hérité » y est vide de sens. #}
-{% macro origins(f, hasParent) %}
+{% macro origins(f, hasParent, onlyAdded = false) %}
     {% for o in f.origins %}
-        {% if not (o == 'inherited' and not hasParent) %}
+        {% if (not onlyAdded or o == 'added') and not (o == 'inherited' and not hasParent) %}
             <span class="pill ml-1">{{ ('node_type.edit.origin.' ~ o)|trans({}, 'node_type') }}</span>
         {% endif %}
     {% endfor %}
@@ -236,6 +236,24 @@
                     <span>{{ 'node_type.edit.impact_confirm'|trans({'%count%': concerned|length}, 'node_type') }}</span>
                 </label>
             {% endif %}
+        </div>
+    {% endif %}
+
+    {# ─── copie d'un type de diplôme : champs de son modèle qu'elle n'a pas (ajout possible après coup) ─── #}
+    {% if missingOriginFields is not empty %}
+        <div data-missing-origin-fields class="rounded-xl border px-4 py-3 mb-5 border-secondary-200 bg-secondary-50">
+            <div class="text-sm font-semibold">{{ 'node_type.edit.missing_origin_fields'|trans({'%origin%': nodeType.origin.label}, 'node_type') }}</div>
+            <ul class="mt-2 space-y-1 text-sm">
+                {% for f in missingOriginFields %}
+                    <li data-missing="{{ f.key }}" class="flex items-center justify-between gap-2">
+                        <span>{{ f.label }} <code class="text-xs text-secondary-500">{{ f.key }}</code></span>
+                        <form method="post" action="{{ path('node_type_origin_field_add', {id: nodeType.id, key: f.key}) }}">
+                            {% if concerned is not empty %}<input type="hidden" name="confirmImpact" value="1">{% endif %}
+                            <button class="inline-flex items-center gap-1 rounded-md border border-secondary-300 bg-white px-2 py-1 text-xs font-medium text-secondary-700 hover:bg-secondary-100">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'common.add'|trans({}, 'common') }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
         </div>
     {% endif %}
 
@@ -466,7 +484,7 @@
                                     {# champ masqué dans ce formulaire : on ne peut plus l'éditer, seulement le réafficher #}
                                     <div class="flex items-center gap-2 rounded-md border px-3 py-2 text-sm border-secondary-200 bg-secondary-100 text-secondary-500">
                                         <span class="flex-1 min-w-0">{{ f.label }}{% if f.required %}{% include '_required_mark.html.twig' %}{% endif %} <code class="text-xs text-secondary-500">{{ f.key }}</code>
-                                            {{ ui.origins(f, nodeType.parent is not null) }}
+                                            {{ ui.origins(f, nodeType.parent is not null, nodeType.copy) }}
                                         </span>
                                         <span class="ml-auto flex shrink-0 items-center gap-1">
                                         <form method="post" action="{{ path('node_type_field_visibility', {id: nodeType.id, fieldId: f.id}) }}">
@@ -487,13 +505,14 @@
                                          data-field-props-target="row" data-key="{{ f.key }}"
                                          data-action="click->field-props#select keydown->field-props#key">
                                             <span class="flex-1 min-w-0">{{ f.label }}{% if f.required %}{% include '_required_mark.html.twig' %}{% endif %} <code class="text-xs text-secondary-500">{{ f.key }}</code>
-                                                {% if isParam %}{{ ui.origins(f, nodeType.parent is not null) }}{% endif %}
+                                                {% if isParam %}{{ ui.origins(f, nodeType.parent is not null, nodeType.copy) }}{% endif %}
                                             </span>
                                             <span class="ml-auto flex shrink-0 items-center gap-1">
                                                 {# cadenas : verrouillé = champ obligatoirement présent dans les formulaires dérivés et les diplômes #}
                                                 {% if imposed %}
-                                                    <span class="inline-flex h-7 w-7 items-center justify-center text-primary-600" title="Imposé par le formulaire de départ : obligatoirement présent">{{ ux_icon('ph:lock-simple-fill', {class: 'icon'}) }}</span>
-                                                {% else %}
+                                                    {% set imposedTitle = nodeType.copy ? 'node_type.edit.socle_fixed'|trans({}, 'node_type') : 'Imposé par le formulaire de départ : obligatoirement présent' %}
+                                                    <span data-socle class="inline-flex h-7 w-7 items-center justify-center text-primary-600" title="{{ imposedTitle }}" aria-label="{{ imposedTitle }}">{{ ux_icon('ph:lock-simple-fill', {class: 'icon'}) }}</span>
+                                                {% elseif not nodeType.copy %}
                                                     <form method="post" action="{{ path('node_type_field_lock', {id: nodeType.id, fieldId: f.id}) }}" onclick="event.stopPropagation()">
                                                         {% set lockTitle = togglableDefault ? 'Verrouiller : rendre ce champ obligatoirement présent dans les formulaires' : 'Champ obligatoirement présent dans les formulaires (cliquer pour déverrouiller)' %}
                                                         <button class="inline-flex h-7 w-7 items-center justify-center rounded hover:bg-secondary-200 {{ togglableDefault ? 'text-secondary-600 hover:text-secondary-800' : 'text-primary-600' }}"

@@ -10,6 +10,8 @@ use App\FieldType\FieldTypeRegistry;
 use App\Diplome\Spec\CanvasEntry;
 use App\Diplome\Spec\CanvasSpec;
 use App\Formulaire\CanvasResolver;
+use App\Formulaire\Copy\FieldGrafter;
+use App\Formulaire\Copy\MissingOriginFields;
 use App\Formulaire\FormResolver;
 use App\Formulaire\Preview\PreviewStarter;
 use App\Formulaire\FormUsage;
@@ -56,6 +58,7 @@ final class NodeTypeController extends AbstractController
         private readonly TabValidator $validator,
         private readonly FormResolver $forms,
         private readonly FormUsage $usage,
+        private readonly MissingOriginFields $missingOrigin,
         private readonly VariantFactory $variants,
     ) {
     }
@@ -188,7 +191,9 @@ final class NodeTypeController extends AbstractController
             'form' => $isNew ? [] : $this->formBuilderData($nodeType, $fields),
             'rules' => $isNew ? [] : $this->rulesByTab($nodeType),
             'tabsFixed' => !$isNew && $this->tabsFixed($nodeType),
-            'ancestorLocked' => $isNew ? [] : $this->ancestorLocked($nodeType),
+            // copie : son socle (recopié du modèle de base) est figé, comme un verrou imposé par le départ
+            'ancestorLocked' => $isNew ? [] : ($nodeType->isCopy() ? $nodeType->getLockedCapabilities() : $this->ancestorLocked($nodeType)),
+            'missingOriginFields' => $isNew ? [] : $this->missingOrigin->missing($nodeType),
             'reservedTabs' => $isNew || self::isFicheForm($nodeType) ? [] : self::ELP_RESERVED_TABS,
             'catalog' => $fields->allOrdered(),
             'usage' => $isNew || !self::isFicheForm($nodeType) ? [] : $this->usage->versionsUsing($nodeType),
@@ -238,6 +243,36 @@ final class NodeTypeController extends AbstractController
      * si la clé existe déjà dans le catalogue (ignore alors le reste du
      * formulaire), sinon en crée un nouveau.
      */
+    /**
+     * Socle d'une copie (formulaire d'un type de diplôme) : fixé par le modèle de base, un champ du socle
+     * ne peut y être ni retiré, ni masqué, ni rendu facultatif.
+     */
+    private function socleRefusal(NodeType $nodeType, FieldDef $field): ?Response
+    {
+        if (!$nodeType->isCopy() || !$nodeType->isCapabilityLocked($field->getKey())) {
+            return null;
+        }
+        $this->addFlash('warning', sprintf('« %s » fait partie du socle : il ne peut pas être retiré, masqué ni rendu facultatif.', $field->getLabel()));
+
+        return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+    }
+
+    /** Champ du formulaire d'origine absent de la copie, ajouté après coup avec le tag « ajouté ». */
+    #[Route('/administration/node-types/{id}/champs-du-modele/{key}', name: 'node_type_origin_field_add', methods: ['POST'])]
+    public function originFieldAdd(NodeType $nodeType, string $key, Request $request, EntityManagerInterface $em): Response
+    {
+        if (null !== ($blocked = $this->impactGuard($nodeType, $request))) {
+            return $blocked;
+        }
+        if (!$this->missingOrigin->add($nodeType, $key)) {
+            throw $this->createNotFoundException();
+        }
+        $em->flush();
+        $this->addFlash('success', 'Champ du modèle ajouté à ce formulaire.');
+
+        return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+    }
+
     #[Route('/administration/node-types/{id}/champs', name: 'node_type_field_add', methods: ['POST'])]
     public function fieldAdd(NodeType $nodeType, Request $request, EntityManagerInterface $em, FieldDefRepository $fields): Response
     {
@@ -267,7 +302,11 @@ final class NodeTypeController extends AbstractController
             $em->persist($field);
         }
 
-        $this->setCapability($nodeType, $key, true, $request->request->getBoolean('togglable'));
+        // dans une copie, le socle est fixé par le modèle de base : un champ ajouté n'est jamais verrouillé
+        $this->setCapability($nodeType, $key, true, $nodeType->isCopy() || $request->request->getBoolean('togglable'));
+        if ($nodeType->isCopy()) {
+            $nodeType->setFieldSetting($key, ['addedAt' => FieldGrafter::today()]);
+        }
         $em->flush();
         $this->addFlash('success', 'Champ ajouté au formulaire.');
 
@@ -287,6 +326,10 @@ final class NodeTypeController extends AbstractController
             throw $this->createNotFoundException();
         }
         if (null !== ($blocked = $this->assertFieldEditable($field, $nodeType))) {
+            return $blocked;
+        }
+
+        if (!$request->request->getBoolean('required') && null !== ($blocked = $this->socleRefusal($nodeType, $field))) {
             return $blocked;
         }
 
@@ -442,6 +485,11 @@ final class NodeTypeController extends AbstractController
             return $blocked;
         }
         $key = $field->getKey();
+        if ($nodeType->isCopy()) {
+            $this->addFlash('warning', 'Le socle de ce formulaire est fixé par le modèle de base : il ne se modifie pas ici.');
+
+            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+        }
         if (\in_array($key, $this->ancestorLocked($nodeType), true)) {
             $this->addFlash('warning', sprintf('« %s » est imposé par le formulaire de départ.', $field->getLabel()));
 
@@ -645,6 +693,9 @@ final class NodeTypeController extends AbstractController
             return $blocked;
         }
 
+        if (null !== ($blocked = $this->socleRefusal($nodeType, $field))) {
+            return $blocked;
+        }
         if (\in_array($field->getKey(), $this->ancestorLocked($nodeType), true)) {
             $this->addFlash('warning', sprintf('« %s » est imposé par le formulaire de départ : il ne peut pas être retiré.', $field->getLabel()));
 
@@ -752,6 +803,9 @@ final class NodeTypeController extends AbstractController
             $this->addFlash('warning', sprintf('« %s » est un champ verrouillé : il reste affiché.', $field->getLabel()));
 
             return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+        }
+        if (!$request->request->getBoolean('visible') && null !== ($blocked = $this->socleRefusal($nodeType, $field))) {
+            return $blocked;
         }
         if (!$request->request->getBoolean('visible') && $this->isLockedInLineage($nodeType, $field->getKey())) {
             $this->addFlash('warning', sprintf('« %s » est obligatoirement présent dans ce formulaire : il ne peut pas être masqué.', $field->getLabel()));
