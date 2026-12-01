@@ -159,3 +159,10 @@ node_type:
     field_bounds_help_count: Nombre de cases à cocher attendues. Vide = pas de limite.
     field_options_field: 'Options (si pas de référentiel) — une par ligne : <code>valeur|Libellé</code>'
     field_togglable_label: 'Champ togglable (activable/désactivable par diplôme, depuis la configuration du type de diplôme)'
+  propose:
+    title: "Champ ajouté : « %field% »"
+    help: "L'ajouter aussi aux types de diplôme recopiés de ce formulaire ? Les types non cochés ne changent pas ; vous pourrez toujours l'ajouter plus tard depuis leur formulaire."
+    copied_from: "copié de « %type% »"
+    copied_at: "copié le %date%"
+    later: Plus tard
+    submit: Ajouter aux types cochés

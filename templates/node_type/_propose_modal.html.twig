@@ -1,0 +1,29 @@
+{# Proposition d'un champ ajouté au modèle de base aux types de diplôme dont la copie en descend (cf. FieldProposer). #}
+<div data-controller="modal" data-modal-auto-open-value="true">
+    <dialog data-propose data-modal-target="dialog" data-action="click->modal#clickOutside"
+            class="rounded-2xl border-0 p-0 w-[min(560px,92vw)] backdrop:bg-black/40" aria-labelledby="propose-title">
+        <form method="post" action="{{ path('node_type_field_propose', {id: nodeType.id, key: proposal.key}) }}">
+            <div class="space-y-1 border-b border-secondary-100 p-5">
+                <h3 id="propose-title" class="text-lg font-bold">{{ 'node_type.propose.title'|trans({'%field%': proposal.label}, 'node_type') }}</h3>
+                <p class="text-sm text-secondary-500">{{ 'node_type.propose.help'|trans({}, 'node_type') }}</p>
+            </div>
+            <div class="max-h-[50vh] space-y-1.5 overflow-y-auto p-5">
+                {% for copy in proposal.candidates %}
+                    <label class="flex items-center gap-3 rounded-lg border border-secondary-200 px-3 py-2 text-sm has-[:checked]:border-primary-300 has-[:checked]:bg-primary-50">
+                        <input type="checkbox" name="targets[]" value="{{ copy.id }}" checked>
+                        <span class="flex-1">{{ copy.ownerVersion.typeDiplome.label }} <span class="text-secondary-500">· {{ copy.ownerVersion.anneeUniversitaire }}</span></span>
+                        {% if copy.origin and copy.origin.copy %}
+                            <small class="text-xs text-secondary-400">{{ 'node_type.propose.copied_from'|trans({'%type%': copy.origin.ownerVersion.typeDiplome.label}, 'node_type') }}</small>
+                        {% elseif copy.copiedAt %}
+                            <small class="text-xs text-secondary-400">{{ 'node_type.propose.copied_at'|trans({'%date%': copy.copiedAt|date('d/m/Y')}, 'node_type') }}</small>
+                        {% endif %}
+                    </label>
+                {% endfor %}
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2 border-t border-secondary-100 bg-secondary-50 p-4">
+                <button type="button" data-action="modal#close" class="rounded-md border border-secondary-300 bg-white px-3 py-1.5 text-sm font-medium text-secondary-700">{{ 'node_type.propose.later'|trans({}, 'node_type') }}</button>
+                <button class="rounded-md bg-primary-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700">{{ 'node_type.propose.submit'|trans({}, 'node_type') }}</button>
+            </div>
+        </form>
+    </dialog>
+</div>

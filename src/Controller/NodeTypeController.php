@@ -11,6 +11,7 @@ use App\Diplome\Spec\CanvasEntry;
 use App\Diplome\Spec\CanvasSpec;
 use App\Formulaire\CanvasResolver;
 use App\Formulaire\Copy\FieldGrafter;
+use App\Formulaire\Copy\FieldProposer;
 use App\Formulaire\Copy\MissingOriginFields;
 use App\Formulaire\FormResolver;
 use App\Formulaire\Preview\PreviewStarter;
@@ -59,6 +60,7 @@ final class NodeTypeController extends AbstractController
         private readonly FormResolver $forms,
         private readonly FormUsage $usage,
         private readonly MissingOriginFields $missingOrigin,
+        private readonly FieldProposer $proposer,
         private readonly VariantFactory $variants,
     ) {
     }
@@ -194,6 +196,7 @@ final class NodeTypeController extends AbstractController
             // copie : son socle (recopié du modèle de base) est figé, comme un verrou imposé par le départ
             'ancestorLocked' => $isNew ? [] : ($nodeType->isCopy() ? $nodeType->getLockedCapabilities() : $this->ancestorLocked($nodeType)),
             'missingOriginFields' => $isNew ? [] : $this->missingOrigin->missing($nodeType),
+            'proposal' => $isNew || '' === ($proposed = (string) $request->query->get('propose')) ? null : $this->proposal($nodeType, $proposed),
             'reservedTabs' => $isNew || self::isFicheForm($nodeType) ? [] : self::ELP_RESERVED_TABS,
             'catalog' => $fields->allOrdered(),
             'usage' => $isNew || !self::isFicheForm($nodeType) ? [] : $this->usage->versionsUsing($nodeType),
@@ -257,6 +260,20 @@ final class NodeTypeController extends AbstractController
         return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
     }
 
+    /** Ajoute un champ du modèle de base aux copies cochées (les autres ne changent pas). */
+    #[Route('/administration/node-types/{id}/champs/{key}/proposer', name: 'node_type_field_propose', methods: ['POST'])]
+    public function fieldPropose(NodeType $nodeType, string $key, Request $request, EntityManagerInterface $em): Response
+    {
+        $targets = array_map('intval', $request->request->all('targets'));
+        $done = $this->proposer->apply($nodeType, $key, $targets);
+        $em->flush();
+        $this->addFlash('success', [] === $done
+            ? 'Le champ reste seulement dans le modèle de base.'
+            : sprintf('Champ ajouté à %d type(s) de diplôme : %s.', \count($done), implode(', ', array_map(static fn (NodeType $t) => $t->getOwnerVersion()->getTypeDiplome()->getLabel().' '.$t->getOwnerVersion()->getAnneeUniversitaire(), $done))));
+
+        return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+    }
+
     /** Champ du formulaire d'origine absent de la copie, ajouté après coup avec le tag « ajouté ». */
     #[Route('/administration/node-types/{id}/champs-du-modele/{key}', name: 'node_type_origin_field_add', methods: ['POST'])]
     public function originFieldAdd(NodeType $nodeType, string $key, Request $request, EntityManagerInterface $em): Response
@@ -309,6 +326,11 @@ final class NodeTypeController extends AbstractController
         }
         $em->flush();
         $this->addFlash('success', 'Champ ajouté au formulaire.');
+
+        // modèle de base : proposer le champ aux types de diplôme dont la copie en descend
+        if ([] !== $this->proposer->candidates($nodeType, $key)) {
+            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId(), 'propose' => $key]);
+        }
 
         return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
     }
@@ -508,6 +530,19 @@ final class NodeTypeController extends AbstractController
             : sprintf('« %s » n’est plus imposé.', $field->getLabel()));
 
         return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+    }
+
+    /** @return array{key: string, label: string, candidates: list<NodeType>}|null champ à proposer aux types de diplôme */
+    private function proposal(NodeType $nodeType, string $key): ?array
+    {
+        $candidates = $this->proposer->candidates($nodeType, $key);
+        foreach ($this->forms->fields($nodeType) as $f) {
+            if ($f->getKey() === $key && [] !== $candidates) {
+                return ['key' => $key, 'label' => $f->label, 'candidates' => $candidates];
+            }
+        }
+
+        return null;
     }
 
     /** @return list<string> champs verrouillés par un formulaire de départ (parent, grand-parent…) */

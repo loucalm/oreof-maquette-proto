@@ -239,6 +239,8 @@
         </div>
     {% endif %}
 
+    {% if proposal %}{% include 'node_type/_propose_modal.html.twig' %}{% endif %}
+
     {# ─── copie d'un type de diplôme : champs de son modèle qu'elle n'a pas (ajout possible après coup) ─── #}
     {% if missingOriginFields is not empty %}
         <div data-missing-origin-fields class="rounded-xl border px-4 py-3 mb-5 border-secondary-200 bg-secondary-50">
