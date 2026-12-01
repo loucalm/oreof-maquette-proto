@@ -118,9 +118,11 @@ diplome:
       library_title: Bibliothèque de formulaires
       library_help: Commune à tous les diplômes. Une variante reprend son formulaire de départ et n'en garde que les écarts.
       variant: variante
+      variant_default: Défaut
+      variant_choice: Variante
       error:
         no_form: "Fiche %fiche%, entrée « %label% » : choisissez un formulaire."
-        label_required: "Fiche %fiche% : une entrée ajoutée doit avoir un libellé."
+        duplicate_form: "Fiche %fiche% : le formulaire « %form% » est déjà utilisé par une autre entrée (une seule fois par fiche, variante comprise)."
         not_hideable: "« %label% » ne peut pas être masqué."
         locked_missing: "Fiche %fiche% : le champ « %field% » doit rester dans une entrée affichée."
     structure:

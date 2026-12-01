@@ -95,7 +95,8 @@ final class DiplomeWizardTest extends WebTestCase
         $this->submitInformations(['informations[label]' => 'Deust', 'informations[sigle]' => 'DEUST']);
 
         $crawler = $this->client->request('GET', '/diplomes/nouveau/formulaires');
-        $this->client->submit($crawler->filter('form#wizard-form')->form(['canvas[formation][1][form]' => 'param_organisation_formation']));
+        // un formulaire ne sert qu'une fois par fiche : on échange ceux des deux premières entrées
+        $this->client->submit($crawler->filter('form#wizard-form')->form(['canvas[formation][0][form]' => 'param_presentation_formation', 'canvas[formation][1][form]' => 'param_organisation_formation']));
         self::assertResponseRedirects('/diplomes/nouveau/mccc');
 
         $crawler = $this->client->request('GET', '/diplomes/nouveau/recapitulatif');
@@ -193,7 +194,7 @@ final class DiplomeWizardTest extends WebTestCase
         $this->submitInformations(['informations[label]' => 'Deust', 'informations[sigle]' => 'DEUST']);
 
         $crawler = $this->client->request('GET', '/diplomes/nouveau/formulaires');
-        $form = $crawler->filter('button[data-action="previous"]')->form(['canvas[formation][1][form]' => 'param_organisation_formation']);
+        $form = $crawler->filter('button[data-action="previous"]')->form(['canvas[formation][0][form]' => 'param_presentation_formation', 'canvas[formation][1][form]' => 'param_organisation_formation']);
         $this->client->submit($form);
         self::assertResponseRedirects('/diplomes/nouveau/structure');
 

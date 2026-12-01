@@ -24,9 +24,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * fiche matière. Données : un tableau par fiche de lignes {key, builtin, position, label, form,
  * hidden} (cf. CanvasEntryType ; la fiche matière n'a qu'une ligne {key, position, form}).
  *
- * Contrôles : une entrée à formulaire en a un ; une entrée ajoutée a un libellé ; un écran
- * intégré non masquable n'est pas masqué ; chaque champ verrouillé d'une fiche (actif dans un
- * formulaire de sa portée) reste dans une entrée affichée.
+ * Contrôles : une entrée à formulaire en a un ; un même formulaire de départ (lui ou l'une de ses
+ * variantes) n'apparaît qu'une fois par fiche ; un écran intégré non masquable n'est pas masqué ;
+ * chaque champ verrouillé d'une fiche (actif dans un formulaire de sa portée) reste dans une entrée
+ * affichée.
  */
 final class CanvasType extends AbstractType
 {
@@ -72,6 +73,7 @@ final class CanvasType extends AbstractType
         foreach (CanvasSpec::FICHES as $fiche) {
             $ficheParam = ['%fiche%' => $this->translator->trans('diplome.wizard.formulaires.fiche.'.$fiche, [], 'diplome')];
             $covered = [];
+            $roots = [];
             foreach ($data[$fiche] ?? [] as $row) {
                 $builtin = (string) ($row['builtin'] ?? '');
                 $hidden = (bool) ($row['hidden'] ?? false);
@@ -83,14 +85,19 @@ final class CanvasType extends AbstractType
                     continue;
                 }
                 $label = trim((string) ($row['label'] ?? ''));
-                if ('' === (string) ($row['key'] ?? '') && '' === $label) {
-                    $add('diplome.wizard.formulaires.error.label_required', $ficheParam);
-                }
                 $form = '' !== (string) ($row['form'] ?? '') ? $this->types->findOneByKey((string) $row['form']) : null;
                 if (null === $form) {
                     $add('diplome.wizard.formulaires.error.no_form', $ficheParam + ['%label%' => '' !== $label ? $label : (string) ($row['key'] ?? '')]);
                     continue;
                 }
+                $root = $form;
+                while (null !== $root->getParent()) {
+                    $root = $root->getParent();
+                }
+                if (isset($roots[$root->getKey()])) {
+                    $add('diplome.wizard.formulaires.error.duplicate_form', $ficheParam + ['%form%' => $root->getLabel()]);
+                }
+                $roots[$root->getKey()] = true;
                 if (!$hidden) {
                     foreach ($this->forms->fields($form) as $field) {
                         $covered[$field->getKey()] = true;

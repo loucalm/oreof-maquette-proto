@@ -144,6 +144,29 @@ final class CanvasAdaptTest extends WebTestCase
         self::assertCount(1, $crawler->filter('form[action="'.sprintf('/node-types/%d/edit', $variant->getId()).'"]'));
     }
 
+    public function testRowChoosesFormThenVariant(): void
+    {
+        $but = $this->type('BUT');
+        $canvasPath = sprintf('/diplomes/%d/versions/%d/formulaires', $but->getId(), $but->latestVersion()->getId());
+        $this->client->request('POST', $canvasPath.'/adapter', ['fiche' => 'formation', 'entry' => 'presentation', '_csrf_token' => $this->csrfToken()]);
+        $variant = $this->em->getRepository(NodeType::class)->findOneBy(['label' => 'Présentation · BUT']);
+
+        $crawler = $this->client->request('GET', $canvasPath);
+
+        $pick = $crawler->filter('[data-fiche="formation"] [data-entry="presentation"] [data-controller="form-pick"]');
+        // 1re liste : formulaire de départ ; 2e : variante, « Défaut » puis les variantes au libellé raccourci
+        self::assertSame('param_presentation_formation', $pick->filter('[data-form-pick-target=root] option[selected]')->attr('value'));
+        $variants = $pick->filter('[data-form-pick-target=variant] option');
+        self::assertSame('Défaut', $variants->first()->text());
+        self::assertSame('BUT', trim($pick->filter('[data-form-pick-target=variant] option[selected]')->text()));
+        // le vrai champ envoyé reste la liste `form`, masquée
+        $field = $pick->filter('select[data-form-pick-target=field]');
+        self::assertNotNull($field->attr('hidden'));
+        self::assertSame($variant->getKey(), $field->filter('option[selected]')->attr('value'));
+        // le libellé de l'entrée n'est plus saisi ici
+        self::assertSame('hidden', $crawler->filter('[data-fiche="formation"] [data-entry="presentation"] input[name$="[label]"]')->attr('type'));
+    }
+
     public function testEditorOpenedFromAdministrationHasHorizontalTabs(): void
     {
         $socle = $this->em->getRepository(NodeType::class)->findOneBy(['key' => 'param_presentation_formation']);

@@ -104,12 +104,15 @@ final class DiplomeCanvasStepTest extends WebTestCase
 
     public function testHideRenameReorderAndAddEntry(): void
     {
+        // un formulaire ne sert qu'une fois par fiche : l'entrée ajoutée en prend un nouveau
+        $this->em->persist((new NodeType('param_alternance_formation', 'Alternance'))->setFamily(\App\Enum\NodeFamily::Parameter)->setScope(FormScope::Formation));
+        $this->em->flush();
         $this->startFromLicence();
         $values = $this->values();
         $rows = &$values['canvas']['formation'];
         $rows[0]['label'] = 'Organisation';
         $rows[1]['hidden'] = '1';
-        $rows[] = ['key' => '', 'builtin' => '', 'label' => 'Alternance', 'form' => 'param_presentation_formation', 'position' => '1'];
+        $rows[] = ['key' => '', 'builtin' => '', 'label' => '', 'form' => 'param_alternance_formation', 'position' => '1'];
         foreach ([0 => 0, 1 => 2, 2 => 3, 3 => 4, 4 => 5] as $i => $position) {
             $rows[$i]['position'] = (string) $position;
         }
@@ -122,7 +125,19 @@ final class DiplomeCanvasStepTest extends WebTestCase
         self::assertSame(['organisation', 'alternance', 'presentation', 'bcc', 'ramification', 'structure', 'fiches_matieres_formation'], array_map(static fn (CanvasEntry $e) => $e->key, $canvas->formation));
         self::assertTrue($canvas->entry(CanvasSpec::FORMATION, 'presentation')->hidden);
         self::assertSame('Organisation', $canvas->entry(CanvasSpec::FORMATION, 'organisation')->label);
-        self::assertSame('param_presentation_formation', $canvas->entry(CanvasSpec::FORMATION, 'alternance')->form);
+        self::assertSame('param_alternance_formation', $canvas->entry(CanvasSpec::FORMATION, 'alternance')->form);
+    }
+
+    public function testSameFormTwiceInAFicheIsRefused(): void
+    {
+        $this->startFromLicence();
+        $values = $this->values();
+        $values['canvas']['formation'][] = ['key' => '', 'builtin' => '', 'label' => '', 'form' => 'param_presentation_formation', 'position' => '9'];
+
+        $crawler = $this->client->request('POST', self::STEP, $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('« Présentation » est déjà utilisé', $crawler->filter('form#wizard-form')->text());
     }
 
     public function testBuiltinsCannotBeRemoved(): void

@@ -753,7 +753,7 @@ a.dnav-item:hover { background: var(--sec-100); color: var(--sec-800); }
 }
 .canvas-row > input[type=hidden] { display: none; }
 @media (min-width: 64rem) {
-    .canvas-row { grid-template-columns: auto minmax(12rem, 1fr) minmax(12rem, 1fr) 6rem 13rem; }
+    .canvas-row { grid-template-columns: auto minmax(12rem, 1fr) minmax(9rem, 16rem) 6rem minmax(8rem, auto); }
 }
 .canvas-row:hover { border-color: var(--sec-300); }
 .canvas-row-builtin { background: var(--sec-50); }
