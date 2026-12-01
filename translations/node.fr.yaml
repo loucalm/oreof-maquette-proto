@@ -12,6 +12,14 @@ node:
     locked_title: Cet ELP est verrouillé
     locked_badge: Verrouillé
     copied_from: 'Copie de « %node% » (%formation%).'
+    synced_title: Élément raccroché — synchronisé avec sa source
+    synced_from: 'Raccroché depuis « %node% » (%formation%).'
+    synced_inner: 'Fait partie de « %root% », raccroché depuis « %node% » (%formation%).'
+    synced_at: 'Synchronisation figée au %date%.'
+    synced_help: >-
+      Ce n’est pas une copie : les informations grisées viennent de la source et ne se modifient pas ici.
+      Seul l’emplacement de l’élément raccroché se change dans cette formation.
+    synced_field_title: Information synchronisée avec la source — non modifiable ici
     source_changed: La source a changé depuis la copie.
     refresh_from_source: Mettre à jour depuis la source
     refresh_confirm: Remplacer cette copie par l’état actuel de la source ? Les modifications faites ici seront perdues.
@@ -35,8 +43,8 @@ node:
     convert_choice_button: Transformer en bloc de choix
     unmutualize: Ne plus mutualiser
     mutualize: Mutualiser
+    mutualized_access: Mutualisé · accès
     reattach_button: Raccrocher
-    node_params_button: 'Paramètre ELP [%type%]'
     parent_label: ELP parent
     parent_help: Emplacement autorisé par le squelette de la formation
     root_option: — Racine de la formation —
@@ -111,18 +119,25 @@ node:
     source_formation: 'depuis « %formation% »'
     children_count: '%count% enfant(s)'
     back_link: Retour à l’ELP
-  params:
-    title: Paramètre de l’élément pédagogique
-    jump_to_label: Aller aux paramètres de…
-    current_node_suffix: (cet ELP)
-    jump_to_help: Passe rapidement d'un niveau de la structure à un autre.
-    fields_title: Champs affichés sur cet ELP
-    fields_note: >-
-      Cochez les champs à faire apparaître. Les champs %admin_badge% sont fixés par l'administrateur
-      du type.
-    mutualisable_label: ELP mutualisable / accrochable
-    admin_badge: admin
-    core_badge: cœur
-    no_field: Ce type ne porte aucun champ. Ajoutez-en depuis la gestion du type.
-    manage_type_link: 'Gérer le type « %type% »'
-    manage_fields_link: Gérer les champs
+    into_parent: 'Cet élément ne peut rien contenir : l’élément choisi sera raccroché à côté de lui, dans « %parent% ».'
+  mutualize:
+    title: Mutualiser l’élément pédagogique
+    description: >-
+      Cochez qui pourra raccrocher cet élément : une composante (toutes ses formations), une
+      formation (tous ses parcours) ou seulement certains parcours.
+    search: Rechercher une composante, une formation, un parcours…
+    filter: Filtrer par type
+    kind:
+      all: Tout
+      composante: Composantes
+      formation: Formations
+      parcours: Parcours
+    composantes: Composantes
+    formations: Formations
+    parcours: Parcours
+    no_result: Aucun résultat.
+    summary_none: Rien de coché pour l’instant.
+    summary: 'Accès autorisé : %c composante(s), %f formation(s), %p parcours'
+    remove: Retirer
+    cancel: Annuler
+    confirm: Confirmer la mutualisation

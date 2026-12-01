@@ -70,7 +70,8 @@ final class GenericFieldRenderingTest extends WebTestCase
         self::assertStringContainsString('ECTS (UE)', $crawler->filter('#node-form')->text());
         self::assertStringContainsString('(UE)', $crawler->filter('#node-form')->text());
         self::assertStringContainsString('Transformer en bloc de choix', $crawler->text());
-        self::assertStringContainsString('n\'assemble aucune alternative', $crawler->text());
+        // la note sur la nature « à choix » est l'infobulle du bouton, pour garder la barre d'actions compacte
+        self::assertStringContainsString('n\'assemble aucune alternative', (string) $crawler->filter('.panel-action--purple')->attr('title'));
     }
 
     public function testFormationParamPageRendersTextareaWithPrefixedName(): void

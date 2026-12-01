@@ -9,6 +9,9 @@
     <p class="text-sm text-secondary-500">
         {{ 'node.attach.description'|trans({}, 'node') }}
     </p>
+    {% if host.id != node.id %}
+        <p class="text-sm text-secondary-500">{{ ux_icon('ph:info', {class: 'icon'}) }} {{ 'node.attach.into_parent'|trans({'%parent%': host.label ?: host.type.label}, 'node') }}</p>
+    {% endif %}
 
     {% if candidates is empty %}
         <div class="rounded-lg border border-dashed p-6 text-sm text-secondary-500 border-secondary-200">
@@ -25,7 +28,7 @@
                             {% if c.children|length %} · {{ 'node.attach.children_count'|trans({'%count%': c.children|length}, 'node') }}{% endif %}
                         </div>
                     </div>
-                    <form method="post" action="{{ path('node_attach', {fid: node.formation.id, nid: node.id, sfid: c.formation.id, snid: c.id}) }}" data-turbo-frame="_top">
+                    <form method="post" action="{{ path('node_attach', {fid: node.formation.id, nid: host.id, sfid: c.formation.id, snid: c.id}) }}" data-turbo-frame="_top">
                         <button class="rounded-lg border px-3 py-1.5 text-sm text-success-700 hover:bg-success-50 border-success-200">{{ 'node.panel.reattach_button'|trans({}, 'node') }}</button>
                     </form>
                 </li>

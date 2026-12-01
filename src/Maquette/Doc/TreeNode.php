@@ -46,6 +46,8 @@ final class TreeNode
         public array $locked = [],
         public bool $mutualized = false,
         public ?string $mutualizedFrom = null,
+        /** @var list<string> accès à un nœud mutualisé (`composante:…`, `formation:id`, `parcours:id:nid`) ; vide = toutes les formations */
+        public array $sharedWith = [],
     ) {
     }
 
@@ -297,9 +299,43 @@ final class TreeNode
         return $this;
     }
 
+    /** @return list<string> */
+    public function getSharedWith(): array
+    {
+        return $this->sharedWith;
+    }
+
+    /** @param list<string> $scopes */
+    public function setSharedWith(array $scopes): self
+    {
+        $this->sharedWith = array_values(array_unique(array_filter(array_map('strval', $scopes), static fn (string $s) => '' !== $s)));
+
+        return $this;
+    }
+
     public function getMutualizedFrom(): ?string
     {
         return $this->mutualizedFrom;
+    }
+
+    /**
+     * Élément raccroché (lui-même ou un ancêtre) : son contenu est synchronisé avec la source,
+     * figé à la date du raccrochement ; il ne se modifie pas ici, seulement par « Resynchroniser ».
+     */
+    public function getSyncedRoot(): ?self
+    {
+        for ($n = $this; null !== $n; $n = $n->getParent()) {
+            if (null !== $n->mutualizedFrom) {
+                return $n;
+            }
+        }
+
+        return null;
+    }
+
+    public function isSynced(): bool
+    {
+        return null !== $this->getSyncedRoot();
     }
 
     public function setMutualizedFrom(?string $ref): self
@@ -434,6 +470,7 @@ final class TreeNode
             locked: $locked,
             mutualized: (bool) ($raw['mutualized'] ?? false),
             mutualizedFrom: isset($raw['mutualizedFrom']) && $raw['mutualizedFrom'] !== '' ? (string) $raw['mutualizedFrom'] : null,
+            sharedWith: \is_array($raw['sharedWith'] ?? null) ? array_values(array_map('strval', $raw['sharedWith'])) : [],
         );
     }
 
@@ -485,6 +522,9 @@ final class TreeNode
         }
         if ($this->mutualized) {
             $out['mutualized'] = true;
+        }
+        if ($this->mutualized && $this->sharedWith !== []) {
+            $out['sharedWith'] = $this->sharedWith;
         }
         if ($this->mutualizedFrom !== null) {
             $out['mutualizedFrom'] = $this->mutualizedFrom;

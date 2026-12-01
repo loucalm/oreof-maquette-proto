@@ -47,6 +47,7 @@ final class NodeController extends AbstractController
         private readonly EcValueResolver $values,
         private readonly \App\Diplome\TypeDiplomeResolver $diplomes,
         private readonly EntityManagerInterface $em,
+        private readonly \App\Repository\FormationRepository $formations,
     ) {
     }
 
@@ -70,28 +71,22 @@ final class NodeController extends AbstractController
         return $this->editorRedirect($this->pick($this->maquette->open($formation), $nid));
     }
 
-    #[Route('/formations/{fid}/nodes/{nid}/parametres', name: 'node_params_form', methods: ['GET'])]
-    public function paramsForm(#[MapEntity(mapping: ['fid' => 'id'])] Formation $formation, string $nid): Response
-    {
-        $node = $this->node($formation, $nid);
-
-        return $this->render('node/_params_form.html.twig', [
-            'node' => $node,
-            'view' => $this->builder->buildSubtree($node),
-        ]);
-    }
-
     #[Route('/formations/{fid}/nodes/{nid}', name: 'node_save', methods: ['POST'])]
     public function save(#[MapEntity(mapping: ['fid' => 'id'])] Formation $formation, string $nid, Request $request): Response
     {
         $doc = $this->maquette->open($formation);
         $node = $this->pick($doc, $nid);
 
+        // élément raccroché : contenu synchronisé avec la source, seul l'emplacement se change ici
+        $synced = $node->isSynced();
+
         // le libellé d'un type temporel est calculé (jamais saisi) : ne pas l'écraser
-        if (!$node->getType()->isTemporel()) {
+        if (!$synced && !$node->getType()->isTemporel()) {
             $node->setLabel(trim((string) $request->request->get('label')));
         }
-        $node->setCode(trim((string) $request->request->get('code')) ?: null);
+        if (!$synced) {
+            $node->setCode(trim((string) $request->request->get('code')) ?: null);
+        }
 
         $oldParent = $node->getParent();
         $oldParcours = $this->ficheAccess->parcoursOf($node);
@@ -105,6 +100,12 @@ final class NodeController extends AbstractController
                 $doc->moveNode($node, $target, PHP_INT_MAX);
                 $this->afterContextChange($node, $oldParent, $oldParcours);
             }
+        }
+
+        if ($synced) {
+            $this->maquette->save($formation, $doc);
+
+            return $this->backToEditor($node, 'Emplacement enregistré. Le contenu de l’élément raccroché suit sa source.');
         }
 
         $attrs = $node->getAttributes();
@@ -356,6 +357,10 @@ final class NodeController extends AbstractController
         $parentNid = trim((string) $request->request->get('parentId'));
         $parent = $parentNid !== '' ? $doc->node($parentNid) : null;
 
+        if (null !== $parent && null !== ($blocked = $this->syncedRefusal($parent))) {
+            return $blocked;
+        }
+
         $typeKey = trim((string) $request->request->get('typeKey'));
         if ('' === $typeKey || 'auto' === $typeKey) {
             $typeKey = null !== $parent
@@ -424,6 +429,10 @@ final class NodeController extends AbstractController
         $oldParent = $node->getParent();
         $oldParcours = $this->ficheAccess->parcoursOf($node);
 
+        // élément raccroché : seul l'élément entier se déplace ; rien n'entre ni ne bouge à l'intérieur
+        if (($node->isSynced() && $node->getSyncedRoot() !== $node) || (null !== $newParent && $newParent->isSynced())) {
+            return new JsonResponse(['ok' => false, 'error' => 'synced'], 422);
+        }
         if ($this->isDescendant($newParent, $node)) {
             return new JsonResponse(['ok' => false, 'error' => 'cycle'], 422);
         }
@@ -453,6 +462,9 @@ final class NodeController extends AbstractController
     {
         $doc = $this->maquette->open($formation);
         $node = $this->pick($doc, $nid);
+        if ($node->getSyncedRoot() !== $node && null !== ($blocked = $this->syncedRefusal($node))) {
+            return $blocked;
+        }
         $parent = $node->getParent();
         $all = $parent?->getChildren() ?? $doc->roots;
         $peers = array_values(array_filter(
@@ -506,6 +518,9 @@ final class NodeController extends AbstractController
         $doc = $this->maquette->open($formation);
         $node = $this->pick($doc, $nid);
 
+        if ($node->getSyncedRoot() !== $node && null !== ($blocked = $this->syncedRefusal($node))) {
+            return $blocked;
+        }
         if ($node->isLocked('delete')) {
             $this->addFlash('warning', sprintf(
                 '« %s » est verrouillé : il ne peut pas être supprimé.',
@@ -533,51 +548,71 @@ final class NodeController extends AbstractController
             : $this->redirectToRoute('formation_editor', ['id' => $formation->getId()]);
     }
 
+    /** Choix de qui peut raccrocher l'ELP mutualisé : composantes, formations, parcours. */
+    #[Route('/formations/{fid}/nodes/{nid}/mutualiser', name: 'node_mutualize_index', methods: ['GET'])]
+    public function mutualizeIndex(#[MapEntity(mapping: ['fid' => 'id'])] Formation $formation, string $nid): Response
+    {
+        $node = $this->node($formation, $nid);
+        $composantes = [];
+        $others = [];
+        foreach ($this->formations->findBy([], ['name' => 'ASC']) as $other) {
+            if (null !== $other->getComposante() && '' !== $other->getComposante()) {
+                $composantes[$other->getComposante()] = true;
+            }
+            if ($other->getId() === $formation->getId()) {
+                continue;
+            }
+            $others[] = ['formation' => $other, 'parcours' => $this->maquette->open($other)->parcoursNodes()];
+        }
+        $composantes = array_keys($composantes);
+        sort($composantes);
+
+        return $this->render('node/mutualize.html.twig', [
+            'node' => $node,
+            'composantes' => $composantes,
+            'others' => $others,
+            'scopes' => $node->getSharedWith(),
+        ]);
+    }
+
+    /** Mutualise l'ELP avec la liste d'accès choisie (au moins un accès), ou le retire (`off`). */
     #[Route('/formations/{fid}/nodes/{nid}/mutualize', name: 'node_mutualize', methods: ['POST'])]
-    public function mutualize(#[MapEntity(mapping: ['fid' => 'id'])] Formation $formation, string $nid): Response
+    public function mutualize(#[MapEntity(mapping: ['fid' => 'id'])] Formation $formation, string $nid, Request $request): Response
     {
         $doc = $this->maquette->open($formation);
         $node = $this->pick($doc, $nid);
-        $node->setMutualized(!$node->isMutualized());
+        if ($request->request->has('off')) {
+            $node->setMutualized(false)->setSharedWith([]);
+        } else {
+            $scopes = array_filter(
+                array_map('strval', $request->request->all('scope')),
+                static fn (string $s) => 1 === preg_match('/^(composante:.+|formation:\d+|parcours:\d+:.+)$/', $s),
+            );
+            if ([] === $scopes) {
+                $this->addFlash('warning', 'Cochez au moins une composante, une formation ou un parcours pour mutualiser.');
+
+                return $this->editorRedirect($node);
+            }
+            $node->setMutualized(true)->setSharedWith(array_values($scopes));
+        }
         $this->maquette->save($formation, $doc);
 
         return $this->backToEditor($node, $node->isMutualized() ? 'ELP mutualisé.' : 'ELP retiré de la mutualisation.');
     }
 
-    #[Route('/formations/{fid}/nodes/{nid}/params', name: 'node_params', methods: ['POST'])]
-    public function params(#[MapEntity(mapping: ['fid' => 'id'])] Formation $formation, string $nid, Request $request): Response
-    {
-        $doc = $this->maquette->open($formation);
-        $node = $this->pick($doc, $nid);
-
-        $checked = $request->request->all('capabilities');
-        $overrides = $node->getCapabilityOverrides() ?? [];
-        foreach (array_keys($node->getType()->getCapabilities()) as $cap) {
-            if ($node->getType()->isCapabilityLocked($cap)) {
-                unset($overrides[$cap]);
-                continue;
-            }
-            $overrides[$cap] = \in_array($cap, $checked, true);
-        }
-        foreach ($overrides as $cap => $val) {
-            if ($val === $node->getType()->capabilityDefault($cap)) {
-                unset($overrides[$cap]);
-            }
-        }
-        $node->setCapabilityOverrides($overrides === [] ? null : $overrides);
-        $this->maquette->save($formation, $doc);
-
-        return $this->backToEditor($node, 'Paramètre de l’ELP enregistré.');
-    }
-
+    /**
+     * Raccrocher sous l'ELP, ou, pour un ELP sans enfant possible (un EC), à côté de lui :
+     * l'élément est alors raccroché dans son parent.
+     */
     #[Route('/formations/{fid}/nodes/{nid}/raccrocher', name: 'node_attach_index', methods: ['GET'])]
     public function attachIndex(#[MapEntity(mapping: ['fid' => 'id'])] Formation $formation, string $nid): Response
     {
         $node = $this->node($formation, $nid);
-        $childKey = $formation->getChildTypeKey($node->getEffectiveHostTypeKey());
-        $candidates = $childKey === null ? [] : $this->maquette->findMutualized($formation, $childKey);
+        $host = $this->attachHost($formation, $node);
+        $childKey = null === $host ? null : $formation->getChildTypeKey($host->getEffectiveHostTypeKey());
+        $candidates = null === $childKey ? [] : $this->maquette->findMutualized($formation, $childKey, $host);
 
-        return $this->render('node/attach.html.twig', ['node' => $node, 'candidates' => $candidates]);
+        return $this->render('node/attach.html.twig', ['node' => $node, 'host' => $host ?? $node, 'candidates' => $candidates]);
     }
 
     #[Route('/formations/{fid}/nodes/{nid}/raccrocher/{sfid}/{snid}', name: 'node_attach', methods: ['POST'])]
@@ -589,15 +624,19 @@ final class NodeController extends AbstractController
     ): Response {
         $doc = $this->maquette->open($formation);
         $target = $this->pick($doc, $nid);
+        if (null !== ($blocked = $this->syncedRefusal($target))) {
+            return $blocked;
+        }
 
         $source = $this->maquette->open($sourceFormation)->node($snid);
-        if ($source === null) {
+        if ($source === null || !$source->isMutualized() || !$this->maquette->canAttach($source, $formation, $target)) {
             throw $this->createNotFoundException();
         }
 
         $copy = $doc->importSubtree($source, $target);
         $copy->setMutualizedFrom($sourceFormation->getId().':'.$snid);
         $copy->setAttribute('_sourceHash', $source->contentHash());
+        $copy->setAttribute('_syncedAt', (new \DateTimeImmutable())->format(\DATE_ATOM));
         if (\App\Enum\FormationPhase::Consolidation === $formation->getPhase()) {
             $this->stripContent($copy); // consolidation : squelette seulement
         }
@@ -632,6 +671,9 @@ final class NodeController extends AbstractController
         $doc = $this->maquette->open($formation);
         $node = $this->pick($doc, $nid);
 
+        if (null !== ($blocked = $this->syncedRefusal($node))) {
+            return $blocked;
+        }
         if (null !== ($reason = $clipboard->blockedReason($node))) {
             $this->addFlash('warning', match ($reason) {
                 NodeClipboard::BLOCKED_EMPTY => 'Rien à coller : copier d\'abord les données d\'un élément.',
@@ -676,6 +718,7 @@ final class NodeController extends AbstractController
         $copy = $doc->importSubtree($info['node'], $parent);
         $copy->setMutualizedFrom($from);
         $copy->setAttribute('_sourceHash', $info['node']->contentHash());
+        $copy->setAttribute('_syncedAt', (new \DateTimeImmutable())->format(\DATE_ATOM));
         $copy->locked = $node->locked; // un emplacement verrouillé le reste après mise à jour
         $doc->moveNode($copy, $parent, $index);
         $doc->removeNode($node, true);
@@ -690,6 +733,9 @@ final class NodeController extends AbstractController
     {
         $doc = $this->maquette->open($formation);
         $node = $this->pick($doc, $nid);
+        if (null !== ($blocked = $this->syncedRefusal($node))) {
+            return $blocked;
+        }
         $parent = $node->getParent();
 
         if ($parent === null || $node->isChoiceBloc() || !$parent->acceptsChildType('bloc_choix')) {
@@ -747,6 +793,31 @@ final class NodeController extends AbstractController
         }
 
         return $node;
+    }
+
+    /** Refus (avec message) d'une modification du contenu d'un élément raccroché ; null si l'élément est libre. */
+    private function syncedRefusal(TreeNode $node): ?Response
+    {
+        $root = $node->getSyncedRoot();
+        if (null === $root) {
+            return null;
+        }
+        $this->addFlash('warning', sprintf(
+            '« %s » est raccroché : son contenu suit sa source et ne se modifie pas ici (« Resynchroniser » pour le mettre à jour).',
+            $root->getDisplayLabel(),
+        ));
+
+        return $this->editorRedirect($node);
+    }
+
+    /** L'ELP lui-même s'il peut avoir des enfants, sinon son parent. */
+    private function attachHost(Formation $formation, TreeNode $node): ?TreeNode
+    {
+        if (null !== $formation->getChildTypeKey($node->getEffectiveHostTypeKey())) {
+            return $node;
+        }
+
+        return $node->getParent();
     }
 
     private function parcoursAncestor(TreeNode $node): ?TreeNode

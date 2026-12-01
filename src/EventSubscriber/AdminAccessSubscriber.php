@@ -23,8 +23,6 @@ final class AdminAccessSubscriber
 
     /** Routes hors prefixe mais réservées à l'admin (édition du métamodèle par nœud). */
     private const ADMIN_ROUTES = [
-        'node_params',
-        'node_params_form',
         'formation_create',
         'formation_structure_save',
         'formation_reset',

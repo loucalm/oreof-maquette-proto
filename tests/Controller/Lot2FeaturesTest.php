@@ -95,6 +95,7 @@ final class Lot2FeaturesTest extends WebTestCase
         $srcUe = $this->factory()->first($maquette->open($source), 'ue');
         $tgtSemestre = $this->factory()->first($maquette->open($target), 'semestre');
 
+        $this->client->request('POST', sprintf('/formations/%d/nodes/%s/mutualize', $source->getId(), $srcUe->nid), ['scope' => ['formation:'.$target->getId()]]);
         $this->client->request('POST', sprintf('/formations/%d/nodes/%s/raccrocher/%d/%s', $target->getId(), $tgtSemestre->nid, $source->getId(), $srcUe->nid));
         [$target, $doc] = $this->reload($target);
         $copy = array_values(array_filter($doc->allNodes(), static fn ($n) => null !== $n->getMutualizedFrom()))[0];

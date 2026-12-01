@@ -1,0 +1,83 @@
+{# Contenu de la modale « Mutualiser » (chargé dans son propre frame depuis le panneau de l'ELP). #}
+{% macro row(kind, value, label, detail, scopes) %}
+    <label class="mut-row" data-mutualize-target="row" data-kind="{{ kind }}" data-label="{{ label }}" data-text="{{ label }} {{ detail }}">
+        <input type="checkbox" name="scope[]" value="{{ value }}" {{ value in scopes ? 'checked' }} data-action="mutualize#refresh">
+        <span class="min-w-0">
+            <span class="block truncate">{{ label }}</span>
+            {% if detail %}<span class="block truncate text-xs text-secondary-400">{{ detail }}</span>{% endif %}
+        </span>
+    </label>
+{% endmacro %}
+
+<turbo-frame id="node-mutualize-frame">
+<div class="flex max-h-[85vh] flex-col" data-controller="mutualize">
+    <div class="flex items-start justify-between gap-3 border-b p-5 border-secondary-100">
+        <div>
+            <div class="text-lg font-bold">{{ ux_icon('ph:share-network', {class: 'icon'}) }} {{ 'node.mutualize.title'|trans({}, 'node') }}</div>
+            <div class="text-xs text-secondary-400">{{ node.formation.name }} › {{ node.label ?: node.type.label }}</div>
+        </div>
+        <button type="button" data-action="modal#close" class="grid h-8 w-8 place-items-center rounded-lg border text-secondary-500 hover:bg-secondary-50 border-secondary-200"
+                aria-label="{{ 'node.mutualize.cancel'|trans({}, 'node') }}">{{ ux_icon('ph:x', {class: 'icon'}) }}</button>
+    </div>
+
+    <div class="space-y-3 border-b p-5 border-secondary-100">
+        <p class="text-sm text-secondary-500">{{ 'node.mutualize.description'|trans({}, 'node') }}</p>
+        <input type="search" class="fld" data-mutualize-target="search" data-action="input->mutualize#apply"
+               placeholder="{{ 'node.mutualize.search'|trans({}, 'node') }}" aria-label="{{ 'node.mutualize.search'|trans({}, 'node') }}">
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="{{ 'node.mutualize.filter'|trans({}, 'node') }}">
+            {% for kind in ['all', 'composante', 'formation', 'parcours'] %}
+                <button type="button" class="mut-filter" data-mutualize-target="filter" data-kind="{{ kind }}"
+                        aria-pressed="{{ kind == 'all' ? 'true' : 'false' }}" data-action="mutualize#pickKind">{{ ('node.mutualize.kind.' ~ kind)|trans({}, 'node') }}</button>
+            {% endfor %}
+        </div>
+    </div>
+
+    <form method="post" action="{{ node_url(node, 'node_mutualize') }}" data-turbo-frame="_top" id="mutualize-form"
+          class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+        <section data-mutualize-target="group">
+            <h3 class="mut-group-title">{{ 'node.mutualize.composantes'|trans({}, 'node') }}</h3>
+            {% for c in composantes %}
+                {{ _self.row('composante', 'composante:' ~ c, c, '', scopes) }}
+            {% endfor %}
+        </section>
+        <section data-mutualize-target="group">
+            <h3 class="mut-group-title">{{ 'node.mutualize.formations'|trans({}, 'node') }}</h3>
+            {% for o in others %}
+                {{ _self.row('formation', 'formation:' ~ o.formation.id, o.formation.name, o.formation.composante, scopes) }}
+            {% endfor %}
+        </section>
+        <section data-mutualize-target="group">
+            <h3 class="mut-group-title">{{ 'node.mutualize.parcours'|trans({}, 'node') }}</h3>
+            {% for o in others %}
+                {% for p in o.parcours %}
+                    {{ _self.row('parcours', 'parcours:' ~ o.formation.id ~ ':' ~ p.nid, p.label ?: p.type.label, o.formation.name, scopes) }}
+                {% endfor %}
+            {% endfor %}
+        </section>
+        <p class="text-sm text-secondary-400" data-mutualize-target="empty" hidden>{{ 'node.mutualize.no_result'|trans({}, 'node') }}</p>
+    </form>
+
+    <div class="space-y-3 border-t p-5 border-secondary-100 bg-secondary-50/60">
+        <div>
+            <div class="text-sm font-semibold" data-mutualize-target="summary"
+                 data-none="{{ 'node.mutualize.summary_none'|trans({}, 'node') }}"
+                 data-template="{{ 'node.mutualize.summary'|trans({}, 'node') }}"
+                 data-remove-title="{{ 'node.mutualize.remove'|trans({}, 'node') }}"></div>
+            <div class="mt-2 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto" data-mutualize-target="chips"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            {% if node.mutualized %}
+                <form method="post" action="{{ node_url(node, 'node_mutualize') }}" data-turbo-frame="_top">
+                    <input type="hidden" name="off" value="1">
+                    <button class="rounded-lg border px-3 py-2 text-sm text-secondary-600 border-secondary-200 bg-white">{{ 'node.panel.unmutualize'|trans({}, 'node') }}</button>
+                </form>
+            {% endif %}
+            <button type="button" data-action="modal#close" class="ml-auto rounded-lg border px-3 py-2 text-sm text-secondary-600 border-secondary-200 bg-white">{{ 'node.mutualize.cancel'|trans({}, 'node') }}</button>
+            <button form="mutualize-form" data-mutualize-target="confirm" disabled
+                    class="rounded-lg px-4 py-2 text-sm font-semibold text-white bg-primary-600 disabled:cursor-not-allowed disabled:opacity-40">
+                {{ ux_icon('ph:check', {class: 'icon'}) }} {{ 'node.mutualize.confirm'|trans({}, 'node') }}
+            </button>
+        </div>
+    </div>
+</div>
+</turbo-frame>

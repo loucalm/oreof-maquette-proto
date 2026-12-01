@@ -295,7 +295,7 @@ final class Maquette
      *
      * @return list<TreeNode>
      */
-    public function findMutualized(Formation $exclude, string $typeKey): array
+    public function findMutualized(Formation $exclude, string $typeKey, ?TreeNode $host = null): array
     {
         $out = [];
         foreach ($this->formations->findAll() as $other) {
@@ -303,13 +303,37 @@ final class Maquette
                 continue;
             }
             foreach ($this->open($other)->allNodes() as $node) {
-                if ($node->mutualized && $node->typeKey === $typeKey) {
+                if ($node->mutualized && $node->typeKey === $typeKey && $this->canAttach($node, $exclude, $host)) {
                     $out[] = $node;
                 }
             }
         }
 
         return $out;
+    }
+
+    /**
+     * Un nœud mutualisé est accessible à la formation (et au parcours de l'emplacement $host) si sa
+     * liste d'accès est vide (toutes les formations) ou cite sa composante, la formation ou l'un des
+     * parcours qui contiennent l'emplacement.
+     */
+    public function canAttach(TreeNode $source, Formation $formation, ?TreeNode $host = null): bool
+    {
+        $scopes = $source->getSharedWith();
+        if ([] === $scopes) {
+            return true;
+        }
+        $allowed = ['formation:'.$formation->getId()];
+        if (null !== $formation->getComposante() && '' !== $formation->getComposante()) {
+            $allowed[] = 'composante:'.$formation->getComposante();
+        }
+        for ($n = $host; null !== $n; $n = $n->getParent()) {
+            if ($n->isParcours()) {
+                $allowed[] = 'parcours:'.$formation->getId().':'.$n->nid;
+            }
+        }
+
+        return [] !== array_intersect($scopes, $allowed);
     }
 
     /** Nombre de nœuds d'un type donné, toutes formations confondues. */
