@@ -173,6 +173,13 @@ final class CanvasStep extends AbstractWizardStep
                 }
                 $roots[] = ['key' => $root->getKey(), 'label' => $root->getLabel(), 'variants' => $variants];
             }
+            // formulaire de la version sans formulaire de base au bout de sa chaîne (créé dans la version, ou origine supprimée) : choix à part entière
+            foreach ($forms as $own) {
+                if ($fiche === $own->getScope()?->value && self::isStandalone($own, $referenced)) {
+                    $rootOf[$own->getKey()] = $own->getKey();
+                    $roots[] = ['key' => $own->getKey(), 'label' => $own->getLabel(), 'variants' => []];
+                }
+            }
             $out[$fiche] = ['roots' => $roots, 'rootOf' => $rootOf];
         }
 
@@ -201,8 +208,19 @@ final class CanvasStep extends AbstractWizardStep
                 }
             }
         }
+        foreach ($forms as $own) {
+            if (self::isStandalone($own, $referenced)) {
+                $out[] = ['form' => $own, 'depth' => 0];
+            }
+        }
 
         return $out;
+    }
+
+    /** @param array<string, true> $referenced */
+    private static function isStandalone(NodeType $form, array $referenced): bool
+    {
+        return $form->isCopy() && isset($referenced[$form->getKey()]) && self::rootOf($form)->isCopy();
     }
 
     private static function rootOf(NodeType $form): NodeType

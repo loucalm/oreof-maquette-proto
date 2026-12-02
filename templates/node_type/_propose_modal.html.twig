@@ -17,9 +17,18 @@
                         {% elseif copy.copiedAt %}
                             <small class="text-xs text-secondary-400">{{ 'node_type.propose.copied_at'|trans({'%date%': copy.copiedAt|date('d/m/Y')}, 'node_type') }}</small>
                         {% endif %}
+                        {% if proposal.used[copy.id] is defined %}
+                            <span class="pill">{{ 'node_type.propose.used'|trans({'%count%': proposal.used[copy.id]}, 'node_type') }}</span>
+                        {% endif %}
                     </label>
                 {% endfor %}
             </div>
+            {% if proposal.used is not empty %}
+                <label class="mx-5 mb-4 flex items-start gap-2 rounded-lg border border-warning-500/40 bg-warning-50 px-3 py-2 text-sm text-secondary-800">
+                    <input type="checkbox" name="confirmImpact" value="1" class="mt-0.5">
+                    <span>{{ 'node_type.propose.confirm_impact'|trans({}, 'node_type') }}</span>
+                </label>
+            {% endif %}
             <div class="flex flex-wrap items-center justify-end gap-2 border-t border-secondary-100 bg-secondary-50 p-4">
                 <button type="button" data-action="modal#close" class="rounded-md border border-secondary-300 bg-white px-3 py-1.5 text-sm font-medium text-secondary-700">{{ 'node_type.propose.later'|trans({}, 'node_type') }}</button>
                 <button class="rounded-md bg-primary-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700">{{ 'node_type.propose.submit'|trans({}, 'node_type') }}</button>

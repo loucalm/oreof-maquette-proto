@@ -9,6 +9,7 @@ use App\Entity\NodeType;
 use App\Entity\TypeDiplome;
 use App\Formulaire\FormResolver;
 use App\Formulaire\ResolvedField;
+use App\Tests\Support\FormationFactory;
 use App\Tests\Support\ResetsDatabase;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -47,7 +48,7 @@ final class FieldProposalTest extends WebTestCase
         $this->addToBase('rncp_test');
         [$checked, $unchecked] = $this->copiesOfBase();
 
-        $this->client->request('POST', sprintf('/administration/node-types/%d/champs/rncp_test/proposer', $this->form(self::BASE)->getId()), ['targets' => [$checked->getId()]]);
+        $this->client->request('POST', sprintf('/administration/node-types/%d/champs/rncp_test/proposer', $this->form(self::BASE)->getId()), ['targets' => [$checked->getId()], 'confirmImpact' => '1']);
         self::assertResponseRedirects();
 
         $field = $this->resolved($checked->getKey(), 'rncp_test');
@@ -64,7 +65,7 @@ final class FieldProposalTest extends WebTestCase
         $this->em->flush();
         $copy = $this->copiesOfBase()[0];
 
-        $this->client->request('POST', sprintf('/administration/node-types/%d/champs/rncp_test/proposer', $base->getId()), ['targets' => [$copy->getId()]]);
+        $this->client->request('POST', sprintf('/administration/node-types/%d/champs/rncp_test/proposer', $base->getId()), ['targets' => [$copy->getId()], 'confirmImpact' => '1']);
 
         $this->em->clear();
         self::assertTrue($this->form($copy->getKey())->isCapabilityLocked('rncp_test'));
@@ -78,6 +79,22 @@ final class FieldProposalTest extends WebTestCase
         $this->client->request('POST', sprintf('/administration/node-types/%d/champs/rncp_test/proposer', $this->form(self::BASE)->getId()), ['targets' => [$other->getId()]]);
 
         self::assertNull($this->resolved($other->getKey(), 'rncp_test'));
+    }
+
+    public function testProposalToCopyUsedByFormationsAsksImpactConfirmation(): void
+    {
+        FormationFactory::create(static::getContainer())->fromType('L', 3, 'Licence de test');
+        $crawler = $this->addToBase('rncp_test');
+        self::assertCount(1, $crawler->filter('dialog[data-propose] input[name="confirmImpact"]'));
+        $copy = $this->form(self::BASE.'__l_2026');
+        $url = sprintf('/administration/node-types/%d/champs/rncp_test/proposer', $this->form(self::BASE)->getId());
+
+        $this->client->request('POST', $url, ['targets' => [$copy->getId()]]);
+        self::assertResponseRedirects();
+        self::assertNull($this->resolved($copy->getKey(), 'rncp_test'));
+
+        $this->client->request('POST', $url, ['targets' => [$copy->getId()], 'confirmImpact' => '1']);
+        self::assertNotNull($this->resolved($copy->getKey(), 'rncp_test'));
     }
 
     public function testCopyAddDoesNotPropose(): void

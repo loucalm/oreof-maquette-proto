@@ -285,6 +285,13 @@ final class NodeTypeController extends AbstractController
     public function fieldPropose(NodeType $nodeType, string $key, Request $request, EntityManagerInterface $em): Response
     {
         $targets = array_map('intval', $request->request->all('targets'));
+        // une copie déjà utilisée par des formations change aussitôt pour elles : confirmation d'impact demandée
+        $used = array_filter($this->proposer->candidates($nodeType, $key), fn (NodeType $c) => \in_array($c->getId(), $targets, true) && [] !== $this->usage->formationsConcerned($c));
+        if ([] !== $used && !$request->request->getBoolean('confirmImpact')) {
+            $this->addFlash('warning', 'Des types de diplôme cochés sont utilisés par des formations : cochez la confirmation d’impact pour leur ajouter le champ.');
+
+            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId(), 'propose' => $key]);
+        }
         $done = $this->proposer->apply($nodeType, $key, $targets);
         $em->flush();
         $this->addFlash('success', [] === $done
@@ -565,13 +572,20 @@ final class NodeTypeController extends AbstractController
         return [] === $copies ? null : ['field' => $field, 'copies' => $copies];
     }
 
-    /** @return array{key: string, label: string, candidates: list<NodeType>}|null champ à proposer aux types de diplôme */
+    /** @return array{key: string, label: string, candidates: list<NodeType>, used: array<int, int>}|null champ à proposer aux types de diplôme ; `used` : nombre de formations par copie utilisée */
     private function proposal(NodeType $nodeType, string $key): ?array
     {
         $candidates = $this->proposer->candidates($nodeType, $key);
         foreach ($this->forms->fields($nodeType) as $f) {
             if ($f->getKey() === $key && [] !== $candidates) {
-                return ['key' => $key, 'label' => $f->label, 'candidates' => $candidates];
+                $used = [];
+                foreach ($candidates as $c) {
+                    if ([] !== ($formations = $this->usage->formationsConcerned($c))) {
+                        $used[$c->getId()] = \count($formations);
+                    }
+                }
+
+                return ['key' => $key, 'label' => $f->label, 'candidates' => $candidates, 'used' => $used];
             }
         }
 

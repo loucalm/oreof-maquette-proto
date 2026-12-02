@@ -19,7 +19,7 @@ use Symfony\Component\String\Slugger\AsciiSlugger;
 /**
  * « + Formulaire » d'une catégorie de l'éditeur : un formulaire vide ajouté en fin de fiche.
  * Dans le modèle de base, il prend une entrée du canevas par défaut ; dans un type de diplôme, il
- * appartient à la version (copie sans origine, tag « ajouté ») et rejoint son canevas.
+ * appartient à la version (ni origine ni date de copie, tag « ajouté ») et rejoint son canevas.
  */
 final class NewFormCreator
 {
@@ -50,7 +50,7 @@ final class NewFormCreator
             $last = array_reduce($this->types->findAllOrdered(), static fn (int $max, NodeType $t) => $t->getScope()?->value === $fiche ? max($max, (int) $t->getDefaultEntryPosition()) : $max, 0);
             $form->setDefaultEntryKey($entry)->setDefaultEntryPosition($last + 10);
         } else {
-            $form->setOwnerVersion($version)->setCopiedAt(new \DateTimeImmutable());
+            $form->setOwnerVersion($version);
             $entries = $canvas->entries($fiche);
             $entries[] = new CanvasEntry($entry, $form->getKey(), null, null, false);
             $version->setConfig(VersionConfig::fromArray(['canvas' => $canvas->withEntries($fiche, $entries)->toArray()] + $version->config()->toArray()));

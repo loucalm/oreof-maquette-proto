@@ -445,6 +445,15 @@ class NodeType
         return null !== $this->ownerVersion;
     }
 
+    /**
+     * Formulaire créé dans la version (« + Formulaire »), pas recopié : ni origine ni date de copie.
+     * Une copie dont l'origine a été supprimée garde sa date de copie et n'en est pas un.
+     */
+    public function isAddedInVersion(): bool
+    {
+        return $this->isCopy() && null === $this->origin && null === $this->copiedAt;
+    }
+
     /** @return array<string, array{label?: string, help?: string, required?: bool, tab?: string, position?: int}> */
     public function getFieldSettings(): array
     {

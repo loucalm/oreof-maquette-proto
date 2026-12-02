@@ -91,6 +91,23 @@ final class FormsEditorLayoutTest extends WebTestCase
         $form = array_values($added)[0];
         $keys = array_map(static fn ($e) => $e->form, $version->config()->canvas->entries('formation'));
         self::assertContains($form->getKey(), $keys);
+
+        // formulaire propre à la version : tag « ajouté », et le canevas le garde choisi (pas « Aucun »)
+        $crawler = $this->client->request('GET', $this->versionPath('L'));
+        self::assertCount(1, $crawler->filter('[data-nav-group="formation"] .dnav-tag-added'));
+        self::assertContains($form->getKey(), $this->pickedRoots($crawler, 'formation'));
+    }
+
+    public function testCopyWithDeletedOriginIsNotTaggedAdded(): void
+    {
+        $copy = $this->form('param_presentation_formation__l_2026');
+        $copy->setOrigin(null);
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', $this->versionPath('L'));
+        self::assertCount(1, $crawler->filter('[data-vue="formation:presentation"]'));
+        self::assertCount(0, $crawler->filter('[data-vue="formation:presentation"] .dnav-tag-added'));
+        self::assertContains($copy->getKey(), $this->pickedRoots($crawler, 'formation'));
     }
 
     public function testAddFormInBaseCategoryCreatesBaseForm(): void
@@ -105,6 +122,12 @@ final class FormsEditorLayoutTest extends WebTestCase
         self::assertFalse($added->isCopy());
         self::assertSame('parcours', $added->getScope()?->value);
         self::assertNotNull($added->getDefaultEntryKey());
+    }
+
+    /** @return list<string> formulaire choisi dans la première liste de chaque ligne du canevas */
+    private function pickedRoots(Crawler $page, string $fiche): array
+    {
+        return $page->filter(sprintf('[data-fiche="%s"] select[data-form-pick-target="root"] option[selected]', $fiche))->each(static fn (Crawler $o) => (string) $o->attr('value'));
     }
 
     private function editorOf(Crawler $page): Crawler

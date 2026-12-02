@@ -23,8 +23,11 @@ admin:
     description: >-
       Ce qui s’ajoute aux champs obligatoires pour colorer les pastilles des onglets : règles
       « obligatoire sous condition » et « au moins un parmi », bornes des champs. Elles se modifient
-      dans l’éditeur de chaque type, sous chaque onglet.
+      dans l’éditeur de chaque type, sous chaque onglet. Les types de diplôme n’apparaissent que
+      s’ils ont adapté les règles de leur copie.
     bounds_label: 'Bornes :'
+    copies_label: 'Types de diplôme aux règles adaptées :'
+    no_rule: Aucune règle.
     empty: Aucune règle pour l’instant. Les ajouter depuis l’éditeur d’un type d’élément pédagogique.
   referentiels:
     title: Référentiel

@@ -129,6 +129,22 @@ final class ValidationRulesTest extends WebTestCase
         self::assertCount(0, $this->em->find(NodeType::class, $type->getId())->getValidationRules());
     }
 
+    public function testValidationsPageListsOnlyAdaptedCopies(): void
+    {
+        $crawler = $this->client->request('GET', '/administration/regles-de-validation');
+        self::assertResponseIsSuccessful();
+        $copies = static fn ($c) => array_filter($c->filter('[data-validation-form]')->each(static fn ($n) => (string) $n->attr('data-validation-form')), static fn (string $k) => str_contains($k, '__'));
+        self::assertSame([], array_values($copies($crawler)));
+
+        $copy = $this->em->getRepository(NodeType::class)->findOneBy(['key' => 'param_presentation_formation__l_2026']);
+        $copy->addValidationRule(new ValidationRule('t-l', ValidationRule::ONE_OF, 'presentation', ['objectif', 'contenu']));
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', '/administration/regles-de-validation');
+        self::assertSame(['param_presentation_formation__l_2026'], array_values($copies($crawler)));
+        self::assertStringContainsString('Licence', $crawler->filter('[data-validation-form="param_presentation_formation__l_2026"]')->text());
+    }
+
     public function testRulesApplyToTreeNodes(): void
     {
         $formation = FormationFactory::create(static::getContainer())->fromType('L', 3, withLeaves: true);

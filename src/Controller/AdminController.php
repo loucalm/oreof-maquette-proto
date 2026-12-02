@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\FieldDef;
+use App\Entity\NodeType;
 use App\Enum\RefCategory;
 use App\Repository\DerogationRequestRepository;
 use App\Repository\FieldDefRepository;
@@ -85,27 +86,63 @@ final class AdminController extends AbstractController
     }
 
     /**
-     * Toutes les règles de validation des onglets, type par type : la vue
-     * d'ensemble de ce qui pilote les pastilles. Elles se modifient dans
-     * l'éditeur de chaque type (au plus près de ses champs).
+     * Toutes les règles de validation des onglets, formulaire par formulaire du modèle de base : la
+     * vue d'ensemble de ce qui pilote les pastilles. Une copie (type de diplôme) n'y figure que si
+     * ses règles diffèrent de son formulaire de base, ou s'il n'en a plus. Elles se modifient dans
+     * l'éditeur de chaque formulaire (au plus près de ses champs).
      */
     #[Route('/administration/regles-de-validation', name: 'admin_validations', methods: ['GET'])]
     public function validations(NodeTypeRepository $types, FieldDefRepository $fields, TabValidator $validator): Response
     {
-        $rows = [];
-        foreach ($types->findAllOrdered() as $type) {
+        $describe = static function (NodeType $type) use ($fields, $validator): array {
             $bounded = array_values(array_filter(
                 $fields->activeOrderedFor($type),
                 static fn (FieldDef $f) => null !== $f->getMin() || null !== $f->getMax(),
             ));
             $rules = array_map(static fn (ValidationRule $r) => ['tab' => $r->tab, 'text' => $validator->describe($r)], $type->getValidationRules());
-            if ([] === $rules && [] === $bounded) {
+
+            return ['type' => $type, 'rules' => $rules, 'bounded' => $bounded];
+        };
+        $signature = static fn (array $row) => [$row['rules'], array_map(static fn (FieldDef $f) => [$f->getKey(), $f->getMin(), $f->getMax()], $row['bounded'])];
+        $empty = static fn (array $row) => [] === $row['rules'] && [] === $row['bounded'];
+
+        $rows = [];
+        $all = $types->findAllOrdered();
+        foreach ($all as $type) {
+            if ($type->isCopy()) {
                 continue;
             }
-            $rows[] = ['type' => $type, 'rules' => $rules, 'bounded' => $bounded];
+            $row = $describe($type);
+            $copies = [];
+            foreach ($types->findDescendantCopies($type) as $copy) {
+                $copyRow = $describe($copy);
+                if ($signature($copyRow) !== $signature($row)) {
+                    $copies[] = $copyRow;
+                }
+            }
+            if (!$empty($row) || [] !== $copies) {
+                $rows[] = $row + ['copies' => $copies];
+            }
+        }
+        // copies dont le formulaire de base a disparu
+        foreach ($all as $copy) {
+            if ($copy->isCopy() && !self::hasBaseRoot($copy) && !$empty($row = $describe($copy))) {
+                $rows[] = $row + ['copies' => []];
+            }
         }
 
         return $this->render('admin/validations.html.twig', ['rows' => $rows]);
+    }
+
+    private static function hasBaseRoot(NodeType $copy): bool
+    {
+        for ($o = $copy->getOrigin(); null !== $o; $o = $o->getOrigin()) {
+            if (!$o->isCopy()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     #[Route('/administration/referentiels', name: 'admin_referentiels', methods: ['GET'])]

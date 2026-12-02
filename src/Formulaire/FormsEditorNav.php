@@ -82,7 +82,7 @@ final class FormsEditorNav
                     'form' => $form,
                     'builtin' => $entry->isBuiltin(),
                     'editable' => $editable,
-                    'added' => null !== $form && $form->isCopy() && null === $form->getOrigin(),
+                    'added' => null !== $form && $form->isAddedInVersion(),
                     'fiche' => $fiche,
                     'entry' => $entry->key,
                     'tabs' => null !== $form && !$editable ? $this->tabs($form) : [],

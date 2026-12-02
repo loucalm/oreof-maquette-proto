@@ -170,6 +170,8 @@ node_type:
     help: "L'ajouter aussi aux types de diplôme recopiés de ce formulaire ? Les types non cochés ne changent pas ; vous pourrez toujours l'ajouter plus tard depuis leur formulaire."
     copied_from: "copié de « %type% »"
     copied_at: "copié le %date%"
+    used: "{1} 1 formation|]1,Inf[ %count% formations"
+    confirm_impact: "Certains types cochés sont déjà utilisés par des formations : le champ y apparaîtra aussitôt. Je confirme."
     later: Plus tard
     submit: Ajouter aux types cochés
   remove_warning:
