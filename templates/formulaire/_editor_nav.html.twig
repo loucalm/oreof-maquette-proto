@@ -1,44 +1,169 @@
-{# Colonne de gauche de l'éditeur de formulaires (cf. App\Formulaire\FormsEditorNav), commune au modèle de base et aux types de diplôme.
-   options : overview = {label, icon} (premier lien, vue « canevas ») ; addFormUrl(fiche) via addForm = {formation: url, parcours: url} ; addStructureUrl. #}
-{% macro nav(groups, vue, overview, addForm = {}, addStructureUrl = null) %}
-    {% set icons = {formation: 'ph:graduation-cap', parcours: 'ph:git-branch', fiche_matiere: 'ph:book-open-text', structure: 'ph:tree-structure'} %}
+{# Éditeur de formulaires (cf. App\Formulaire\FormsEditorNav), commun au modèle de base et aux types de diplôme :
+   une barre des niveaux (Formation, Parcours, Fiche matière), puis la colonne de gauche du niveau choisi.
+   Les liens gardent la page courante et changent `niveau`, `vue` (et `onglet` pour ouvrir un onglet précis). #}
+
+{# Barre des niveaux, en haut de l'éditeur #}
+{% macro niveauBar(niveau) %}
+    {% set icons = {formation: 'ph:graduation-cap', parcours: 'ph:git-branch', fiche_matiere: 'ph:book-open-text'} %}
     {% set route = app.request.attributes.get('_route') %}
-    {% set params = app.request.attributes.get('_route_params')|merge(app.request.query.all|filter((v, k) => k != 'vue')) %}
-    <nav data-editor-nav class="dnav lg:sticky lg:top-[calc(var(--topbar-height)+1rem)] lg:max-h-[calc(100vh-var(--topbar-height)-2rem)] lg:overflow-y-auto" aria-label="{{ 'diplome.wizard.formulaires.nav.title'|trans({}, 'diplome') }}">
-        <a href="{{ path(route, params) }}" class="dnav-item dnav-canvas {{ vue == 'canevas' ? 'dnav-current' }}" {{ vue == 'canevas' ? 'aria-current="page"' }} data-vue="canevas">
-            {{ ux_icon(overview.icon, {class: 'icon'}) }}<span class="dnav-item-label">{{ overview.label }}</span>
-        </a>
-        {% for group in groups %}
-            <section class="dnav-group" data-nav-group="{{ group.key }}">
-                <h3 class="dnav-group-title">{{ ux_icon(icons[group.key], {class: 'icon'}) }} {{ ('diplome.wizard.formulaires.nav.' ~ group.key)|trans({}, 'diplome') }}</h3>
-                {% if group.items is empty %}<p class="dnav-empty">{{ 'diplome.wizard.formulaires.nav.empty'|trans({}, 'diplome') }}</p>{% endif %}
-                <div class="dnav-list">
-                    {% for item in group.items %}
-                        {% if item.builtin %}
-                            <div class="dnav-item dnav-muted" title="{{ 'diplome.wizard.formulaires.nav.builtin_help'|trans({}, 'diplome') }}">
-                                {{ ux_icon('ph:puzzle-piece', {class: 'icon'}) }}<span class="dnav-item-label">{{ item.label }}</span>
-                            </div>
-                        {% else %}
-                            {% set current = item.vue == vue %}
-                            <a href="{{ path(route, params|merge({vue: item.vue})) }}" data-vue="{{ item.vue }}"
-                               class="dnav-item {{ current ? 'dnav-current' }} {{ not item.editable ? 'dnav-shared' }}" {{ current ? 'aria-current="page"' }}
-                               {% if not item.editable %}title="{{ 'diplome.wizard.formulaires.nav.shared_help'|trans({'%form%': item.form.label}, 'diplome') }}"{% endif %}>
-                                <span class="dnav-item-label">{{ item.label }}</span>
-                                {% if item.added %}<span class="dnav-tag dnav-tag-added">{{ 'diplome.wizard.formulaires.nav.added'|trans({}, 'diplome') }}</span>{% endif %}
-                                {% if not item.editable %}<span class="dnav-tag">{{ 'diplome.wizard.formulaires.nav.shared'|trans({}, 'diplome') }}</span>{% endif %}
-                            </a>
-                        {% endif %}
-                    {% endfor %}
+    {% set params = app.request.attributes.get('_route_params')|merge(app.request.query.all|filter((v, k) => k not in ['vue', 'onglet', 'niveau'])) %}
+    <nav data-niveau-bar class="mb-5 grid gap-2 sm:grid-cols-3" aria-label="{{ 'diplome.wizard.formulaires.nav.niveaux'|trans({}, 'diplome') }}">
+        {% for n in ['formation', 'parcours', 'fiche_matiere'] %}
+            {% set current = n == niveau %}
+            <a href="{{ path(route, params|merge({niveau: n})) }}" data-niveau="{{ n }}" {{ current ? 'aria-current="page"' }}
+               class="flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors {{ current ? 'border-primary-300 bg-primary-50 text-primary-800' : 'border-secondary-200 bg-surface text-secondary-700 hover:bg-secondary-50' }}">
+                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full {{ current ? 'bg-primary-600 text-white' : 'bg-secondary-100 text-secondary-500' }}">{{ ux_icon(icons[n], {class: 'h-4 w-4'}) }}</span>
+                {{ ('diplome.wizard.formulaires.nav.' ~ n)|trans({}, 'diplome') }}
+            </a>
+        {% endfor %}
+    </nav>
+{% endmacro %}
+
+{# Bouton d'action sur une entrée de la fiche (monter, descendre, masquer, afficher, retirer), enregistré aussitôt #}
+{% macro entryAction(edit, item, action, marker, icon, label, confirm = null) %}
+    <form method="post" action="{{ path(edit.entry, edit.params|merge({fiche: item.fiche, entry: item.entry, action: action})) }}" data-entry-action="{{ marker }}"
+          {% if confirm %}data-controller="confirm" data-confirm-message-value="{{ confirm }}"{% endif %}>
+        {% include 'diplome/_csrf.html.twig' %}
+        <button class="dnav-act {{ marker == 'remove' ? 'dnav-act-danger' }}" title="{{ label }}" aria-label="{{ label }} : {{ item.label }}">{{ ux_icon(icon, {class: 'h-3.5 w-3.5'}) }}</button>
+    </form>
+{% endmacro %}
+
+{# Une entrée de la colonne (formulaire ou écran intégré), ses actions d'organisation, puis ses onglets en sous-lignes #}
+{% macro item(item, vue, onglet, route, params, edit = null, first = false, last = false) %}
+    {% set t = 'diplome.wizard.formulaires.nav.' %}
+    {% set current = item.vue == vue %}
+    <div class="dnav-entry {{ item.hidden ? 'dnav-entry-hidden' }}" {% if item.entry %}data-entry="{{ item.entry }}"{% endif %} {{ item.builtin ? 'data-builtin' }}>
+        <div class="dnav-row">
+            <a href="{{ path(route, params|merge({vue: item.vue})) }}" data-vue="{{ item.vue }}"
+               class="dnav-item {{ current ? 'dnav-current' }} {{ item.form and not item.editable ? 'dnav-shared' }}" {{ current and not onglet ? 'aria-current="page"' }}
+               {% if item.builtin %}title="{{ (t ~ 'builtin_help')|trans({}, 'diplome') }}"{% elseif not item.editable %}title="{{ (t ~ 'shared_help')|trans({'%form%': item.form.label}, 'diplome') }}"{% endif %}>
+                {% if item.builtin %}{{ ux_icon('ph:puzzle-piece', {class: 'icon'}) }}{% endif %}
+                <span class="dnav-item-label">{{ item.label }}</span>
+                {% if item.hidden %}<span class="dnav-tag">{{ (t ~ 'hidden')|trans({}, 'diplome') }}</span>{% endif %}
+                {% if item.added %}<span class="dnav-tag dnav-tag-added">{{ (t ~ 'added')|trans({}, 'diplome') }}</span>{% endif %}
+                {% if item.variant %}<span class="dnav-tag dnav-tag-variant">{{ (t ~ 'variant')|trans({}, 'diplome') }}</span>{% endif %}
+                {% if item.form and not item.editable %}<span class="dnav-tag">{{ (t ~ 'shared')|trans({}, 'diplome') }}</span>{% endif %}
+            </a>
+            {% if edit and item.entry %}
+                <div class="dnav-actions">
+                    {% if not first %}{{ _self.entryAction(edit, item, 'monter', 'up', 'ph:arrow-up', (t ~ 'act_up')|trans({}, 'diplome')) }}{% endif %}
+                    {% if not last %}{{ _self.entryAction(edit, item, 'descendre', 'down', 'ph:arrow-down', (t ~ 'act_down')|trans({}, 'diplome')) }}{% endif %}
+                    {% if item.hidden %}
+                        {{ _self.entryAction(edit, item, 'afficher', 'show', 'ph:eye', (t ~ 'act_show')|trans({}, 'diplome')) }}
+                    {% elseif item.hideable %}
+                        {{ _self.entryAction(edit, item, 'masquer', 'hide', 'ph:eye-slash', (t ~ 'act_hide')|trans({}, 'diplome')) }}
+                    {% endif %}
+                    {% if not item.builtin %}{{ _self.entryAction(edit, item, 'retirer', 'remove', 'ph:trash', (t ~ 'act_remove')|trans({}, 'diplome'), (t ~ 'act_remove_confirm')|trans({'%label%': item.label}, 'diplome')) }}{% endif %}
                 </div>
-                {% if addForm[group.key] is defined %}
-                    <form method="post" action="{{ addForm[group.key] }}" data-add-form>
+            {% endif %}
+        </div>
+        {% if item.editable and item.tabKeys is not empty %}
+            <div data-nav-tabs class="dnav-tabs">
+                {% for tab in item.tabKeys %}
+                    {% set on = current and onglet == tab %}
+                    <a href="{{ path(route, params|merge({vue: item.vue, onglet: tab})) }}" data-nav-tab="{{ tab }}" class="dnav-tab {{ on ? 'dnav-tab-current' }}" {{ on ? 'aria-current="page"' }}>{{ tab }}</a>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{# « + Nouveau » : formulaire vide, copie d'un formulaire (modèle de base ou autre diplôme), écran intégré masqué #}
+{% macro newEntry(edit, niveau, items, version) %}
+    {% set t = 'diplome.wizard.formulaires.nav.new.' %}
+    {% set sources = forms_copy_sources(niveau, version) %}
+    {% set hiddenBuiltins = items|filter(i => i.builtin and i.hidden) %}
+    {% set action = path(edit.new, edit.params|merge({fiche: niveau})) %}
+    <div data-controller="modal">
+        <button type="button" data-action="modal#open" data-new-open class="dnav-item dnav-add">{{ ux_icon('ph:plus', {class: 'icon'}) }}<span class="dnav-item-label">{{ (t ~ 'button')|trans({}, 'diplome') }}</span></button>
+        <dialog data-new-entry data-modal-target="dialog" data-action="click->modal#clickOutside" class="rounded-2xl border-0 p-0 w-[min(520px,92vw)] backdrop:bg-black/40" aria-labelledby="new-entry-title">
+            <div class="border-b border-secondary-100 p-5">
+                <h3 id="new-entry-title" class="text-lg font-bold">{{ (t ~ 'title')|trans({}, 'diplome') }}</h3>
+                <p class="mt-1 text-sm text-secondary-500">{{ (t ~ 'help')|trans({}, 'diplome') }}</p>
+            </div>
+            <div class="space-y-3 p-5">
+                <form method="post" action="{{ action }}" data-new="copie" class="space-y-2 rounded-lg border border-secondary-200 p-3">
+                    {% include 'diplome/_csrf.html.twig' %}
+                    <input type="hidden" name="kind" value="copie">
+                    <div class="text-sm font-semibold">{{ ux_icon('ph:copy', {class: 'icon text-primary-600'}) }} {{ (t ~ 'copy')|trans({}, 'diplome') }}</div>
+                    <select name="source" class="fld w-full" required aria-label="{{ (t ~ 'copy')|trans({}, 'diplome') }}">
+                        <optgroup label="{{ (t ~ 'from_base')|trans({}, 'diplome') }}">
+                            {% for f in sources.base %}<option value="{{ f.key }}">{{ f.label }}</option>{% endfor %}
+                        </optgroup>
+                        {% if sources.diplomes is not empty %}
+                            <optgroup label="{{ (t ~ 'from_diplomes')|trans({}, 'diplome') }}">
+                                {% for f in sources.diplomes %}<option value="{{ f.key }}">{{ f.ownerVersion.typeDiplome.label }} {{ f.ownerVersion.anneeUniversitaire }} · {{ f.label }}</option>{% endfor %}
+                            </optgroup>
+                        {% endif %}
+                    </select>
+                    <button class="rounded-md bg-primary-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700">{{ (t ~ 'copy_submit')|trans({}, 'diplome') }}</button>
+                </form>
+                <form method="post" action="{{ action }}" data-new="vide" class="flex items-center justify-between gap-3 rounded-lg border border-secondary-200 p-3">
+                    {% include 'diplome/_csrf.html.twig' %}
+                    <input type="hidden" name="kind" value="vide">
+                    <div class="text-sm"><div class="font-semibold">{{ ux_icon('ph:note-blank', {class: 'icon text-primary-600'}) }} {{ (t ~ 'empty')|trans({}, 'diplome') }}</div><p class="text-xs text-secondary-500">{{ (t ~ 'empty_help')|trans({}, 'diplome') }}</p></div>
+                    <button class="shrink-0 rounded-md border border-secondary-300 bg-white px-3 py-1.5 text-sm font-medium text-secondary-700 hover:bg-secondary-100">{{ (t ~ 'create')|trans({}, 'diplome') }}</button>
+                </form>
+                {% if hiddenBuiltins is not empty %}
+                    <form method="post" action="{{ action }}" data-new="ecran" class="space-y-2 rounded-lg border border-secondary-200 p-3">
                         {% include 'diplome/_csrf.html.twig' %}
-                        <button class="dnav-item dnav-add">{{ ux_icon('ph:plus', {class: 'icon'}) }}<span class="dnav-item-label">{{ 'diplome.wizard.formulaires.nav.add_form'|trans({}, 'diplome') }}</span></button>
+                        <input type="hidden" name="kind" value="ecran">
+                        <div class="text-sm font-semibold">{{ ux_icon('ph:puzzle-piece', {class: 'icon text-primary-600'}) }} {{ (t ~ 'builtin')|trans({}, 'diplome') }}</div>
+                        <select name="builtin" class="fld w-full" aria-label="{{ (t ~ 'builtin')|trans({}, 'diplome') }}">
+                            {% for i in hiddenBuiltins %}<option value="{{ i.entry }}">{{ i.label }}</option>{% endfor %}
+                        </select>
+                        <button class="rounded-md border border-secondary-300 bg-white px-3 py-1.5 text-sm font-medium text-secondary-700 hover:bg-secondary-100">{{ (t ~ 'builtin_submit')|trans({}, 'diplome') }}</button>
                     </form>
-                {% elseif group.key == 'structure' and addStructureUrl %}
+                {% endif %}
+            </div>
+            <div class="flex justify-end border-t border-secondary-100 bg-secondary-50 p-4">
+                <button type="button" data-action="modal#close" class="rounded-md border border-secondary-300 bg-white px-3 py-1.5 text-sm font-medium text-secondary-700">{{ 'common.cancel'|trans({}, 'common') }}</button>
+            </div>
+        </dialog>
+    </div>
+{% endmacro %}
+
+{# Colonne de gauche du niveau choisi : entrées de la fiche (formulaires et écrans intégrés, dans l'ordre), structure (parcours),
+   complétude, affichage. edit = {entry: route, new: route, params: {}} pour organiser la fiche ; null = lecture seule (création). #}
+{% macro nav(groups, vue, niveau, edit = null, addStructureUrl = null, version = null) %}
+    {% set route = app.request.attributes.get('_route') %}
+    {% set params = app.request.attributes.get('_route_params')|merge(app.request.query.all|filter((v, k) => k not in ['vue', 'onglet', 'niveau']))|merge({niveau: niveau}) %}
+    {% set onglet = app.request.query.get('onglet') %}
+    {% set byKey = {} %}{% for g in groups %}{% set byKey = byKey|merge({(g.key): g.items}) %}{% endfor %}
+    {% set entries = byKey[niveau]|default([]) %}
+    {% set organise = edit and niveau != 'fiche_matiere' ? edit : null %}
+    <nav data-editor-nav class="dnav lg:sticky lg:top-[calc(var(--topbar-height)+1rem)] lg:max-h-[calc(100vh-var(--topbar-height)-2rem)] lg:overflow-y-auto" aria-label="{{ 'diplome.wizard.formulaires.nav.title'|trans({}, 'diplome') }}">
+        <section class="dnav-group" data-nav-group="forms">
+            <h3 class="dnav-group-title">{{ ux_icon('ph:note-pencil', {class: 'icon'}) }} {{ 'diplome.wizard.formulaires.nav.forms'|trans({}, 'diplome') }}</h3>
+            {% if entries is empty %}<p class="dnav-empty">{{ 'diplome.wizard.formulaires.nav.empty'|trans({}, 'diplome') }}</p>{% endif %}
+            <div class="dnav-list">
+                {% for item in entries %}{{ _self.item(item, vue, onglet, route, params, organise, loop.first, loop.last) }}{% endfor %}
+            </div>
+            {% if organise %}{{ _self.newEntry(organise, niveau, entries, version) }}{% endif %}
+        </section>
+
+        {% if niveau == 'parcours' %}
+            <section class="dnav-group" data-nav-group="structure">
+                <h3 class="dnav-group-title">{{ ux_icon('ph:tree-structure', {class: 'icon'}) }} {{ 'diplome.wizard.formulaires.nav.structure'|trans({}, 'diplome') }}</h3>
+                {% set structure = byKey.structure|default([]) %}
+                {% if structure is empty %}<p class="dnav-empty">{{ 'diplome.wizard.formulaires.nav.empty'|trans({}, 'diplome') }}</p>{% endif %}
+                <div class="dnav-list">
+                    {% for item in structure %}{{ _self.item(item, vue, onglet, route, params) }}{% endfor %}
+                </div>
+                {% if addStructureUrl %}
                     <a href="{{ addStructureUrl }}" data-turbo-frame="_top" class="dnav-item dnav-add">{{ ux_icon('ph:plus', {class: 'icon'}) }}<span class="dnav-item-label">{{ 'diplome.wizard.formulaires.nav.add_element'|trans({}, 'diplome') }}</span></a>
                 {% endif %}
             </section>
-        {% endfor %}
+        {% endif %}
+
+        <div class="dnav-group dnav-list">
+            <a href="{{ path(route, params|merge({vue: 'completude'})) }}" data-vue="completude" class="dnav-item {{ vue == 'completude' ? 'dnav-current' }}" {{ vue == 'completude' ? 'aria-current="page"' }}>
+                {{ ux_icon('ph:check-circle', {class: 'icon'}) }}<span class="dnav-item-label">{{ 'diplome.wizard.formulaires.nav.completude'|trans({}, 'diplome') }}</span>
+            </a>
+            <a href="{{ path(route, params|merge({vue: 'affichage'})) }}" data-vue="affichage" class="dnav-item {{ vue == 'affichage' ? 'dnav-current' }}" {{ vue == 'affichage' ? 'aria-current="page"' }}>
+                {{ ux_icon('ph:file-pdf', {class: 'icon'}) }}<span class="dnav-item-label">{{ 'diplome.wizard.formulaires.nav.affichage'|trans({}, 'diplome') }}</span>
+                <span class="dnav-tag dnav-tag-mock">{{ 'diplome.wizard.formulaires.nav.mock'|trans({}, 'diplome') }}</span>
+            </a>
+        </div>
     </nav>
 {% endmacro %}

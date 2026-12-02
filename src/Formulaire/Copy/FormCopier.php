@@ -49,6 +49,26 @@ final class FormCopier
         return $copy;
     }
 
+    /**
+     * Doublon d'un formulaire dans le modèle de base (« + Nouveau » de l'administration) : un formulaire
+     * du modèle de base à part entière, sans origine. Persisté, pas enregistré.
+     */
+    public function duplicate(NodeType $source): NodeType
+    {
+        $form = (new NodeType($this->uniqueKey($source, 'copie'), $source->getLabel().' (copie)'))
+            ->setFamily($source->getFamily())
+            ->setKind($source->getKind())
+            ->setScope($source->getScope())
+            ->setIcon($source->getIcon())
+            ->setPosition($source->getPosition())
+            ->setEctsTarget($source->getEctsTarget());
+        $this->write($form, $this->snapshot($source));
+        $this->em->persist($form);
+        $this->types->reset();
+
+        return $form;
+    }
+
     /** @return array{capabilities: array<string, true>, settings: array<string, array<string, mixed>>, locked: list<string>, rules: list<\App\Validation\ValidationRule>} */
     private function snapshot(NodeType $source): array
     {

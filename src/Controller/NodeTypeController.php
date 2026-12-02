@@ -88,10 +88,9 @@ final class NodeTypeController extends AbstractController
             && !\in_array($t->getKey(), self::INTERNAL_KEYS, true);
 
         return $this->render('node_type/index.html.twig', [
-            'library' => $this->library(array_values(array_filter($all, static fn (NodeType $t) => NodeFamily::Parameter === $t->getFamily()))),
             'elpTypes' => array_values(array_filter($all, $isElp)),
             'nav' => $groups,
-            'vue' => null === $selected ? 'canevas' : $vue,
+            'vue' => null !== $selected || \in_array($vue, ['completude', 'affichage'], true) ? $vue : 'canevas',
             'selected' => $selected,
         ]);
     }
@@ -99,11 +98,17 @@ final class NodeTypeController extends AbstractController
     /**
      * Un formulaire de fiche utilisé par des formations ne se modifie qu'avec la confirmation
      * d'impact (`confirmImpact`), comme une version de type de diplôme utilisée : la
-     * modification s'applique aussitôt à toutes les formations concernées.
+     * modification s'applique aussitôt à toutes les formations concernées. Toutes les actions
+     * de l'éditeur y passent : c'est aussi là qu'une copie modifiée devient une variante.
      */
     private function impactGuard(NodeType $nodeType, Request $request): ?Response
     {
         if (NodeFamily::Parameter !== $nodeType->getFamily() || $request->request->getBoolean('confirmImpact') || [] === $this->usage->formationsConcerned($nodeType)) {
+            // toute modification d'une copie en fait une variante (enregistrée avec l'action)
+            if ($request->isMethod('POST')) {
+                $nodeType->markModified();
+            }
+
             return null;
         }
         if ($request->isXmlHttpRequest()) {
@@ -906,18 +911,6 @@ final class NodeTypeController extends AbstractController
         return $this->redirect($url);
     }
 
-    /**
-     * Formulaires de fiche en arbre (formulaire de départ, puis ses variantes en retrait), avec le
-     * nombre de versions de diplôme qui les utilisent.
-     *
-     * @param list<NodeType> $forms
-     *
-     * @return list<array{type: NodeType, depth: int, usage: int}>
-     */
-    private function library(array $forms): array
-    {
-        return array_map(fn (NodeType $form) => ['type' => $form, 'depth' => 0, 'usage' => \count($this->usage->versionsUsing($form))], array_values(array_filter($forms, static fn (NodeType $t) => !$t->isCopy())));
-    }
 
     /**
      * URL de retour au canevas d'un diplôme : reçue en `?retour=` à l'arrivée (« Adapter », « Modifier »), puis gardée en

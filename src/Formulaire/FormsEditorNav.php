@@ -7,7 +7,9 @@ namespace App\Formulaire;
 use App\Diplome\Spec\CanvasSpec;
 use App\Diplome\Spec\VersionConfig;
 use App\Entity\NodeType;
+use App\Entity\TypeDiplomeVersion;
 use App\Enum\NodeFamily;
+use App\Formulaire\Editor\CanvasEditor;
 use App\Repository\NodeTypeRepository;
 
 /**
@@ -19,11 +21,15 @@ use App\Repository\NodeTypeRepository;
  * - modèle de base : tout formulaire est modifiable (canevas par défaut, tous les types d'élément) ;
  * - type de diplôme : ses copies sont modifiables ; un formulaire du modèle de base encore désigné
  *   (version pas recopiée) est montré en lecture seule ;
- * - écran intégré : listé pour information.
+ * - écran intégré : listé à sa place dans la fiche (ordre, masquage), sans éditeur.
  */
 final class FormsEditorNav
 {
     public const STRUCTURE = 'structure';
+
+    /** Niveaux de l'éditeur (barre du haut) ; la structure s'affiche sous le parcours, où elle vit. */
+    public const NIVEAUX = [CanvasSpec::FORMATION, CanvasSpec::PARCOURS, CanvasSpec::FICHE_MATIERE];
+    public const STRUCTURE_NIVEAU = CanvasSpec::PARCOURS;
 
     /** Types d'élément internes, absents de l'éditeur (cf. NodeTypeController::INTERNAL_KEYS). */
     private const INTERNAL_KEYS = ['bloc_choix'];
@@ -32,7 +38,24 @@ final class FormsEditorNav
         private readonly CanvasResolver $canvas,
         private readonly NodeTypeRepository $types,
         private readonly FormResolver $forms,
+        private readonly CanvasEditor $editor,
     ) {
+    }
+
+    /**
+     * Niveau affiché : celui demandé, sinon celui du formulaire ouvert (`fiche:entrée`, `structure:id`), sinon la formation.
+     */
+    public static function niveau(?string $requested, string $vue): string
+    {
+        if (\in_array($requested, self::NIVEAUX, true)) {
+            return $requested;
+        }
+        $prefix = explode(':', $vue)[0];
+        if (self::STRUCTURE === $prefix) {
+            return self::STRUCTURE_NIVEAU;
+        }
+
+        return \in_array($prefix, self::NIVEAUX, true) ? $prefix : CanvasSpec::FORMATION;
     }
 
     /** @return list<array{key: string, items: list<array<string, mixed>>}> */
@@ -77,15 +100,19 @@ final class FormsEditorNav
                 }
                 $editable = null !== $form && ($base || $form->isCopy());
                 $items[] = [
-                    'vue' => $entry->isBuiltin() ? null : $fiche.':'.$entry->key,
+                    'vue' => $fiche.':'.$entry->key,
                     'label' => $this->canvas->label($fiche, $entry),
                     'form' => $form,
                     'builtin' => $entry->isBuiltin(),
                     'editable' => $editable,
                     'added' => null !== $form && $form->isAddedInVersion(),
+                    'variant' => null !== $form && $form->isVariant(),
+                    'hidden' => $entry->hidden,
+                    'hideable' => $this->editor->hideable($fiche, $entry),
                     'fiche' => $fiche,
                     'entry' => $entry->key,
                     'tabs' => null !== $form && !$editable ? $this->tabs($form) : [],
+                    'tabKeys' => null === $form ? [] : array_keys($this->tabs($form)),
                 ];
             }
             $groups[] = ['key' => $fiche, 'items' => $items];
@@ -94,10 +121,33 @@ final class FormsEditorNav
         return $groups;
     }
 
+    /**
+     * Formulaires qu'on peut recopier avec « + Nouveau » dans une fiche : ceux du modèle de base, puis
+     * ceux des autres types de diplôme (les copies de la version elle-même sont exclues).
+     *
+     * @return array{base: list<NodeType>, diplomes: list<NodeType>}
+     */
+    public function copySources(string $fiche, ?TypeDiplomeVersion $version): array
+    {
+        $out = ['base' => [], 'diplomes' => []];
+        foreach ($this->types->findAllOrdered() as $form) {
+            if (NodeFamily::Parameter !== $form->getFamily() || $form->getScope()?->value !== $fiche) {
+                continue;
+            }
+            if (!$form->isCopy()) {
+                $out['base'][] = $form;
+            } elseif (null === $version || $form->getOwnerVersion()?->getId() !== $version->getId()) {
+                $out['diplomes'][] = $form;
+            }
+        }
+
+        return $out;
+    }
+
     /** @return array<string, mixed> */
     private function structureItem(string $label, NodeType $form, bool $editable): array
     {
-        return ['vue' => self::STRUCTURE.':'.$form->getId(), 'label' => $label, 'form' => $form, 'builtin' => false, 'editable' => $editable, 'added' => false, 'fiche' => null, 'entry' => null, 'tabs' => $editable ? [] : $this->tabs($form)];
+        return ['vue' => self::STRUCTURE.':'.$form->getId(), 'label' => $label, 'form' => $form, 'builtin' => false, 'editable' => $editable, 'added' => false, 'variant' => $form->isVariant(), 'hidden' => false, 'hideable' => false, 'fiche' => null, 'entry' => null, 'tabs' => $editable ? [] : $this->tabs($form), 'tabKeys' => array_keys($this->tabs($form))];
     }
 
     /** @return array<string, list<string>> libellés des champs d'un formulaire, par onglet (aperçu en lecture seule) */

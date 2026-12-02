@@ -1,5 +1,6 @@
 node_type:
   index:
+    default_canvas_help: "L'ordre des écrans de la fiche que recopie un nouveau type de diplôme. Il s'adapte ensuite dans chaque type."
     title: Types d’éléments pédagogiques
     heading: Type d’éléments pédagogiques
     description: >-
@@ -32,6 +33,9 @@ node_type:
       compétences » et « Compétence » (référentiel BCC) ne sont pas non plus des ELP au sens de cette
       page : ils se gèrent depuis l'éditeur BCC de chaque formation, pas depuis un formulaire ici.
   edit:
+    scope_title: Diplôme concerné
+    copy_scope: "Ce formulaire appartient à %type% : les modifications ne s’appliquent qu’à %type% (%count% formation(s)), jamais au modèle de base ni aux autres diplômes."
+    delete_help: "Supprimer définitivement ce type. Un formulaire encore placé dans une fiche doit d'abord en être retiré."
     variant_of: Variante de « %parent% »
     variant_help: Ce formulaire reprend son formulaire de départ ; seuls ses écarts (champs masqués ou ajoutés, libellés, caractère obligatoire, ordre) sont enregistrés ici.
     back_to_canvas: Retour au canevas du diplôme

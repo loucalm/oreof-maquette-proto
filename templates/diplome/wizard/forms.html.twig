@@ -75,29 +75,44 @@
     </div>
 {% endmacro %}
 
-{# Colonne de gauche : organisation du canevas, puis chaque formulaire du diplôme par catégorie.
-   Écran intégré : pour information ; formulaire partagé : lecture seule + « Adapter » ; variante et ELP : éditeur. #}
+{# Barre des niveaux (formation, parcours, fiche matière), puis la colonne du niveau : organisation de sa fiche
+   (canevas), ses formulaires et leurs onglets, la structure (parcours), complétude, affichage (maquette).
+   Formulaire du modèle de base encore désigné : lecture seule ; copie de la version : éditeur. #}
 {% import 'formulaire/_editor_nav.html.twig' as editor %}
 
 {% block step_content %}
-{% set vue = app.request.query.get('vue', 'canevas') %}
+{% set vue = app.request.query.get('vue', '') %}
 {% set matches = nav|map(g => g.items)|reduce((all, items) => all|merge(items), [])|filter(i => i.vue and i.vue == vue) %}
 {% set selected = matches is empty ? null : matches|first %}
-{% if selected is null %}{% set vue = 'canevas' %}{% endif %}
+{% set niveau = forms_niveau(app.request.query.get('niveau'), vue) %}
+{# sans choix : le premier formulaire de la fiche du niveau #}
+{% if selected is null and vue not in ['completude', 'affichage'] %}
+    {% set selected = nav|filter(g => g.key == niveau)|map(g => g.items)|first|default([])|filter(i => not i.builtin and i.form)|first|default(null) %}
+    {% set vue = selected ? selected.vue : '' %}
+{% endif %}
+{% set levelItems = nav|filter(g => g.key == niveau or (niveau == 'parcours' and g.key == 'structure'))|map(g => g.items)|reduce((all, items) => all|merge(items), [])|filter(i => not i.builtin and i.form) %}
 {# création : les formulaires ne sont recopiés qu'à la création du type, ils s'adaptent ensuite dans son onglet Formulaires #}
 {% set creating = version is not defined %}
 {% if creating %}
     <p data-copy-note class="mb-4 flex items-start gap-2 rounded-lg border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-secondary-800">{{ ux_icon('ph:copy', {class: 'icon mt-0.5 text-primary-600'}) }} {{ 'diplome.wizard.formulaires.copy_note'|trans({}, 'diplome') }}</p>
 {% endif %}
+{{ editor.niveauBar(niveau) }}
 <div class="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
-{% set addForm = version is defined ? {formation: path('diplome_forms_new', {id: type.id, versionId: version.id, fiche: 'formation'}), parcours: path('diplome_forms_new', {id: type.id, versionId: version.id, fiche: 'parcours'})} : {} %}
-{{ editor.nav(nav, vue, {label: 'diplome.wizard.formulaires.nav.canvas'|trans({}, 'diplome'), icon: 'ph:list-bullets'}, addForm) }}
+{% set edit = version is defined ? {entry: 'diplome_forms_entry', new: 'diplome_forms_new', params: {id: type.id, versionId: version.id}} : null %}
+{{ editor.nav(nav, vue, niveau, edit, null, version|default(null)) }}
 <div class="min-w-0">
-{% if selected %}
+{% import 'formulaire/_niveau_views.html.twig' as views %}
+{% if vue == 'completude' %}
+    {{ views.completude(levelItems) }}
+{% elseif vue == 'affichage' %}
+    {{ views.affichage(niveau, levelItems) }}
+{% elseif selected and selected.builtin %}
+    {{ views.builtin(selected) }}
+{% elseif selected %}
     {% if selected.editable and not creating %}
         {# éditeur de formulaire intégré : ses actions restent dans ce cadre (cf. NodeTypeController, mode intégré) #}
         <div data-view="editor">
-            <turbo-frame id="forms-editor" src="{{ path('node_type_edit', {id: selected.form.id, retour: app.request.pathInfo}) }}">
+            <turbo-frame id="forms-editor" src="{{ path('node_type_edit', {id: selected.form.id, retour: app.request.pathInfo}|merge(app.request.query.get('onglet') ? {onglet: app.request.query.get('onglet')} : {})) }}">
                 <p class="rounded-lg border border-secondary-200 p-6 text-sm text-secondary-600">{{ 'diplome.wizard.formulaires.nav.loading'|trans({}, 'diplome') }}</p>
             </turbo-frame>
         </div>
@@ -127,7 +142,8 @@
     {% endif %}
 {% endif %}
 {# organisation du canevas : toujours dans la page (le bouton de l'étape enregistre ce formulaire), visible sur sa vue #}
-<div data-view="canevas" {{ vue != 'canevas' ? 'hidden' }}>
+{# canevas de l'étape : toujours envoyé avec le bouton de l'étape (il garde l'organisation réglée dans la colonne), jamais affiché #}
+<div data-view="canevas" hidden>
 <p class="mb-4 text-sm text-secondary-600">{{ 'diplome.wizard.formulaires.help'|trans({}, 'diplome') }}</p>
 {{ form_start(form, {attr: {id: 'wizard-form', class: 'space-y-6', 'data-controller': 'dirty-form'}}) }}
     {{ form_errors(form) }}
@@ -136,7 +152,7 @@
         <div class="space-y-6">
             {% for fiche in ['formation', 'parcours'] %}
                 {% set proto = _self.row(form[fiche].vars.prototype, fiche, builtins, formLabels, {}, formTree[fiche]) %}
-                <section class="overflow-hidden rounded-lg border border-secondary-200" data-fiche="{{ fiche }}" data-controller="canvas" data-action="change->canvas#refreshUsed" data-canvas-prototype-value="{{ proto|e('html_attr') }}" data-canvas-index-value="{{ form[fiche]|keys|reduce((max, k) => k >= max ? k + 1 : max, 0) }}">
+                <section {{ fiche != niveau ? 'hidden' }} class="overflow-hidden rounded-lg border border-secondary-200" data-fiche="{{ fiche }}" data-controller="canvas" data-action="change->canvas#refreshUsed" data-canvas-prototype-value="{{ proto|e('html_attr') }}" data-canvas-index-value="{{ form[fiche]|keys|reduce((max, k) => k >= max ? k + 1 : max, 0) }}">
                     <header class="flex flex-wrap items-start justify-between gap-3 border-b border-secondary-200 bg-secondary-50 px-4 py-3">
                         <div>
                             <h3 class="flex items-center gap-2 text-sm font-bold text-secondary-900">{{ ux_icon(fiche == 'formation' ? 'ph:graduation-cap' : 'ph:git-branch', {class: 'icon text-primary-600'}) }} {{ ('diplome.wizard.formulaires.fiche.' ~ fiche)|trans({}, 'diplome') }}</h3>
@@ -158,7 +174,7 @@
             {% endfor %}
 
             {# Fiche matière : une seule entrée, dont seul le formulaire se choisit (ni ajout, ni masquage, ni ordre) #}
-            <section class="overflow-hidden rounded-lg border border-secondary-200" data-fiche="fiche_matiere">
+            <section {{ niveau != 'fiche_matiere' ? 'hidden' }} class="overflow-hidden rounded-lg border border-secondary-200" data-fiche="fiche_matiere">
                 <header class="border-b border-secondary-200 bg-secondary-50 px-4 py-3">
                     <h3 class="flex items-center gap-2 text-sm font-bold text-secondary-900">{{ ux_icon('ph:book-open-text', {class: 'icon text-primary-600'}) }} {{ 'diplome.wizard.formulaires.fiche.fiche_matiere'|trans({}, 'diplome') }}</h3>
                     <p class="mt-0.5 text-xs text-secondary-600">{{ 'diplome.wizard.formulaires.fiche_help.fiche_matiere'|trans({}, 'diplome') }}</p>
@@ -187,7 +203,7 @@
             </header>
             <ul class="divide-y divide-secondary-100">
                 {% for item in library %}
-                    <li class="px-4 py-2 text-sm leading-tight" style="padding-left: {{ 16 + 14 * item.depth }}px">
+                    <li {{ item.form.scope.value != niveau ? 'hidden' }} class="px-4 py-2 text-sm leading-tight" style="padding-left: {{ 16 + 14 * item.depth }}px">
                         <div class="flex items-center gap-1.5">
                             {% if item.depth > 0 %}<span class="text-secondary-500">↳</span>{% endif %}
                             <span class="font-medium text-secondary-800">{{ item.form.label }}</span>

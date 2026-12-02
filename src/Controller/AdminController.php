@@ -4,17 +4,14 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Entity\FieldDef;
 use App\Entity\NodeType;
 use App\Enum\RefCategory;
 use App\Repository\DerogationRequestRepository;
-use App\Repository\FieldDefRepository;
 use App\Repository\MccTypeRepository;
 use App\Repository\NodeTypeRepository;
 use App\Repository\ReferentielRepository;
 use App\Service\TranslationFileManager;
-use App\Validation\TabValidator;
-use App\Validation\ValidationRule;
+use App\Formulaire\ValidationOverview;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -92,19 +89,11 @@ final class AdminController extends AbstractController
      * l'éditeur de chaque formulaire (au plus près de ses champs).
      */
     #[Route('/administration/regles-de-validation', name: 'admin_validations', methods: ['GET'])]
-    public function validations(NodeTypeRepository $types, FieldDefRepository $fields, TabValidator $validator): Response
+    public function validations(NodeTypeRepository $types, ValidationOverview $overview): Response
     {
-        $describe = static function (NodeType $type) use ($fields, $validator): array {
-            $bounded = array_values(array_filter(
-                $fields->activeOrderedFor($type),
-                static fn (FieldDef $f) => null !== $f->getMin() || null !== $f->getMax(),
-            ));
-            $rules = array_map(static fn (ValidationRule $r) => ['tab' => $r->tab, 'text' => $validator->describe($r)], $type->getValidationRules());
-
-            return ['type' => $type, 'rules' => $rules, 'bounded' => $bounded];
-        };
-        $signature = static fn (array $row) => [$row['rules'], array_map(static fn (FieldDef $f) => [$f->getKey(), $f->getMin(), $f->getMax()], $row['bounded'])];
-        $empty = static fn (array $row) => [] === $row['rules'] && [] === $row['bounded'];
+        $describe = $overview->describe(...);
+        $signature = ValidationOverview::signature(...);
+        $empty = ValidationOverview::isEmpty(...);
 
         $rows = [];
         $all = $types->findAllOrdered();

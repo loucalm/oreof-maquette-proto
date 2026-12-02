@@ -101,8 +101,8 @@ diplome:
       nav:
         title: Formulaires du diplôme
         canvas: Organisation des fiches
-        formation: Fiche formation
-        parcours: Fiche parcours
+        formation: Formation
+        parcours: Parcours
         fiche_matiere: Fiche matière
         structure: Structure
         empty: Aucun
@@ -110,13 +110,67 @@ diplome:
         added: ajouté
         add_form: Formulaire
         add_element: Type d'élément
+        niveaux: Niveaux de fiche
+        forms: Formulaires
+        organisation:
+          formation: Organisation de la fiche
+          parcours: Organisation de la fiche
+          fiche_matiere: Organisation de la fiche
+        completude: Complétude / vérification
+        affichage: PDF / Affichage
+        mock: maquette
         base_title: Modèle de base
         overview: Vue d'ensemble
-        builtin_help: Écran intégré à l'application, listé pour information.
+        builtin_help: "Écran intégré à l'application : son contenu est fixe, seuls sa place et son affichage se règlent."
+        hidden: masqué
+        variant: variante
+        act_up: Monter
+        act_down: Descendre
+        act_show: Afficher
+        act_hide: Masquer
+        act_remove: Retirer de la fiche
+        act_remove_confirm: "Retirer « %label% » de la fiche ? Les saisies déjà faites sont gardées, mais ne s'affichent plus."
+        new:
+          button: Nouveau
+          title: Ajouter à la fiche
+          help: "L'ajout se place en fin de fiche ; montez-le ensuite à sa place."
+          copy: Recopier un formulaire existant
+          from_base: Modèle de base
+          from_diplomes: Autres types de diplôme
+          copy_submit: Recopier
+          empty: Formulaire vide
+          empty_help: À construire onglet par onglet.
+          create: Créer
+          builtin: Réafficher un écran intégré masqué
+          builtin_submit: Réafficher
+        builtin_view:
+          title: "Écran intégré : %label%"
+          help: "Cet écran fait partie de l'application : son contenu ne se construit pas comme un formulaire. Ici, on choisit seulement sa place dans la fiche (flèches de la colonne) et, s'il est masquable, s'il s'affiche."
+          hidden: Il est actuellement masqué dans les fiches de ce niveau.
+          not_hideable: Cet écran est indispensable et ne peut pas être masqué.
         shared_help: "Formulaire du modèle de base « %form% » : il sera recopié pour ce diplôme à son prochain enregistrement."
         shared_intro: "Ce diplôme désigne encore le formulaire du modèle de base « %form% », en lecture seule ici : il lui sera recopié au prochain enregistrement de la version."
         no_field: Aucun champ.
         loading: Chargement du formulaire…
+      completude:
+        help: "Ce qui rend une saisie complète pour ce niveau : champs obligatoires, règles des onglets et bornes. Elles se modifient dans chaque formulaire."
+        required: "{0} Aucun champ obligatoire|{1} 1 champ obligatoire|]1,Inf[ %count% champs obligatoires"
+        rules: Règles de validation
+      affichage:
+        mock_title: Maquette — non fonctionnel
+        mock_help: "Montre ce que réglera le SES pour ce niveau : la page de présentation et le PDF par défaut. Rien n'est enregistré ; à remplacer par le vrai réglage. Les exports globaux (tableaux, MCCC…) restent choisis par l'utilisateur au téléchargement."
+        show:
+          formation: Page de présentation d'une formation
+          parcours: Page de présentation d'un parcours
+          fiche_matiere: Page de présentation d'une fiche matière
+        show_help: Sections affichées et leur ordre.
+        pdf: PDF par défaut
+        pdf_help: Le document produit pour une fiche de ce niveau.
+        template: Modèle de mise en page
+        template_default: Modèle de l'établissement
+        logo: Logo et en-tête de l'établissement
+        mccc: Joindre le tableau des MCCC
+        preview: Aperçu du PDF
       adapt_help: Crée une variante de ce formulaire pour ce diplôme et la choisit pour l'entrée.
       preview: Aperçu
       preview_help: Ouvre la vraie page d'une formation rendue avec ce canevas, sans rien enregistrer.

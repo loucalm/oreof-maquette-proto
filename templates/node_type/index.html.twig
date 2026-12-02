@@ -37,45 +37,6 @@
     </div>
 {% endmacro %}
 
-{# Bibliothèque des formulaires de fiche : un formulaire de départ puis ses variantes, en retrait. #}
-{% macro libraryTable(items) %}
-    <div class="rounded-xl border bg-white overflow-hidden border-secondary-200">
-        <table class="w-full text-sm">
-            <thead class="bg-secondary-50 text-left text-[11px] font-semibold uppercase tracking-wider text-secondary-600">
-                <tr class="border-b border-secondary-200">
-                    <th class="text-left px-4 py-3">{{ 'node_type.index.col_label'|trans({}, 'node_type') }}</th>
-                    <th class="text-left px-4 py-3">{{ 'node_type.index.col_usage'|trans({}, 'node_type') }}</th>
-                    <th class="px-4 py-3"></th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for item in items %}
-                <tr class="border-b border-secondary-200 last:border-0 hover:bg-secondary-50/50" data-form-key="{{ item.type.key }}" data-depth="{{ item.depth }}">
-                    <td class="px-4 py-3">
-                        <div class="font-medium" style="padding-left: {{ 16 * item.depth }}px">
-                            {% if item.depth > 0 %}<span class="text-secondary-500">↳</span> {% endif %}
-                            {% if item.type.icon %}{{ ux_icon(item.type.icon, {class: 'icon'}) }} {% endif %}{{ item.type.label }}
-                            {% if item.type.system %}<span class="pill ml-1">{{ 'common.badge_socle'|trans({}, 'common') }}</span>{% endif %}
-                        </div>
-                        <code class="text-xs text-secondary-500">{{ item.type.key }}</code>
-                    </td>
-                    <td class="px-4 py-3"><span data-usage title="{{ 'node_type.index.usage_title'|trans({}, 'node_type') }}">{{ item.usage }}</span></td>
-                    <td class="px-4 py-3 text-right whitespace-nowrap">
-                        <a href="{{ path('node_type_edit', {id: item.type.id}) }}" data-turbo-frame="_top" class="inline-flex items-center gap-1 rounded-md border border-warning-500 px-2 py-1 text-xs font-medium text-warning-700 transition-colors hover:bg-warning-500 hover:text-secondary-900">{{ ux_icon('ph:pencil-simple', {class: 'h-3.5 w-3.5'}) }} {{ 'common.edit'|trans({}, 'common') }}</a>
-                        {% if not item.type.system %}
-                            <form method="post" action="{{ path('node_type_delete', {id: item.type.id}) }}" class="inline"
-                                  data-controller="confirm" data-confirm-message-value="{{ 'node_type.index.delete_confirm'|trans({'%label%': item.type.label}, 'node_type') }}">
-                                <button class="text-xs text-danger-600 hover:underline ml-2">{{ 'common.delete'|trans({}, 'common') }}</button>
-                            </form>
-                        {% endif %}
-                    </td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-    </div>
-{% endmacro %}
-
 {% block admin_body %}
 {% import _self as ui %}
 
@@ -85,24 +46,34 @@
 </div>
 
 {% import 'formulaire/_editor_nav.html.twig' as editor %}
+{% import 'formulaire/_niveau_views.html.twig' as views %}
 {# éditeur du modèle de base : même mise en page que l'onglet Formulaires d'un type de diplôme #}
+{% set niveau = forms_niveau(app.request.query.get('niveau'), vue) %}
+{# sans choix : le premier formulaire de la fiche du niveau #}
+{% if selected is null and vue not in ['completude', 'affichage'] %}
+    {% set selected = nav|filter(g => g.key == niveau)|map(g => g.items)|first|default([])|filter(i => not i.builtin and i.form)|first|default(null) %}
+    {% set vue = selected ? selected.vue : '' %}
+{% endif %}
+{% set levelItems = nav|filter(g => g.key == niveau or (niveau == 'parcours' and g.key == 'structure'))|map(g => g.items)|reduce((all, items) => all|merge(items), [])|filter(i => not i.builtin and i.form) %}
+{{ editor.niveauBar(niveau) }}
 <div class="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
-{{ editor.nav(nav, vue, {label: 'diplome.wizard.formulaires.nav.overview'|trans({}, 'diplome'), icon: 'ph:squares-four'}, {formation: path('forms_editor_new', {fiche: 'formation'}), parcours: path('forms_editor_new', {fiche: 'parcours'})}, path('node_type_new')) }}
+{{ editor.nav(nav, vue, niveau, {entry: 'forms_editor_entry', new: 'forms_editor_new', params: {}}, path('node_type_new')) }}
 <div class="min-w-0">
-{% if selected %}
+{% if vue == 'completude' %}
+    {{ views.completude(levelItems) }}
+{% elseif vue == 'affichage' %}
+    {{ views.affichage(niveau, levelItems) }}
+{% elseif selected and selected.builtin %}
+    {{ views.builtin(selected) }}
+{% elseif selected %}
     <div data-view="editor">
-        <turbo-frame id="forms-editor" src="{{ path('node_type_edit', {id: selected.form.id, retour: app.request.requestUri}) }}">
+        <turbo-frame id="forms-editor" src="{{ path('node_type_edit', {id: selected.form.id, retour: app.request.requestUri}|merge(app.request.query.get('onglet') ? {onglet: app.request.query.get('onglet')} : {})) }}">
             <p class="rounded-lg border border-secondary-200 p-6 text-sm text-secondary-600">{{ 'diplome.wizard.formulaires.nav.loading'|trans({}, 'diplome') }}</p>
         </turbo-frame>
     </div>
 {% else %}
-<div class="space-y-6">
-    <div>
-        <div class="text-xs font-bold uppercase tracking-wide mb-2 text-primary-600">{{ 'node_type.index.param_title'|trans({}, 'node_type') }}</div>
-        <p class="text-xs mb-2 text-secondary-500">{{ 'node_type.index.library_help'|trans({}, 'node_type') }}</p>
-        {{ ui.libraryTable(library) }}
-    </div>
-
+<div data-view="empty" class="space-y-6">
+    {% if niveau == 'parcours' %}
     <div>
         <div class="flex items-center justify-between mb-2">
             <div class="text-xs font-bold uppercase tracking-wide text-primary-600">{{ 'node_type.index.elp_title'|trans({}, 'node_type') }}</div>
@@ -110,11 +81,9 @@
         </div>
         {{ ui.table(elpTypes, true, true) }}
     </div>
-
-    <div class="rounded-xl border px-4 py-3 text-xs border-secondary-200 bg-secondary-50 text-secondary-500">
-        <div class="font-semibold mb-1 text-secondary-500">{{ 'node_type.index.internal_title'|trans({}, 'node_type') }}</div>
-        <p>{{ 'node_type.index.internal_help'|trans({}, 'node_type') }}</p>
-    </div>
+    {% else %}
+    <p class="rounded-lg border border-dashed border-secondary-200 p-8 text-center text-sm text-secondary-500">{{ 'diplome.wizard.formulaires.nav.empty'|trans({}, 'diplome') }}</p>
+    {% endif %}
 </div>
 {% endif %}
 </div>

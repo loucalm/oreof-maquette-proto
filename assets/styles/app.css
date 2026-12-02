@@ -704,6 +704,21 @@ a.dnav-item:hover { background: var(--sec-100); color: var(--sec-800); }
 .dnav-add:hover { background: color-mix(in oklab, var(--pri) 6%, white); }
 .dnav-canvas { margin-bottom: 12px; font-weight: 600; color: var(--sec-800); }
 .dnav-canvas .icon { color: var(--pri); }
+.dnav-row { display: flex; align-items: center; gap: 2px; }
+.dnav-row > .dnav-item { flex: 1; min-width: 0; }
+.dnav-actions { display: flex; align-items: center; opacity: 0; transition: opacity .15s; }
+.dnav-entry:hover .dnav-actions, .dnav-entry:focus-within .dnav-actions { opacity: 1; }
+@media (hover: none) { .dnav-actions { opacity: 1; } }
+.dnav-act { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; color: var(--sec-500); background: none; border: 0; cursor: pointer; }
+.dnav-act:hover { background: var(--sec-100); color: var(--sec-800); }
+.dnav-act-danger:hover { background: color-mix(in oklab, var(--color-danger-600, #dc2626) 12%, white); color: var(--color-danger-700, #b91c1c); }
+.dnav-entry-hidden .dnav-item-label { text-decoration: line-through; color: #8b93a1; }
+.dnav-tag-variant { background: color-mix(in oklab, var(--pri) 12%, white); color: var(--pri); }
+.dnav-tabs { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 4px 14px; padding-left: 8px; border-left: 1px solid var(--sec-200); }
+.dnav-tab { display: block; padding: 3px 8px; border-radius: 6px; font-size: 12.5px; color: var(--sec-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dnav-tab:hover { background: var(--sec-100); color: var(--sec-800); }
+.dnav-tab-current, .dnav-tab-current:hover { background: color-mix(in oklab, var(--pri) 10%, white); color: var(--pri); font-weight: 600; }
+.dnav-tag-mock { background: var(--sec-100); color: var(--sec-600); font-style: italic; }
 .dnav-empty { margin: 0 8px; font-size: 13px; color: #8b93a1; }
 .tab-canvas {
     border: 1px solid var(--sec-200); border-radius: 10px;

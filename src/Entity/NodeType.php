@@ -135,6 +135,10 @@ class NodeType
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $copiedAt = null;
 
+    /** Première modification d'une copie après sa recopie : elle devient une variante de son origine. */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $modifiedAt = null;
+
     /** Version de type de diplôme à qui appartient cette copie ; null pour un formulaire du modèle de base. */
     #[ORM\ManyToOne(targetEntity: TypeDiplomeVersion::class)]
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
@@ -443,6 +447,27 @@ class NodeType
     public function isCopy(): bool
     {
         return null !== $this->ownerVersion;
+    }
+
+    public function getModifiedAt(): ?\DateTimeImmutable
+    {
+        return $this->modifiedAt;
+    }
+
+    /** Marque la copie modifiée (la date de la première modification est gardée). */
+    public function markModified(): self
+    {
+        if ($this->isCopy() && null === $this->modifiedAt) {
+            $this->modifiedAt = new \DateTimeImmutable();
+        }
+
+        return $this;
+    }
+
+    /** Copie modifiée depuis sa recopie : une variante de son origine (un formulaire créé dans la version n'en est pas une). */
+    public function isVariant(): bool
+    {
+        return null !== $this->modifiedAt && $this->isCopy() && !$this->isAddedInVersion();
     }
 
     /**

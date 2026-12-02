@@ -11,9 +11,11 @@ import { Controller } from '@hotwired/stimulus';
 export default class extends Controller {
     static targets = ['strip', 'tab', 'panel', 'empty', 'tabInput', 'tabName', 'renameForm', 'localTab'];
 
-    static values = { storageKey: String, emptyLabel: String };
+    static values = { storageKey: String, emptyLabel: String, initial: String };
 
     connect() {
+        // onglet demandé par la colonne de gauche de l'éditeur (`?onglet=`) : il prime sur le dernier ouvert
+        if (this.initialValue && this.tabTargets.some((t) => t.dataset.tab === this.initialValue)) this._store(this.initialValue);
         this._restore();
         // la page se rafraîchit par morphing (meta turbo-refresh-method) : le contrôleur reste
         // connecté mais le HTML du serveur remet tous les panneaux masqués → on réapplique l'onglet actif

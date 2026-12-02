@@ -6,7 +6,9 @@ namespace App\Tests\Controller;
 
 use App\Entity\NodeType;
 use App\Entity\TypeDiplome;
+use App\Tests\Support\FormationFactory;
 use App\Tests\Support\ResetsDatabase;
+use App\Validation\ValidationRule;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -32,17 +34,97 @@ final class FormsEditorLayoutTest extends WebTestCase
         foreach (['/node-types', $this->versionPath('L')] as $page) {
             $crawler = $this->client->request('GET', $page);
             self::assertResponseIsSuccessful();
-            $groups = $crawler->filter('[data-editor-nav] [data-nav-group]')->each(static fn (Crawler $n) => $n->attr('data-nav-group'));
-            foreach (['formation', 'parcours', 'structure'] as $group) {
-                self::assertContains($group, $groups, $page);
+            self::assertSame(['formation', 'parcours', 'fiche_matiere'], $crawler->filter('[data-niveau-bar] a[data-niveau]')->each(static fn (Crawler $n) => $n->attr('data-niveau')), $page);
+            // un seul niveau à la fois : organisation, formulaires, complétude, affichage ; jamais d'écran intégré grisé
+            self::assertSame(['forms'], $this->navGroups($crawler), $page);
+            self::assertCount(0, $crawler->filter('[data-editor-nav] a[data-vue="canevas"]'), $page);
+            foreach (['completude', 'affichage'] as $vue) {
+                self::assertCount(1, $crawler->filter(sprintf('[data-editor-nav] a[data-vue="%s"]', $vue)), $page.' '.$vue);
             }
+            self::assertCount(0, $crawler->filter('[data-editor-nav] .dnav-muted'), $page);
 
             // le premier formulaire de la fiche formation s'ouvre dans l'éditeur, avec ses onglets et la configuration à droite
-            $link = $crawler->filter('[data-nav-group="formation"] a[data-vue]')->first()->attr('href');
+            $link = $crawler->filter('[data-nav-group="forms"] a[data-vue^="formation:"]')->first()->attr('href');
             $editor = $this->editorOf($this->client->request('GET', $link));
             self::assertCount(1, $editor->filter('[role="tablist"]'), $page);
             self::assertCount(1, $editor->filter('[data-editor-config]'), $page);
         }
+    }
+
+    public function testNoUntranslatedKeyInEditor(): void
+    {
+        foreach (['/node-types', $this->versionPath('L')] as $page) {
+            foreach (['', '?niveau=parcours&vue=completude', '?niveau=parcours&vue=affichage', '?niveau=formation&vue=formation:bcc'] as $query) {
+                $html = (string) $this->client->request('GET', $page.$query)->html();
+                self::assertDoesNotMatchRegularExpression('/(diplome|node_type)\.[a-z_]+\.[a-z_.]+/', strip_tags($html, '<a><button><span><p><h3><option><label>'), $page.$query);
+            }
+        }
+    }
+
+    public function testStructureOnlyUnderParcours(): void
+    {
+        foreach (['/node-types', $this->versionPath('L')] as $page) {
+            self::assertSame(['forms', 'structure'], $this->navGroups($this->client->request('GET', $page.'?niveau=parcours')), $page);
+            self::assertSame(['forms'], $this->navGroups($this->client->request('GET', $page.'?niveau=fiche_matiere')), $page);
+            $links = $this->client->request('GET', $page.'?niveau=parcours')->filter('[data-nav-group="forms"] a[data-vue]');
+            self::assertGreaterThan(0, $links->count());
+            foreach ($links as $l) {
+                self::assertStringStartsWith('parcours:', $l->getAttribute('data-vue'), $page);
+            }
+        }
+    }
+
+    public function testFormTabsAreNavSubItemsOpeningTheTab(): void
+    {
+        $crawler = $this->client->request('GET', $this->versionPath('L'));
+        $tab = $crawler->filter('[data-entry="presentation"] [data-nav-tabs] a[data-nav-tab]')->first();
+        self::assertCount(1, $tab);
+        $name = (string) $tab->attr('data-nav-tab');
+
+        $page = $this->client->request('GET', (string) $tab->attr('href'));
+        self::assertStringContainsString('onglet='.rawurlencode($name), (string) $page->filter('turbo-frame#forms-editor')->attr('src'));
+        $editor = $this->editorOf($page);
+        self::assertSame($name, $editor->filter('[data-form-tabs-initial-value]')->attr('data-form-tabs-initial-value'));
+    }
+
+    public function testCompletudeViewListsChecksOfLevelForms(): void
+    {
+        $copy = $this->form('param_presentation_formation__l_2026');
+        $copy->addValidationRule(new ValidationRule('t-l', ValidationRule::ONE_OF, 'presentation', ['objectif', 'contenu']));
+        $this->em->flush();
+
+        $view = $this->client->request('GET', $this->versionPath('L').'?niveau=formation&vue=completude')->filter('[data-view="completude"]');
+        self::assertCount(1, $view);
+        $card = $view->filter('[data-checks-form="param_presentation_formation__l_2026"]');
+        self::assertCount(1, $card);
+        self::assertStringContainsString('Renseigner au moins un champ parmi', $card->text());
+        self::assertCount(0, $view->filter('[data-checks-form^="param_presentation_parcours"]'));
+    }
+
+    public function testAffichageViewIsAMarkedPlaceholder(): void
+    {
+        foreach (['/node-types', $this->versionPath('L')] as $page) {
+            $view = $this->client->request('GET', $page.'?niveau=parcours&vue=affichage')->filter('[data-view="affichage"]');
+            self::assertCount(1, $view, $page);
+            self::assertStringContainsString('non fonctionnel', $view->text(), $page);
+        }
+    }
+
+    public function testUsageBoxComesAfterBuilderInDangerZone(): void
+    {
+        FormationFactory::create(static::getContainer())->fromType('L', 3, 'Licence de test');
+        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $this->form('param_presentation_formation__l_2026')->getId()));
+        $html = (string) $crawler->html();
+
+        // « Utilisé par » et la confirmation d'impact : en bas, dans l'encadré rouge
+        $zone = $crawler->filter('[data-danger-zone]');
+        self::assertCount(1, $zone);
+        self::assertCount(1, $zone->filter('[data-form-usage]'));
+        self::assertCount(1, $zone->filter('input[data-impact-confirm]'));
+        self::assertCount(1, $crawler->filter('input[data-impact-confirm]'));
+        self::assertGreaterThan(strpos($html, 'role="tablist"'), strpos($html, 'data-danger-zone'));
+        // les propriétés restent au-dessus du formulaire
+        self::assertLessThan(strpos($html, 'role="tablist"'), strpos($html, 'data-properties'));
     }
 
     public function testFieldConfigShowsSocleFrozenInCopy(): void
@@ -68,7 +150,7 @@ final class FormsEditorLayoutTest extends WebTestCase
     public function testStructureCategoryListsVersionLevelForms(): void
     {
         $version = $this->em->getRepository(TypeDiplome::class)->findOneBy(['key' => 'L'])->latestVersion();
-        $crawler = $this->client->request('GET', $this->versionPath('L'));
+        $crawler = $this->client->request('GET', $this->versionPath('L').'?niveau=parcours');
 
         $links = $crawler->filter('[data-nav-group="structure"] a[data-vue]');
         self::assertCount(\count(array_unique(array_map(static fn ($l) => $l->typeKey, $version->config()->structure->levels))), $links);
@@ -81,7 +163,7 @@ final class FormsEditorLayoutTest extends WebTestCase
     {
         $version = $this->em->getRepository(TypeDiplome::class)->findOneBy(['key' => 'L'])->latestVersion();
         $crawler = $this->client->request('GET', $this->versionPath('L'));
-        $this->client->submit($crawler->filter('[data-nav-group="formation"] form[data-add-form] button')->form());
+        $this->client->submit($crawler->filter('[data-nav-group="forms"] form[data-new="vide"]')->form());
         self::assertResponseRedirects();
 
         $this->em->clear();
@@ -94,7 +176,7 @@ final class FormsEditorLayoutTest extends WebTestCase
 
         // formulaire propre à la version : tag « ajouté », et le canevas le garde choisi (pas « Aucun »)
         $crawler = $this->client->request('GET', $this->versionPath('L'));
-        self::assertCount(1, $crawler->filter('[data-nav-group="formation"] .dnav-tag-added'));
+        self::assertCount(1, $crawler->filter('[data-nav-group="forms"] .dnav-tag-added'));
         self::assertContains($form->getKey(), $this->pickedRoots($crawler, 'formation'));
     }
 
@@ -112,8 +194,8 @@ final class FormsEditorLayoutTest extends WebTestCase
 
     public function testAddFormInBaseCategoryCreatesBaseForm(): void
     {
-        $crawler = $this->client->request('GET', '/node-types');
-        $this->client->submit($crawler->filter('[data-nav-group="parcours"] form[data-add-form] button')->form());
+        $crawler = $this->client->request('GET', '/node-types?niveau=parcours');
+        $this->client->submit($crawler->filter('[data-nav-group="forms"] form[data-new="vide"]')->form());
         self::assertResponseRedirects();
 
         $this->em->clear();
@@ -122,6 +204,12 @@ final class FormsEditorLayoutTest extends WebTestCase
         self::assertFalse($added->isCopy());
         self::assertSame('parcours', $added->getScope()?->value);
         self::assertNotNull($added->getDefaultEntryKey());
+    }
+
+    /** @return list<string> groupes de la colonne de gauche */
+    private function navGroups(Crawler $page): array
+    {
+        return $page->filter('[data-editor-nav] [data-nav-group]')->each(static fn (Crawler $n) => (string) $n->attr('data-nav-group'));
     }
 
     /** @return list<string> formulaire choisi dans la première liste de chaque ligne du canevas */
