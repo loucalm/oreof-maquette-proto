@@ -51,6 +51,17 @@ final class FormsEditorLayoutTest extends WebTestCase
         }
     }
 
+    public function testLeftColumnIsResizable(): void
+    {
+        foreach (['/node-types', $this->versionPath('L')] as $page) {
+            $shell = $this->client->request('GET', $page)->filter('[data-controller~="resizable"]');
+            self::assertCount(1, $shell, $page);
+            self::assertSame('oreof-proto:forms-editor-nav-width', $shell->attr('data-resizable-storage-key-value'), $page);
+            self::assertCount(1, $shell->filter('[data-resizable-target="handle"][role="separator"]'), $page);
+            self::assertCount(1, $shell->filter('nav[data-editor-nav][data-resizable-target="aside"]'), $page);
+        }
+    }
+
     public function testNoUntranslatedKeyInEditor(): void
     {
         foreach (['/node-types', $this->versionPath('L')] as $page) {

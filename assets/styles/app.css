@@ -114,6 +114,14 @@ body {
 /* pendant le glissement : pas de sélection de texte ni d'interception par le contenu */
 .editor-shell.is-resizing { user-select: none; cursor: ew-resize; }
 .editor-shell.is-resizing > * { pointer-events: none; }
+/* éditeur de formulaires : même poignée, posée au milieu de l'espace entre la colonne et le panneau (gap-5) */
+.forms-shell { position: relative; --aside-w: 17rem; }
+@media (min-width: 1024px) { .forms-shell { grid-template-columns: var(--aside-w) minmax(0, 1fr); } }
+.forms-shell > .editor-resizer { left: calc(var(--aside-w) + .625rem - 6px); align-items: flex-start; }
+/* panneau de droite plus haut que l'écran : la pastille suit le défilement, au milieu de la zone visible sous l'en-tête collé */
+.forms-shell > .editor-resizer .editor-resizer-grip { position: sticky; top: calc((100vh + var(--page-header-offset, var(--topbar-height))) / 2 - 18px); margin-top: 1rem; }
+.forms-shell.is-resizing { user-select: none; cursor: ew-resize; }
+.forms-shell.is-resizing > :not(.editor-resizer) { pointer-events: none; }
 .editor-shell.is-resizing > .editor-resizer { pointer-events: auto; }
 .editor-aside {
     background: #fff;

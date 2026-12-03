@@ -56,7 +56,8 @@
 {% endif %}
 {% set levelItems = nav|filter(g => g.key == niveau or (niveau == 'parcours' and g.key == 'structure'))|map(g => g.items)|reduce((all, items) => all|merge(items), [])|filter(i => not i.builtin and i.form) %}
 {{ editor.niveauBar(niveau) }}
-<div class="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+<div class="forms-shell grid items-start gap-5" data-controller="resizable" data-resizable-storage-key-value="oreof-proto:forms-editor-nav-width" data-resizable-min-value="200" data-resizable-min-main-value="560">
+{{ include('formation/_aside_resizer.html.twig') }}
 {{ editor.nav(nav, vue, niveau, {entry: 'forms_editor_entry', new: 'forms_editor_new', params: {}}, path('node_type_new')) }}
 <div class="min-w-0">
 {% if vue == 'completude' %}

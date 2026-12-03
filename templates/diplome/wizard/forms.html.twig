@@ -97,7 +97,8 @@
     <p data-copy-note class="mb-4 flex items-start gap-2 rounded-lg border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-secondary-800">{{ ux_icon('ph:copy', {class: 'icon mt-0.5 text-primary-600'}) }} {{ 'diplome.wizard.formulaires.copy_note'|trans({}, 'diplome') }}</p>
 {% endif %}
 {{ editor.niveauBar(niveau) }}
-<div class="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+<div class="forms-shell grid items-start gap-5" data-controller="resizable" data-resizable-storage-key-value="oreof-proto:forms-editor-nav-width" data-resizable-min-value="200" data-resizable-min-main-value="560">
+{{ include('formation/_aside_resizer.html.twig') }}
 {% set edit = version is defined ? {entry: 'diplome_forms_entry', new: 'diplome_forms_new', params: {id: type.id, versionId: version.id}} : null %}
 {{ editor.nav(nav, vue, niveau, edit, null, version|default(null)) }}
 <div class="min-w-0">

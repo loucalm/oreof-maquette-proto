@@ -1,8 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-const STORAGE_KEY = 'oreof-proto:editor-aside-width';
-const MIN_WIDTH = 260;
-const MIN_MAIN = 480; // largeur minimale gardée au panneau d'édition
 const STEP = 24;
 
 /**
@@ -10,9 +7,18 @@ const STEP = 24;
  * contextuelle d'ORéOF v2 : poignée sur le bord, largeur bornée et mémorisée par
  * navigateur. La largeur vit dans la variable CSS `--aside-w` du conteneur ; au clavier,
  * la poignée (role="separator") se règle avec ← → et se réinitialise avec Début / double-clic.
+ *
+ * Réglages (valeurs Stimulus) : clé de mémorisation, largeur minimale de la colonne et largeur
+ * minimale gardée au panneau principal. La colonne est la cible `aside`, sinon `.editor-aside`.
  */
 export default class extends Controller {
-    static targets = ['handle'];
+    static targets = ['handle', 'aside'];
+
+    static values = {
+        storageKey: { type: String, default: 'oreof-proto:editor-aside-width' },
+        min: { type: Number, default: 260 },
+        minMain: { type: Number, default: 480 },
+    };
 
     connect() {
         this._dragging = false;
@@ -59,7 +65,7 @@ export default class extends Controller {
 
     reset() {
         this.element.style.removeProperty('--aside-w');
-        try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* stockage indisponible */ }
+        try { localStorage.removeItem(this.storageKeyValue); } catch (e) { /* stockage indisponible */ }
         this._aria();
     }
 
@@ -78,13 +84,13 @@ export default class extends Controller {
     }
 
     _current() {
-        const aside = this.element.querySelector(':scope > .editor-aside');
-        return Math.round(aside ? aside.getBoundingClientRect().width : MIN_WIDTH);
+        const aside = this.hasAsideTarget ? this.asideTarget : this.element.querySelector(':scope > .editor-aside');
+        return Math.round(aside ? aside.getBoundingClientRect().width : this.minValue);
     }
 
     _apply(width, persist = false) {
-        const max = Math.max(MIN_WIDTH, this.element.clientWidth - MIN_MAIN);
-        const clamped = Math.round(Math.min(max, Math.max(MIN_WIDTH, width)));
+        const max = Math.max(this.minValue, this.element.clientWidth - this.minMainValue);
+        const clamped = Math.round(Math.min(max, Math.max(this.minValue, width)));
         this.element.style.setProperty('--aside-w', `${clamped}px`);
         this._aria();
         if (persist) this._write(clamped);
@@ -94,13 +100,13 @@ export default class extends Controller {
         if (!this.hasHandleTarget) return;
         const w = this._current();
         this.handleTarget.setAttribute('aria-valuenow', String(w));
-        this.handleTarget.setAttribute('aria-valuemin', String(MIN_WIDTH));
-        this.handleTarget.setAttribute('aria-valuemax', String(Math.max(MIN_WIDTH, this.element.clientWidth - MIN_MAIN)));
+        this.handleTarget.setAttribute('aria-valuemin', String(this.minValue));
+        this.handleTarget.setAttribute('aria-valuemax', String(Math.max(this.minValue, this.element.clientWidth - this.minMainValue)));
     }
 
     _read() {
         try {
-            const v = parseInt(localStorage.getItem(STORAGE_KEY) ?? '', 10);
+            const v = parseInt(localStorage.getItem(this.storageKeyValue) ?? '', 10);
             return Number.isFinite(v) ? v : null;
         } catch (e) {
             return null;
@@ -108,6 +114,6 @@ export default class extends Controller {
     }
 
     _write(width) {
-        try { localStorage.setItem(STORAGE_KEY, String(width)); } catch (e) { /* stockage indisponible */ }
+        try { localStorage.setItem(this.storageKeyValue, String(width)); } catch (e) { /* stockage indisponible */ }
     }
 }

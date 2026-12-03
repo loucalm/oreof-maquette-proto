@@ -132,7 +132,7 @@
     {% set byKey = {} %}{% for g in groups %}{% set byKey = byKey|merge({(g.key): g.items}) %}{% endfor %}
     {% set entries = byKey[niveau]|default([]) %}
     {% set organise = edit and niveau != 'fiche_matiere' ? edit : null %}
-    <nav data-editor-nav class="dnav lg:sticky lg:top-[calc(var(--topbar-height)+1rem)] lg:max-h-[calc(100vh-var(--topbar-height)-2rem)] lg:overflow-y-auto" aria-label="{{ 'diplome.wizard.formulaires.nav.title'|trans({}, 'diplome') }}">
+    <nav data-editor-nav data-resizable-target="aside" class="dnav lg:sticky lg:top-[calc(var(--page-header-offset,var(--topbar-height))+1rem)] lg:max-h-[calc(100vh-var(--page-header-offset,var(--topbar-height))-2rem)] lg:overflow-y-auto" aria-label="{{ 'diplome.wizard.formulaires.nav.title'|trans({}, 'diplome') }}">
         <section class="dnav-group" data-nav-group="forms">
             <h3 class="dnav-group-title">{{ ux_icon('ph:note-pencil', {class: 'icon'}) }} {{ 'diplome.wizard.formulaires.nav.forms'|trans({}, 'diplome') }}</h3>
             {% if entries is empty %}<p class="dnav-empty">{{ 'diplome.wizard.formulaires.nav.empty'|trans({}, 'diplome') }}</p>{% endif %}
