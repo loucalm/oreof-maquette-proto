@@ -3,18 +3,24 @@
 {% block title %}{{ 'node_type.index.title'|trans({}, 'node_type') }}{% endblock %}
 
 {% macro table(types, showNew, showDelete) %}
+    {% import 'formulaire/_editor_nav.html.twig' as editor %}
+    {% set keys = types|length > 1 ? types|map(t => t.key) : null %}
     <div class="rounded-xl border bg-white overflow-hidden border-secondary-200">
         <table class="w-full text-sm">
             <thead class="bg-secondary-50 text-left text-[11px] font-semibold uppercase tracking-wider text-secondary-600">
                 <tr class="border-b border-secondary-200">
+                    <th class="w-8 px-2 py-3"><span class="sr-only">{{ 'diplome.wizard.formulaires.nav.drag'|trans({}, 'diplome') }}</span></th>
                     <th class="text-left px-4 py-3">{{ 'node_type.index.col_label'|trans({}, 'node_type') }}</th>
                     <th class="text-left px-4 py-3">{{ 'node_type.index.col_type'|trans({}, 'node_type') }}</th>
                     <th class="px-4 py-3"></th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody {% if keys %}data-controller="chain" data-chain-save-url-value="{{ path('node_type_reorder') }}"{% endif %}>
             {% for t in types %}
-                <tr class="border-b border-secondary-200 last:border-0 hover:bg-secondary-50/50">
+                <tr class="border-b border-secondary-200 last:border-0 hover:bg-secondary-50/50" data-chain-key="{{ t.key }}">
+                    <td class="px-2 py-3 align-middle">
+                        {% if keys %}<div class="flex items-center gap-0.5">{{ editor.dragHandle('h-4 w-4') }}{{ editor.typeArrows(keys, loop.index0, t.label) }}</div>{% endif %}
+                    </td>
                     <td class="px-4 py-3">
                         <div class="font-medium">{{ ux_icon(t.icon, {class: 'icon'}) }} {{ t.label }}
                             {% if t.system %}<span class="pill ml-1">{{ 'common.badge_socle'|trans({}, 'common') }}</span>{% endif %}</div>
@@ -58,7 +64,7 @@
 {{ editor.niveauBar(niveau) }}
 <div class="forms-shell grid items-start gap-5" data-controller="resizable" data-resizable-storage-key-value="oreof-proto:forms-editor-nav-width" data-resizable-min-value="200" data-resizable-min-main-value="560">
 {{ include('formation/_aside_resizer.html.twig') }}
-{{ editor.nav(nav, vue, niveau, {entry: 'forms_editor_entry', new: 'forms_editor_new', params: {}}, path('node_type_new')) }}
+{{ editor.nav(nav, vue, niveau, {entry: 'forms_editor_entry', new: 'forms_editor_new', order: 'forms_editor_order', params: {}}, path('node_type_new')) }}
 <div class="min-w-0">
 {% if vue == 'completude' %}
     {{ views.completude(levelItems) }}

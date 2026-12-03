@@ -716,6 +716,9 @@ a.dnav-item:hover { background: var(--sec-100); color: var(--sec-800); }
 .dnav-canvas .icon { color: var(--pri); }
 .dnav-row { display: flex; align-items: center; gap: 2px; }
 .dnav-row > .dnav-item { flex: 1; min-width: 0; }
+.dnav-drag { display: inline-grid; place-items: center; width: 14px; flex: none; opacity: 0; transition: opacity .15s; }
+.dnav-entry:hover .dnav-drag, .dnav-entry:focus-within .dnav-drag { opacity: 1; }
+@media (hover: none) { .dnav-drag { opacity: 1; } }
 .dnav-actions { display: flex; align-items: center; opacity: 0; transition: opacity .15s; }
 .dnav-entry:hover .dnav-actions, .dnav-entry:focus-within .dnav-actions { opacity: 1; }
 @media (hover: none) { .dnav-actions { opacity: 1; } }

@@ -125,6 +125,7 @@ diplome:
         hidden: masqué
         variant: variante
         act_up: Monter
+        drag: Glisser pour changer l’ordre (ou flèches Monter / Descendre)
         act_down: Descendre
         act_show: Afficher
         act_hide: Masquer

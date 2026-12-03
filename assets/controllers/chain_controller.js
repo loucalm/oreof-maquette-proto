@@ -2,11 +2,16 @@ import { Controller } from '@hotwired/stimulus';
 import Sortable from 'sortablejs';
 
 /**
- * Tableau « Configuration de la structure » : réordonne le squelette (chaîne
- * de types) par glisser-déposer, puis enregistre la nouvelle liste.
+ * Liste réordonnable par glisser-déposer (poignée `.drag-handle`) : squelette d'une formation,
+ * champs d'un onglet, types d'éléments, formulaires de la colonne de l'éditeur. À chaque dépôt,
+ * les clés `[data-chain-key]` sont envoyées dans leur nouvel ordre (`chain[]`), puis la page est
+ * rafraîchie. Les flèches ↑/↓ posées à côté font la même chose au clavier, par un formulaire.
+ *
+ * Joints à l'envoi : le jeton CSRF (`csrf-value`, si la route en demande un) et l'accord d'impact
+ * (« Je confirme… » coché). Tant que l'accord manque, le contrôleur `impact` bloque la poignée.
  */
 export default class extends Controller {
-    static values = { saveUrl: String };
+    static values = { saveUrl: String, csrf: String };
 
     connect() {
         this.sortable = new Sortable(this.element, {
@@ -16,7 +21,7 @@ export default class extends Controller {
             forceFallback: true,
             fallbackOnBody: true,
             ghostClass: 'sortable-ghost',
-            onEnd: () => this.save(),
+            onEnd: (event) => { if (event.oldIndex !== event.newIndex) this.save(); },
         });
     }
 
@@ -26,21 +31,13 @@ export default class extends Controller {
     }
 
     async save() {
-        const keys = [...this.element.querySelectorAll('[data-chain-key]')].map((r) => r.dataset.chainKey);
         const body = new URLSearchParams();
-        keys.forEach((k) => body.append('chain[]', k));
-        // reordonnancer un formulaire utilisé modifie les diplômes concernés : l'accord
-        // de la page (« Je confirme… ») doit acompanhar la requête.
-        if (document.querySelector('[data-impact-confirm]')?.checked) {
-            body.append('confirmImpact', '1');
-        }
+        this.element.querySelectorAll('[data-chain-key]').forEach((el) => body.append('chain[]', el.dataset.chainKey));
+        if (this.csrfValue) body.append('_csrf_token', this.csrfValue);
+        if (document.querySelector('[data-impact-confirm]')?.checked) body.append('confirmImpact', '1');
 
         try {
-            await fetch(this.saveUrlValue, {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body,
-            });
+            await fetch(this.saveUrlValue, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body });
         } catch (e) {
             console.error(e);
         }

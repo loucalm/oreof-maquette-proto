@@ -14,6 +14,7 @@ use App\Repository\TypeDiplomeVersionRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
@@ -70,6 +71,23 @@ final class FormsEditorController extends AbstractController
         return $this->impactRefusal($version, $fiche, $request) ?? $this->entry($version, $fiche, $entry, $action);
     }
 
+    /** Ordre complet des entrées d'une fiche par glisser-déposer (`chain[]`) ; les flèches passent par `entry`. */
+    #[Route('/administration/formulaires/{fiche}/ordre', name: 'forms_editor_order', requirements: ['fiche' => self::FICHES], methods: ['POST'])]
+    #[IsCsrfTokenValid(DiplomeController::CSRF_ID, tokenKey: DiplomeController::CSRF_FIELD)]
+    public function orderBase(string $fiche, Request $request): Response
+    {
+        return $this->order(null, $fiche, $request);
+    }
+
+    #[Route('/diplomes/{id}/versions/{versionId}/formulaires/{fiche}/ordre', name: 'diplome_forms_order', requirements: ['id' => '\d+', 'versionId' => '\d+', 'fiche' => self::FICHES], methods: ['POST'])]
+    #[IsCsrfTokenValid(DiplomeController::CSRF_ID, tokenKey: DiplomeController::CSRF_FIELD)]
+    public function orderVersion(TypeDiplome $type, int $versionId, string $fiche, Request $request): Response
+    {
+        $version = $this->version($type, $versionId);
+
+        return $this->impactRefusal($version, $fiche, $request) ?? $this->order($version, $fiche, $request);
+    }
+
     /** Version utilisée par des formations : une modification de sa fiche n'est faite qu'avec la confirmation d'impact. */
     private function impactRefusal(TypeDiplomeVersion $version, string $fiche, Request $request): ?RedirectResponse
     {
@@ -107,6 +125,13 @@ final class FormsEditorController extends AbstractController
             : sprintf('Formulaire recopié de « %s » : adaptez-le librement, le formulaire d’origine ne change pas.', $source->getLabel()));
 
         return $this->back($version, $fiche, $vue);
+    }
+
+    private function order(?TypeDiplomeVersion $version, string $fiche, Request $request): Response
+    {
+        $this->editor->reorder($version, $fiche, array_map('strval', $request->request->all('chain')));
+
+        return $request->isXmlHttpRequest() ? new Response(null, Response::HTTP_NO_CONTENT) : $this->back($version, $fiche, null);
     }
 
     private function entry(?TypeDiplomeVersion $version, string $fiche, string $entry, string $action): RedirectResponse

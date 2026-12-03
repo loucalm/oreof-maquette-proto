@@ -34,6 +34,7 @@ final class FormCopier
             ->setFamily($source->getFamily())
             ->setKind($source->getKind())
             ->setScope($source->getScope())
+            ->setPosition($source->getPosition())
             ->setIcon($source->getIcon())
             ->setEctsTarget($source->getEctsTarget())
             ->setOrigin($source)
@@ -58,6 +59,7 @@ final class FormCopier
             ->setFamily($source->getFamily())
             ->setKind($source->getKind())
             ->setScope($source->getScope())
+            ->setPosition($source->getPosition())
             ->setIcon($source->getIcon())
             ->setEctsTarget($source->getEctsTarget());
         $this->write($form, $this->snapshot($source));

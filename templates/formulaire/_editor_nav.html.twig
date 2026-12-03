@@ -28,12 +28,35 @@
     </form>
 {% endmacro %}
 
-{# Une entrée de la colonne (formulaire ou écran intégré), ses actions d'organisation, puis ses onglets en sous-lignes #}
-{% macro item(item, vue, onglet, route, params, edit = null, first = false, last = false) %}
+{# Poignée de glisser-déposer d'une liste réordonnable (contrôleur `chain`) #}
+{% macro dragHandle(size = 'h-3.5 w-3.5', class = '') %}
+    <span class="drag-handle {{ class }}" title="{{ 'diplome.wizard.formulaires.nav.drag'|trans({}, 'diplome') }}" aria-hidden="true">{{ ux_icon('ph:dots-six-vertical', {class: size}) }}</span>
+{% endmacro %}
+
+{# Flèches ↑/↓ d'un type d'élément (équivalent clavier du glisser-déposer) : chacune envoie l'ordre
+   complet de la liste (keys), l'entrée de rang i échangée avec sa voisine #}
+{% macro typeArrows(keys, i, itemLabel) %}
+    {% for dir, j in {up: i - 1, down: i + 1} %}
+        {% if keys[j] is defined %}
+            {% set label = ('diplome.wizard.formulaires.nav.act_' ~ dir)|trans({}, 'diplome') %}
+            <form method="post" action="{{ path('node_type_reorder') }}" data-type-move="{{ dir }}">
+                {% for n, k in keys %}<input type="hidden" name="chain[]" value="{{ n == i ? keys[j] : (n == j ? keys[i] : k) }}">{% endfor %}
+                <input type="hidden" name="retour" value="{{ app.request.requestUri }}">
+                <button class="dnav-act" title="{{ label }}" aria-label="{{ label }} : {{ itemLabel }}">{{ ux_icon('ph:arrow-' ~ dir, {class: 'h-3.5 w-3.5'}) }}</button>
+            </form>
+        {% endif %}
+    {% endfor %}
+{% endmacro %}
+
+{# Une entrée de la colonne (formulaire ou écran intégré), ses actions d'organisation, puis ses onglets en sous-lignes.
+   typeKeys : clés des types d'éléments de la liste, quand elle est réordonnable (modèle de base) ; index : rang de l'entrée. #}
+{% macro item(item, vue, onglet, route, params, edit = null, first = false, last = false, typeKeys = null, index = 0) %}
     {% set t = 'diplome.wizard.formulaires.nav.' %}
     {% set current = item.vue == vue %}
-    <div class="dnav-entry {{ item.hidden ? 'dnav-entry-hidden' }}" {% if item.entry %}data-entry="{{ item.entry }}"{% endif %} {{ item.builtin ? 'data-builtin' }}>
+    {% set chainKey = edit and item.entry ? item.entry : (typeKeys ? item.form.key : null) %}
+    <div class="dnav-entry {{ item.hidden ? 'dnav-entry-hidden' }}" {% if item.entry %}data-entry="{{ item.entry }}"{% endif %} {{ item.builtin ? 'data-builtin' }} {% if chainKey %}data-chain-key="{{ chainKey }}"{% endif %}>
         <div class="dnav-row">
+            {% if chainKey %}{{ _self.dragHandle('h-3.5 w-3.5', 'dnav-drag') }}{% endif %}
             <a href="{{ path(route, params|merge({vue: item.vue})) }}" data-vue="{{ item.vue }}"
                class="dnav-item {{ current ? 'dnav-current' }} {{ item.form and not item.editable ? 'dnav-shared' }}" {{ current and not onglet ? 'aria-current="page"' }}
                {% if item.builtin %}title="{{ (t ~ 'builtin_help')|trans({}, 'diplome') }}"{% elseif not item.editable %}title="{{ (t ~ 'shared_help')|trans({'%form%': item.form.label}, 'diplome') }}"{% endif %}>
@@ -55,6 +78,8 @@
                     {% endif %}
                     {% if not item.builtin %}{{ _self.entryAction(edit, item, 'retirer', 'remove', 'ph:trash', (t ~ 'act_remove')|trans({}, 'diplome'), (t ~ 'act_remove_confirm')|trans({'%label%': item.label}, 'diplome')) }}{% endif %}
                 </div>
+            {% elseif typeKeys %}
+                <div class="dnav-actions">{{ _self.typeArrows(typeKeys, index, item.label) }}</div>
             {% endif %}
         </div>
         {% if item.editable and item.form %}
@@ -141,7 +166,7 @@
         <section class="dnav-group" data-nav-group="forms">
             <h3 class="dnav-group-title">{{ ux_icon('ph:note-pencil', {class: 'icon'}) }} {{ 'diplome.wizard.formulaires.nav.forms'|trans({}, 'diplome') }}</h3>
             {% if entries is empty %}<p class="dnav-empty">{{ 'diplome.wizard.formulaires.nav.empty'|trans({}, 'diplome') }}</p>{% endif %}
-            <div class="dnav-list">
+            <div class="dnav-list" {% if organise %}data-controller="chain" data-chain-save-url-value="{{ path(organise.order, organise.params|merge({fiche: niveau})) }}" data-chain-csrf-value="{{ csrf_token('diplome') }}"{% endif %}>
                 {% for item in entries %}{{ _self.item(item, vue, onglet, route, params, organise, loop.first, loop.last) }}{% endfor %}
             </div>
             {% if organise %}{{ _self.newEntry(organise, niveau, entries, version) }}{% endif %}
@@ -152,8 +177,10 @@
                 <h3 class="dnav-group-title">{{ ux_icon('ph:tree-structure', {class: 'icon'}) }} {{ 'diplome.wizard.formulaires.nav.structure'|trans({}, 'diplome') }}</h3>
                 {% set structure = byKey.structure|default([]) %}
                 {% if structure is empty %}<p class="dnav-empty">{{ 'diplome.wizard.formulaires.nav.empty'|trans({}, 'diplome') }}</p>{% endif %}
-                <div class="dnav-list">
-                    {% for item in structure %}{{ _self.item(item, vue, onglet, route, params) }}{% endfor %}
+                {# modèle de base : l'ordre des types d'éléments (listes, sélecteurs) se règle ici #}
+                {% set typeKeys = edit and version is null and structure|length > 1 ? structure|map(i => i.form.key) : null %}
+                <div class="dnav-list" {% if typeKeys %}data-controller="chain" data-chain-save-url-value="{{ path('node_type_reorder') }}"{% endif %}>
+                    {% for item in structure %}{{ _self.item(item, vue, onglet, route, params, null, loop.first, loop.last, typeKeys, loop.index0) }}{% endfor %}
                 </div>
                 {% if addStructureUrl %}
                     <a href="{{ addStructureUrl }}" data-turbo-frame="_top" class="dnav-item dnav-add">{{ ux_icon('ph:plus', {class: 'icon'}) }}<span class="dnav-item-label">{{ 'diplome.wizard.formulaires.nav.add_element'|trans({}, 'diplome') }}</span></a>

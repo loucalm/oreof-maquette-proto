@@ -99,7 +99,7 @@
 {{ editor.niveauBar(niveau) }}
 <div class="forms-shell grid items-start gap-5" data-controller="resizable" data-resizable-storage-key-value="oreof-proto:forms-editor-nav-width" data-resizable-min-value="200" data-resizable-min-main-value="560">
 {{ include('formation/_aside_resizer.html.twig') }}
-{% set edit = version is defined ? {entry: 'diplome_forms_entry', new: 'diplome_forms_new', params: {id: type.id, versionId: version.id}} : null %}
+{% set edit = version is defined ? {entry: 'diplome_forms_entry', new: 'diplome_forms_new', order: 'diplome_forms_order', params: {id: type.id, versionId: version.id}} : null %}
 {{ editor.nav(nav, vue, niveau, edit, null, version|default(null)) }}
 <div class="min-w-0">
 {% import 'formulaire/_niveau_views.html.twig' as views %}

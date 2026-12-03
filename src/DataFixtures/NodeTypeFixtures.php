@@ -61,8 +61,9 @@ final class NodeTypeFixtures extends Fixture
             ['competence',       'Compétence',          'ph:target',        NodeFamily::Competence, [],                                                                null,       [],              true,     'alpha_upper', NodeKind::Structurel, false, false, true],
         ];
 
-        foreach ($defs as [$key, $label, $icon, $family, $caps, $ectsTarget, $locked, $numbered, $numberStyle, $kind, $globalNumbering, $choiceTransformable, $system]) {
+        foreach ($defs as $rank => [$key, $label, $icon, $family, $caps, $ectsTarget, $locked, $numbered, $numberStyle, $kind, $globalNumbering, $choiceTransformable, $system]) {
             $type = (new NodeType($key, $label))
+                ->setPosition(($rank + 1) * 10)
                 ->setIcon($icon)
                 ->setFamily($family)
                 ->setKind($kind)

@@ -51,6 +51,10 @@ class NodeType
     #[ORM\Column(length: 20, enumType: NodeKind::class)]
     private NodeKind $kind = NodeKind::Structurel;
 
+    /** Rang dans les listes et les sélecteurs, réglé par glisser-déposer ou flèches (jamais saisi). */
+    #[ORM\Column]
+    private int $position = 0;
+
     /**
      * Capacités par défaut : quels attributs ce type expose.
      * Clés connues : ects, ectsTarget, ueType, nature, competencies,
@@ -170,6 +174,18 @@ class NodeType
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getPosition(): int
+    {
+        return $this->position;
+    }
+
+    public function setPosition(int $position): self
+    {
+        $this->position = $position;
+
+        return $this;
     }
 
     public function getKey(): string

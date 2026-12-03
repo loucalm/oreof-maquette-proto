@@ -175,6 +175,8 @@ final class NodeTypeController extends AbstractController
             if ($isNew) {
                 $nodeType = new NodeType($key, $label);
                 $nodeType->setFamily(NodeFamily::from((string) $request->request->get('family', 'structural')));
+                // un nouveau type se range en dernier ; l'ordre se change ensuite par glisser-déposer ou flèches
+                $nodeType->setPosition($types->nextPosition());
                 $em->persist($nodeType);
             } else {
                 $nodeType->setKey($key)->setLabel($label);
@@ -263,6 +265,21 @@ final class NodeTypeController extends AbstractController
         $this->addFlash('info', 'Type supprimé.');
 
         return $this->redirectToRoute('node_type_index');
+    }
+
+    /** Ordre des types (listes et sélecteurs), par glisser-déposer ou flèches : `chain[]` = clés d'une liste affichée. */
+    #[Route('/administration/node-types/ordre', name: 'node_type_reorder', methods: ['POST'])]
+    public function reorder(Request $request, NodeTypeRepository $types, EntityManagerInterface $em): Response
+    {
+        $types->reorder(array_map('strval', $request->request->all('chain')));
+        $em->flush();
+
+        if ($request->isXmlHttpRequest()) {
+            return new Response(null, Response::HTTP_NO_CONTENT);
+        }
+        $back = (string) $request->request->get('retour');
+
+        return str_starts_with($back, '/') && !str_starts_with($back, '//') ? $this->redirect($back) : $this->redirectToRoute('node_type_index');
     }
 
     /**

@@ -36,9 +36,41 @@ class NodeTypeRepository extends ServiceEntityRepository implements ResetInterfa
     public function findAllOrdered(): array
     {
         return $this->ordered ??= $this->createQueryBuilder('t')
-            ->orderBy('t.id', 'ASC')
+            ->orderBy('t.position', 'ASC')
+            ->addOrderBy('t.id', 'ASC')
             ->getQuery()
             ->getResult();
+    }
+
+    /** Rang d'un nouveau type : après tous les autres. */
+    public function nextPosition(): int
+    {
+        return array_reduce($this->findAllOrdered(), static fn (int $max, NodeType $t) => max($max, $t->getPosition()), 0) + 10;
+    }
+
+    /**
+     * Nouvel ordre d'une liste de types (clés) : ils reprennent, dans cet ordre, les rangs qu'ils
+     * occupaient ; les autres ne bougent pas. Tous les rangs sont ensuite renumérotés de 10 en 10.
+     * Le flush reste à la charge de l'appelant.
+     *
+     * @param list<string> $keys
+     */
+    public function reorder(array $keys): void
+    {
+        $all = $this->findAllOrdered();
+        $byKey = [];
+        foreach ($all as $t) {
+            $byKey[$t->getKey()] = $t;
+        }
+        $wanted = array_values(array_unique(array_filter($keys, static fn (string $k) => isset($byKey[$k]))));
+        $slots = array_keys(array_filter($all, static fn (NodeType $t) => \in_array($t->getKey(), $wanted, true)));
+        foreach ($slots as $i => $slot) {
+            $all[$slot] = $byKey[$wanted[$i]];
+        }
+        foreach ($all as $rank => $type) {
+            $type->setPosition(($rank + 1) * 10);
+        }
+        $this->ordered = null;
     }
 
     /**

@@ -143,6 +143,39 @@ final class FormsCanvasEditTest extends WebTestCase
         self::assertCount(1, $zone->filter('input[data-impact-confirm]'));
     }
 
+    public function testDragAndDropSavesWholeOrderAndKeepsArrows(): void
+    {
+        $crawler = $this->client->request('GET', $this->versionPath());
+        $list = $crawler->filter('[data-nav-group="forms"] [data-controller~="chain"]');
+        self::assertCount(1, $list);
+        self::assertSame($this->entryKeys('formation'), $list->filter('[data-chain-key]')->each(static fn (Crawler $n) => (string) $n->attr('data-chain-key')));
+        self::assertCount(\count($this->entryKeys('formation')), $list->filter('[data-chain-key] .drag-handle'));
+        self::assertGreaterThan(0, $list->filter('form[data-entry-action="up"]')->count(), 'les flèches restent pour le clavier');
+
+        $reversed = array_reverse($this->entryKeys('formation'));
+        $this->client->request('POST', (string) $list->attr('data-chain-save-url-value'), [
+            'chain' => $reversed,
+            '_csrf_token' => (string) $list->attr('data-chain-csrf-value'),
+            'confirmImpact' => '1',
+        ]);
+
+        self::assertResponseRedirects();
+        self::assertSame($reversed, $this->entryKeys('formation'));
+    }
+
+    public function testDragAndDropOfUsedVersionNeedsImpactConfirmation(): void
+    {
+        $before = $this->entryKeys('formation');
+        $list = $this->client->request('GET', $this->versionPath())->filter('[data-nav-group="forms"] [data-controller~="chain"]');
+
+        $this->client->request('POST', (string) $list->attr('data-chain-save-url-value'), [
+            'chain' => array_reverse($before),
+            '_csrf_token' => (string) $list->attr('data-chain-csrf-value'),
+        ]);
+
+        self::assertSame($before, $this->entryKeys('formation'));
+    }
+
     private function submitEntry(string $key, string $action): void
     {
         $crawler = $this->client->request('GET', $this->versionPath());

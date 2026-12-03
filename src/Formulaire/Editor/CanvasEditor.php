@@ -55,6 +55,26 @@ final class CanvasEditor
         return true;
     }
 
+    /**
+     * Ordre complet des entrées (glisser-déposer) : les clés inconnues sont ignorées, les entrées
+     * absentes de la liste suivent, dans leur ordre actuel.
+     *
+     * @param list<string> $keys
+     */
+    public function reorder(?TypeDiplomeVersion $version, string $fiche, array $keys): bool
+    {
+        $entries = $this->entries($version, $fiche);
+        $rank = array_flip(array_values(array_unique($keys)));
+        $listed = array_filter($entries, static fn (CanvasEntry $e) => isset($rank[$e->key]));
+        if ([] === $listed) {
+            return false;
+        }
+        usort($listed, static fn (CanvasEntry $a, CanvasEntry $b) => $rank[$a->key] <=> $rank[$b->key]);
+        $this->save($version, $fiche, [...$listed, ...array_filter($entries, static fn (CanvasEntry $e) => !isset($rank[$e->key]))]);
+
+        return true;
+    }
+
     /** Masque ou affiche une entrée ; un écran intégré non masquable reste affiché. */
     public function setHidden(?TypeDiplomeVersion $version, string $fiche, string $key, bool $hidden): bool
     {
