@@ -1,0 +1,89 @@
+{#
+  Thème des formulaires Symfony du prototype (déclaré dans config/packages/twig.yaml).
+  Même rendu que les formulaires écrits à la main et que le form_theme_v2 d'ORéOF v2 :
+  libellé `fld-label`, champ `fld`, aide et erreurs sous le champ.
+  Un gabarit qui passe sa propre classe (`attr.class`) garde la main sur le style du champ.
+#}
+{% use 'form_div_layout.html.twig' %}
+
+{%- block form_row -%}
+    {%- set widget_attr = {} -%}
+    {%- if help is not empty -%}
+        {%- set widget_attr = {attr: {'aria-describedby': id ~ '_help'}} -%}
+    {%- endif -%}
+    <div{% with {attr: row_attr|merge({class: ('space-y-1 ' ~ row_attr.class|default(''))|trim})} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock form_row -%}
+
+{%- block checkbox_row -%}
+    <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        <label class="flex items-center gap-2 text-sm text-secondary-800">
+            {{- form_widget(form) }} {{ label is not same as(false) ? (translation_domain is same as(false) ? label : label|trans(label_translation_parameters, translation_domain)) -}}
+        </label>
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock checkbox_row -%}
+
+{%- block form_label -%}
+    {#- case à cocher ou bouton radio : libellé de texte courant, à côté de la case -#}
+    {%- if 'checkbox' in block_prefixes or 'radio' in block_prefixes -%}
+        {%- set label_attr = label_attr|merge({class: (label_attr.class|default('') ~ ' text-sm text-secondary-800')|trim}) -%}
+    {%- elseif label_attr.class is not defined or label_attr.class == '' -%}
+        {%- set label_attr = label_attr|merge({class: 'fld-label block'}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_label -%}
+
+{%- block form_widget_simple -%}
+    {%- if type|default('text') not in ['hidden', 'checkbox', 'radio', 'file', 'range', 'color'] and (attr.class is not defined or attr.class == '') -%}
+        {%- set attr = attr|merge({class: 'fld w-full'}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_widget_simple -%}
+
+{%- block textarea_widget -%}
+    {%- if attr.class is not defined or attr.class == '' -%}
+        {%- set attr = attr|merge({class: 'fld w-full'}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock textarea_widget -%}
+
+{%- block choice_widget_collapsed -%}
+    {%- if attr.class is not defined or attr.class == '' -%}
+        {%- set attr = attr|merge({class: 'fld w-full'}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock choice_widget_collapsed -%}
+
+{%- block choice_widget_expanded -%}
+    <div {{ block('widget_container_attributes') }}>
+        {%- for child in form %}
+            <label class="flex items-center gap-2 text-sm text-secondary-800">
+                {{- form_widget(child) }} {{ child.vars.label is not same as(false) ? (choice_translation_domain is same as(false) ? child.vars.label : child.vars.label|trans(child.vars.label_translation_parameters, choice_translation_domain)) -}}
+            </label>
+        {% endfor -%}
+    </div>
+{%- endblock choice_widget_expanded -%}
+
+{%- block form_help -%}
+    {%- if help is not empty -%}
+        <p id="{{ id }}_help" class="text-[11px] text-secondary-500">
+            {{- translation_domain is same as(false) ? help : help|trans(help_translation_parameters, translation_domain) -}}
+        </p>
+    {%- endif -%}
+{%- endblock form_help -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <ul class="mt-1 space-y-0.5 text-xs font-semibold text-danger-700" role="alert">
+            {%- for error in errors -%}
+                <li>{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock form_errors -%}

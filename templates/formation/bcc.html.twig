@@ -23,8 +23,8 @@
             <textarea name="description" rows="{{ kind == 'bloc' ? 2 : 3 }}" {{ kind == 'bloc' ? '' : 'required' }} class="fld" placeholder="{{ 'formation.bcc.description_placeholder'|trans({}, 'formation') }}">{{ n.description }}</textarea>
         </div>
         <div class="mt-2 flex items-center gap-2">
-            <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'common.save'|trans({}, 'common') }}</button>
-            <button type="button" data-action="bcc#cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'common.cancel'|trans({}, 'common') }}</button>
+            <button class="app-button app-button--primary">{{ 'common.save'|trans({}, 'common') }}</button>
+            <button type="button" data-action="bcc#cancel" class="app-button app-button--soft">{{ 'common.cancel'|trans({}, 'common') }}</button>
             <span class="flex-1"></span>
         </div>
     </form>

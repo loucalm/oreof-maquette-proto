@@ -266,7 +266,7 @@
         {% endfor %}
 
         <div class="panel-savebar">
-            <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'common.save'|trans({}, 'common') }}</button>
+            <button class="app-button app-button--primary">{{ 'common.save'|trans({}, 'common') }}</button>
             <span class="text-xs font-medium text-warning-700" data-dirty-form-target="indicator" hidden>{{ ux_icon('ph:circle-fill', {class: 'icon'}) }} {{ 'node.panel.unsaved'|trans({}, 'node') }}</span>
             <span class="ml-auto text-xs text-secondary-400"><span class="text-danger-500">*</span> {{ 'common.required_legend'|trans({}, 'common') }}</span>
         </div>
@@ -294,7 +294,7 @@
             <label class="fld-label" for="add-sibling-label">{{ 'node.panel.add_sibling_label'|trans({'%type%': T}, 'node') }}</label>
             <input id="add-sibling-label" name="label" placeholder="{{ 'node.panel.label_field'|trans({}, 'node') }}" class="fld mt-1">
         </div>
-        <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'common.add'|trans({}, 'common') }}</button>
+        <button class="app-button app-button--soft">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'common.add'|trans({}, 'common') }}</button>
     </form>
     {% endif %}
     {% if childTypes is not empty and not synced %}
@@ -308,7 +308,7 @@
             </select>
         </div>
         <input name="label" placeholder="{{ 'node.panel.label_field'|trans({}, 'node') }}" class="fld w-40">
-        <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'common.add'|trans({}, 'common') }}</button>
+        <button class="app-button app-button--soft">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'common.add'|trans({}, 'common') }}</button>
     </form>
     {% endif %}
 

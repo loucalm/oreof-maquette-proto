@@ -2,14 +2,14 @@
 {% block step_content %}
 {{ form_start(form, {attr: {id: 'wizard-form', class: 'space-y-4'}}) }}
     <div class="grid grid-cols-3 gap-3">
-        <div class="col-span-2">{% include 'diplome/wizard/_field.html.twig' with {field: form.label} %}</div>
-        {% include 'diplome/wizard/_field.html.twig' with {field: form.sigle} %}
+        <div class="col-span-2">{{ form_row(form.label) }}</div>
+        {{ form_row(form.sigle) }}
     </div>
     <div class="grid grid-cols-3 gap-3">
-        {% include 'diplome/wizard/_field.html.twig' with {field: form.codeApogee} %}
-        {% if form.anneeUniversitaire is defined %}{% include 'diplome/wizard/_field.html.twig' with {field: form.anneeUniversitaire} %}{% endif %}
+        {{ form_row(form.codeApogee) }}
+        {% if form.anneeUniversitaire is defined %}{{ form_row(form.anneeUniversitaire) }}{% endif %}
     </div>
-    {% include 'diplome/wizard/_field.html.twig' with {field: form.description} %}
+    {{ form_row(form.description) }}
     <div class="flex gap-6 text-sm">
         <label class="flex items-center gap-2">{{ form_widget(form.accredite) }} {{ form_label(form.accredite) }}</label>
         <label class="flex items-center gap-2">{{ form_widget(form.passageCfvu) }} {{ form_label(form.passageCfvu) }}</label>
@@ -20,7 +20,7 @@
 {% block step_nav %}
     {# le bouton Suivant doit appartenir au formulaire #}
     <div class="flex justify-between pt-5">
-        <a href="{{ path('diplome_index') }}" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'common.cancel'|trans({}, 'common') }}</a>
-        <button form="wizard-form" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'diplome.wizard.next'|trans({}, 'diplome') }}</button>
+        <a href="{{ path('diplome_index') }}" class="app-button app-button--soft">{{ 'common.cancel'|trans({}, 'common') }}</a>
+        <button form="wizard-form" class="app-button app-button--primary">{{ 'diplome.wizard.next'|trans({}, 'diplome') }}</button>
     </div>
 {% endblock %}

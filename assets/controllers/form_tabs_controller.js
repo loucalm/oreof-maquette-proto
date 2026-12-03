@@ -5,8 +5,10 @@ import { Controller } from '@hotwired/stimulus';
  *  - clic sur un onglet : affiche ses champs ; l'onglet actif est mémorisé (sessionStorage)
  *    pour survivre au rechargement du cadre après chaque action ;
  *  - crayon : le nom devient éditable (Entrée = enregistrer, Échap = annuler) ;
- *  - + : crée un onglet vide côté navigateur ; il est enregistré avec le premier champ
- *    ou séparateur qu'on y ajoute (les modales d'ajout visent l'onglet actif).
+ *  - + : crée un onglet vide côté navigateur (ajout mineur, sans confirmation) ; il est enregistré avec le
+ *    premier champ ou séparateur qu'on y ajoute (les modales d'ajout visent l'onglet actif).
+ *    En attendant, il est gardé en sessionStorage : il survit au rechargement de la page
+ *    (chaque modification enregistrée la recharge) et disparaît dès que le serveur le connaît.
  */
 export default class extends Controller {
     static targets = ['strip', 'tab', 'panel', 'empty', 'tabInput', 'tabName', 'renameForm', 'localTab'];
@@ -14,6 +16,8 @@ export default class extends Controller {
     static values = { storageKey: String, emptyLabel: String, initial: String };
 
     connect() {
+        // onglets vides créés plus tôt : remis avant de choisir l'onglet affiché (la colonne peut en demander un)
+        this._restoreLocalTabs();
         // onglet demandé par la colonne de gauche de l'éditeur (`?onglet=`) : il prime sur le dernier ouvert
         if (this.initialValue && this.tabTargets.some((t) => t.dataset.tab === this.initialValue)) this._store(this.initialValue);
         this._restore();
@@ -28,6 +32,7 @@ export default class extends Controller {
     }
 
     _restore() {
+        this._restoreLocalTabs();
         const tabs = this.tabTargets.map((t) => t.dataset.tab);
         const remembered = this._load();
         this._activate(tabs.includes(remembered) ? remembered : (tabs[0] ?? null));
@@ -42,19 +47,56 @@ export default class extends Controller {
         let name = this.emptyLabelValue;
         for (let i = 2; existing.has(name); i++) name = `${this.emptyLabelValue} ${i}`;
 
-        const tab = this.localTabTarget.content.firstElementChild.cloneNode(true);
-        this._setLocalName(tab, name);
-        this.stripTarget.insertBefore(tab, this.stripTarget.querySelector('.ftab-add'));
+        const tab = this._insertLocalTab(name);
+        this._saveLocalTabs();
         this._activate(name);
         this._openRename(tab);
     }
 
+    /** Onglet vide, pas encore enregistré : rien à perdre, pas de confirmation. */
     removeLocal(event) {
         const tab = event.currentTarget.closest('[data-tab]');
         const wasActive = tab.dataset.tab === this.active;
         tab.remove();
+        this._saveLocalTabs();
         if (wasActive) this._activate(this.tabTargets[0]?.dataset.tab ?? null);
     }
+
+    _insertLocalTab(name) {
+        const tab = this.localTabTarget.content.firstElementChild.cloneNode(true);
+        this._setLocalName(tab, name);
+        this.stripTarget.insertBefore(tab, this.stripTarget.querySelector('.ftab-add'));
+
+        return tab;
+    }
+
+    /** Onglets encore vides créés dans cette session : remis après chaque rechargement, oubliés une fois enregistrés. */
+    _restoreLocalTabs() {
+        if (!this.hasLocalTabTarget) return;
+        const server = new Set(this.tabTargets.filter((t) => !t.dataset.local).map((t) => t.dataset.tab));
+        const shown = new Set(this.tabTargets.filter((t) => t.dataset.local).map((t) => t.dataset.tab));
+        this._loadLocalTabs().filter((name) => !server.has(name) && !shown.has(name)).forEach((name) => this._insertLocalTab(name));
+        this.tabTargets.filter((t) => t.dataset.local && server.has(t.dataset.tab)).forEach((t) => t.remove());
+        this._saveLocalTabs();
+    }
+
+    _saveLocalTabs() {
+        const names = this.tabTargets.filter((t) => t.dataset.local).map((t) => t.dataset.tab);
+        try { sessionStorage.setItem(`${this.storageKeyValue}:local`, JSON.stringify(names)); } catch { /* stockage indisponible */ }
+        // la colonne de gauche de l'éditeur montre aussi ces onglets (cf. nav_local_tabs_controller)
+        window.dispatchEvent(new CustomEvent('form-tabs:local', { detail: { key: `${this.storageKeyValue}:local` } }));
+    }
+
+    _loadLocalTabs() {
+        try {
+            const names = JSON.parse(sessionStorage.getItem(`${this.storageKeyValue}:local`) ?? '[]');
+
+            return Array.isArray(names) ? names.filter((n) => typeof n === 'string' && n !== '') : [];
+        } catch {
+            return [];
+        }
+    }
+
 
     startRename(event) {
         this._openRename(event.currentTarget.closest('[data-tab]'));
@@ -79,6 +121,7 @@ export default class extends Controller {
                 const wasActive = tab.dataset.tab === this.active;
                 this._setLocalName(tab, name);
                 this._closeRename(tab);
+                this._saveLocalTabs();
                 if (wasActive) this._activate(name);
             } else {
                 this._store(name);

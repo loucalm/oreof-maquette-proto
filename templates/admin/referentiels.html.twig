@@ -20,7 +20,7 @@
                 <div class="text-xs font-bold uppercase tracking-wide text-primary-600">{{ 'admin.referentiels.libre_title'|trans({}, 'admin') }}</div>
                 <p class="text-xs mt-1 text-secondary-500">{{ 'admin.referentiels.libre_description'|trans({}, 'admin') }}</p>
             </div>
-            <a href="{{ path('referentiel_new') }}" data-turbo-frame="_top" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm shrink-0">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'admin.referentiels.new_button'|trans({}, 'admin') }}</a>
+            <a href="{{ path('referentiel_new') }}" data-turbo-frame="_top" class="app-button app-button--primary shrink-0">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'admin.referentiels.new_button'|trans({}, 'admin') }}</a>
         </div>
         {% for ref in libres %}
             <div class="rounded-lg border p-3 border-secondary-200">

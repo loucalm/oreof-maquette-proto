@@ -434,7 +434,9 @@ diplome:
     saved: 'Version %year% enregistrée.'
     version_created: 'Version %year% créée par copie de la précédente.'
     impact_title: '{1} Cette version s''applique à 1 formation|]1,Inf[ Cette version s''applique à %count% formations'
-    confirm_impact: 'Je confirme : la modification s''appliquera aux formations concernées.'
+    confirm_impact: 'Je confirme que mes modifications de ce diplôme s''appliquent aussitôt aux formations concernées.'
+    impact_hint: 'Cochez cette case avant de modifier le diplôme : chaque modification s''enregistre aussitôt, dans toutes les étapes.'
+    autosave: 'Enregistré automatiquement à chaque modification (si la saisie est valide).'
     impact_required: Cochez la confirmation d'impact pour enregistrer une version utilisée par des formations.
   flash:
     created: 'Type « %label% » créé.'

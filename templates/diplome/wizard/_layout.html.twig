@@ -69,9 +69,9 @@
                 {% block step_next %}
                     {% if next %}
                         {% if form is defined and form %}
-                            <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'diplome.wizard.next'|trans({}, 'diplome') }}</button>
+                            <button class="app-button app-button--primary">{{ 'diplome.wizard.next'|trans({}, 'diplome') }}</button>
                         {% else %}
-                            <a href="{{ path('diplome_wizard_step', {step: next}) }}" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'diplome.wizard.next'|trans({}, 'diplome') }}</a>
+                            <a href="{{ path('diplome_wizard_step', {step: next}) }}" class="app-button app-button--primary">{{ 'diplome.wizard.next'|trans({}, 'diplome') }}</a>
                         {% endif %}
                     {% endif %}
                 {% endblock %}

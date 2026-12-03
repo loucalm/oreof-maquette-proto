@@ -4,9 +4,10 @@
 {# ─── formulaire partagé pour ajouter/éditer un champ du formulaire associé ─── #}
 {# Les réglages affichés dépendent du type choisi : c'est le registre des types
    (App\FieldType, cf. fieldTypesConfig) qui dit lesquels, pas ce gabarit. #}
-{% macro fieldForm(action, field, referentiels, fieldTypes, fieldTypesConfig, submitLabel, togglableDefault, impactMsg = '') %}
+{% macro fieldForm(action, field, referentiels, fieldTypes, fieldTypesConfig, submitLabel, togglableDefault) %}
     <form method="post" action="{{ action }}" class="grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border p-3 border-secondary-200"
-          data-controller="field-config"
+          data-controller="field-config {{ field is null ? 'confirm' : 'autosave' }}"
+          {% if field is null %}data-confirm-message-value="Ajouter ce champ au formulaire ?"{% endif %}
           data-field-config-types-value="{{ fieldTypesConfig|json_encode }}"
           data-field-config-bounds-labels-value="{{ {
               value: ['node_type.edit.field_min_value'|trans({}, 'node_type'), 'node_type.edit.field_max_value'|trans({}, 'node_type'), 'node_type.edit.field_bounds_help_number'|trans({}, 'node_type')],
@@ -29,7 +30,6 @@
                 <input name="key" list="existing-field-keys" placeholder="{{ 'node_type.edit.field_key_placeholder'|trans({}, 'node_type') }}" class="fld mt-1 w-full">
             </label>
             <input type="hidden" name="tab" value="props" data-form-tabs-target="tabInput">
-            {% if impactMsg %}<label class="col-span-2 flex items-start gap-2 rounded-md bg-warning-50 p-2 text-sm"><input type="checkbox" name="confirmImpact" value="1" required data-impact-mirror> <span>{{ impactMsg }}</span></label>{% endif %}
         {% endif %}
         <label class="flex items-center gap-2 text-sm pt-4">
             <input type="checkbox" name="required" value="1" {{ (field.required ?? false) ? 'checked' }}>
@@ -79,9 +79,13 @@
             <input type="checkbox" name="togglable" value="1" {{ togglableDefault ? 'checked' }}>
             {{ 'node_type.edit.field_togglable_label'|trans({}, 'node_type') }}
         </label>
+        {% if field is null %}
         <div class="col-span-2 flex justify-end">
-            <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs">{{ submitLabel }}</button>
+            <button class="app-button app-button--soft app-button--xs">{{ submitLabel }}</button>
         </div>
+        {% else %}
+        <p class="col-span-2 text-[11px] text-secondary-500">{{ ux_icon('ph:lightning', {class: 'icon'}) }} Enregistré automatiquement à chaque modification.</p>
+        {% endif %}
     </form>
 {% endmacro %}
 
@@ -90,7 +94,7 @@
     {% set inputs = fields|filter(f => f.type != 'separator') %}
     {% set allInputs = [] %}
     {% for t, fs in form %}{% set allInputs = allInputs|merge(fs|filter(f => f.type != 'separator')) %}{% endfor %}
-    {% set fld = 'mt-1 w-full rounded-md border px-2 py-1.5 text-sm' %}
+    {% set fld = 'fld fld-sm mt-1 w-full' %}
     <details class="mt-3 rounded-md border border-secondary-200" {{ tabRules is not empty ? 'open' }}>
         <summary class="cursor-pointer px-3 py-2 text-sm font-medium text-primary-600">
             {{ ux_icon('ph:check-square-offset', {class: 'icon'}) }} {{ 'node_type.edit.rules_title'|trans({'%count%': tabRules|length}, 'node_type') }}
@@ -100,7 +104,8 @@
             {% for r in tabRules %}
                 <div class="flex items-start gap-2 rounded-md px-3 py-2 text-sm bg-secondary-50">
                     <span class="flex-1">{{ r.text }}{% if r.message %}<span class="block text-xs text-secondary-500">{{ 'node_type.edit.rule_message_shown'|trans({'%message%': r.message}, 'node_type') }}</span>{% endif %}</span>
-                    <form method="post" action="{{ path('node_type_rule_remove', {id: nodeType.id, ruleId: r.id}) }}">
+                    <form method="post" action="{{ path('node_type_rule_remove', {id: nodeType.id, ruleId: r.id}) }}"
+                          data-controller="confirm" data-confirm-message-value="Supprimer cette règle de validation ?">
                         <button class="text-xs text-danger-600 hover:underline">{{ 'common.remove'|trans({}, 'common') }}</button>
                     </form>
                 </div>
@@ -113,25 +118,25 @@
                 <div class="col-span-2 text-xs font-semibold">{{ 'node_type.edit.rule_required_if_title'|trans({}, 'node_type') }}</div>
                 <label class="block col-span-2">
                     <span class="fld-label">{{ 'node_type.edit.rule_field'|trans({}, 'node_type') }}</span>
-                    <select name="field" class="{{ fld }} border-secondary-200">
+                    <select name="field" class="{{ fld }}">
                         {% for f in inputs|filter(f => not f.required) %}<option value="{{ f.key }}">{{ f.label }}</option>{% endfor %}
                     </select>
                 </label>
                 <label class="block">
                     <span class="fld-label">{{ 'node_type.edit.rule_when_field'|trans({}, 'node_type') }}</span>
-                    <select name="whenField" class="{{ fld }} border-secondary-200">
+                    <select name="whenField" class="{{ fld }}">
                         {% for f in allInputs %}<option value="{{ f.key }}">{{ f.label }}</option>{% endfor %}
                     </select>
                 </label>
                 <label class="block">
                     <span class="fld-label">{{ 'node_type.edit.rule_when_op'|trans({}, 'node_type') }}</span>
-                    <select name="whenOp" class="{{ fld }} border-secondary-200">
+                    <select name="whenOp" class="{{ fld }}">
                         {% for op, lbl in constant('App\\Validation\\ValidationRule::OPERATORS') %}<option value="{{ op }}">{{ lbl }}</option>{% endfor %}
                     </select>
                 </label>
                 <label class="block col-span-2">
                     <span class="fld-label">{{ 'node_type.edit.rule_when_value'|trans({}, 'node_type') }}</span>
-                    <input name="whenValue" list="rule-values-{{ tab }}" placeholder="{{ 'node_type.edit.rule_when_value_placeholder'|trans({}, 'node_type') }}" class="{{ fld }} border-secondary-200">
+                    <input name="whenValue" list="rule-values-{{ tab }}" placeholder="{{ 'node_type.edit.rule_when_value_placeholder'|trans({}, 'node_type') }}" class="{{ fld }}">
                     <datalist id="rule-values-{{ tab }}">
                         {% for f in allInputs %}
                             {% for v, l in (f.referentielKey ? referentiel(f.referentielKey) : f.options) %}<option value="{{ v }}">{{ f.label }} : {{ l }}</option>{% endfor %}
@@ -140,10 +145,10 @@
                 </label>
                 <label class="block col-span-2">
                     <span class="fld-label">{{ 'node_type.edit.rule_message'|trans({}, 'node_type') }}</span>
-                    <input name="message" placeholder="{{ 'node_type.edit.rule_message_placeholder'|trans({}, 'node_type') }}" class="{{ fld }} border-secondary-200">
+                    <input name="message" placeholder="{{ 'node_type.edit.rule_message_placeholder'|trans({}, 'node_type') }}" class="{{ fld }}">
                 </label>
                 <div class="col-span-2 flex justify-end">
-                    <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs">{{ 'node_type.edit.rule_add_button'|trans({}, 'node_type') }}</button>
+                    <button class="app-button app-button--soft app-button--xs">{{ 'node_type.edit.rule_add_button'|trans({}, 'node_type') }}</button>
                 </div>
             </form>
 
@@ -157,9 +162,9 @@
                         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="fields[]" value="{{ f.key }}"> {{ f.label }}</label>
                     {% endfor %}
                 </div>
-                <input name="message" placeholder="{{ 'node_type.edit.rule_message_placeholder'|trans({}, 'node_type') }}" class="{{ fld }} border-secondary-200">
+                <input name="message" placeholder="{{ 'node_type.edit.rule_message_placeholder'|trans({}, 'node_type') }}" class="{{ fld }}">
                 <div class="flex justify-end">
-                    <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs">{{ 'node_type.edit.rule_add_button'|trans({}, 'node_type') }}</button>
+                    <button class="app-button app-button--soft app-button--xs">{{ 'node_type.edit.rule_add_button'|trans({}, 'node_type') }}</button>
                 </div>
             </form>
         </div>
@@ -214,8 +219,8 @@
     {# ─── aperçu dans une vraie formation ─── #}
     {% if isParam %}
         {% if previewable|default(false) %}
-        <form method="post" action="{{ path('node_type_preview', {id: nodeType.id}) }}" target="_blank" class="mb-3 flex justify-end">
-            <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ ux_icon('ph:eye', {class: 'icon'}) }} {{ 'diplome.wizard.formulaires.preview'|trans({}, 'diplome') }} ↗</button>
+        <form method="post" action="{{ path('node_type_preview', {id: nodeType.id}) }}" target="_blank" data-impact-free class="mb-3 flex justify-end">
+            <button class="app-button app-button--soft">{{ ux_icon('ph:eye', {class: 'icon'}) }} {{ 'diplome.wizard.formulaires.preview'|trans({}, 'diplome') }} ↗</button>
         </form>
         {% endif %}
     {% endif %}
@@ -231,8 +236,8 @@
                 {% for f in missingOriginFields %}
                     <li data-missing="{{ f.key }}" class="flex items-center justify-between gap-2">
                         <span>{{ f.label }} <code class="text-xs text-secondary-500">{{ f.key }}</code></span>
-                        <form method="post" action="{{ path('node_type_origin_field_add', {id: nodeType.id, key: f.key}) }}">
-                            {% if concerned is not empty %}<input type="hidden" name="confirmImpact" value="1">{% endif %}
+                        <form method="post" action="{{ path('node_type_origin_field_add', {id: nodeType.id, key: f.key}) }}"
+                              data-controller="confirm" data-confirm-message-value="Ajouter « {{ f.label }} » à ce formulaire ?">
                             <button class="inline-flex items-center gap-1 rounded-md border border-secondary-300 bg-white px-2 py-1 text-xs font-medium text-secondary-700 hover:bg-secondary-100">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'common.add'|trans({}, 'common') }}</button>
                         </form>
                     </li>
@@ -242,7 +247,7 @@
     {% endif %}
 
 
-    <form data-properties method="post" action="{{ isNew ? path('node_type_new') : path('node_type_edit', {id: nodeType.id}) }}" {{ isNew ? 'data-turbo-frame="_top"' }} class="rounded-xl border bg-white p-5 space-y-4 mb-5 border-secondary-200">
+    <form data-properties method="post" action="{{ isNew ? path('node_type_new') : path('node_type_edit', {id: nodeType.id}) }}" {{ isNew ? 'data-turbo-frame="_top"' : 'data-controller="autosave"' }} class="rounded-xl border bg-white p-5 space-y-4 mb-5 border-secondary-200">
         <div class="text-xs font-bold uppercase tracking-wide text-primary-600">{{ 'node_type.edit.properties_title'|trans({}, 'node_type') }}</div>
         <div class="grid grid-cols-3 gap-3">
             <label class="block col-span-2">
@@ -252,15 +257,15 @@
             <div class="block relative" data-controller="icon-picker">
                 <label for="node-type-icon" class="text-xs font-medium">{{ 'node_type.edit.icon_field'|trans({}, 'node_type') }}</label>
                 <div class="mt-1 flex items-stretch gap-1">
-                    <button type="button" class="icon-picker-trigger" data-action="icon-picker#toggle" title="{{ 'node_type.edit.icon_pick'|trans({}, 'node_type') }}" aria-label="{{ 'node_type.edit.icon_pick'|trans({}, 'node_type') }}">
+                    <button type="button" class="icon-picker-trigger" data-impact-gate data-action="icon-picker#toggle" title="{{ 'node_type.edit.icon_pick'|trans({}, 'node_type') }}" aria-label="{{ 'node_type.edit.icon_pick'|trans({}, 'node_type') }}">
                         <span data-icon-picker-target="preview"></span>
                     </button>
-                    <input id="node-type-icon" name="icon" value="{{ nodeType.icon ?? '' }}" placeholder="ph:puzzle-piece" data-icon-picker-target="input" data-action="input->icon-picker#refreshPreview" class="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm border-secondary-200">
+                    <input id="node-type-icon" name="icon" value="{{ nodeType.icon ?? '' }}" placeholder="ph:puzzle-piece" data-icon-picker-target="input" data-action="input->icon-picker#refreshPreview" class="fld min-w-0 flex-1">
                 </div>
                 <span class="text-[11px] text-secondary-500">{{ 'node_type.edit.icon_help'|trans({'%link%': '<a href="https://icones.js.org/collection/ph" target="_blank" class="underline">Phosphor</a>', '%example%': '<code>ph:calendar</code>'}, 'node_type')|raw }}</span>
-                <div class="icon-picker-panel" data-icon-picker-target="panel" data-action="keydown->icon-picker#keydown" hidden>
+                <div class="icon-picker-panel" data-impact-free data-autosave-skip data-icon-picker-target="panel" data-action="keydown->icon-picker#keydown" hidden>
                     <div class="flex gap-2">
-                        <input type="search" data-icon-picker-target="search" data-action="input->icon-picker#search" placeholder="{{ 'node_type.edit.icon_search'|trans({}, 'node_type') }}" class="min-w-0 flex-1 rounded-md border px-2 py-1.5 text-sm border-secondary-200">
+                        <input type="search" data-icon-picker-target="search" data-action="input->icon-picker#search" placeholder="{{ 'node_type.edit.icon_search'|trans({}, 'node_type') }}" class="fld fld-sm min-w-0 flex-1">
                         <select data-icon-picker-target="weight" data-action="icon-picker#render" class="fld fld-sm" aria-label="{{ 'node_type.edit.icon_weight'|trans({}, 'node_type') }}">
                             <option value="">Normal</option>
                             <option value="-bold">Gras</option>
@@ -275,7 +280,7 @@
                 </div>
             </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid gap-3">
             {# Clé = identifiant technique (référencé par les formations, templates, champs) : générée
                depuis le libellé et unique ; seul le super-administrateur peut la saisir ou la changer. #}
             {% if is_super_admin() %}
@@ -291,11 +296,6 @@
                     <span class="text-[11px] text-secondary-500">{{ 'node_type.edit.key_help'|trans({}, 'node_type') }}</span>
                 </div>
             {% endif %}
-            <label class="block">
-                <span class="fld-label">{{ 'node_type.edit.position_field'|trans({}, 'node_type') }}</span>
-                <input type="number" name="position" value="{{ nodeType.position ?? 0 }}" class="fld mt-1 w-full">
-                <span class="text-[11px] text-secondary-500">{{ 'node_type.edit.position_help'|trans({}, 'node_type') }}</span>
-            </label>
         </div>
 
         {% if not isParam %}
@@ -349,10 +349,14 @@
         </fieldset>
         {% endif %}
 
+        {% if isNew %}
         <div class="flex gap-2 pt-1">
-            <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'common.save'|trans({}, 'common') }}</button>
-            <a href="{{ retour ?: path('node_type_index') }}" data-turbo-frame="_top" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'common.cancel'|trans({}, 'common') }}</a>
+            <button class="app-button app-button--primary">{{ 'common.save'|trans({}, 'common') }}</button>
+            <a href="{{ retour ?: path('node_type_index') }}" data-turbo-frame="_top" class="app-button app-button--soft">{{ 'common.cancel'|trans({}, 'common') }}</a>
         </div>
+        {% else %}
+        <p class="text-[11px] text-secondary-500" data-autosave-note>{{ ux_icon('ph:lightning', {class: 'icon'}) }} Enregistré automatiquement à chaque modification.</p>
+        {% endif %}
     </form>
 
     {% if not isNew %}
@@ -365,7 +369,6 @@
 
         {# ─── onglets du formulaire en haut des champs : clic = afficher, ←/→ = déplacer, crayon = renommer,
              poubelle = supprimer (retire ses champs du formulaire), + = nouvel onglet (enregistré au premier champ ajouté) ─── #}
-        {% set impactMsg = concerned is not empty ? 'node_type.edit.impact_confirm'|trans({'%count%': concerned|length}, 'node_type') : '' %}
         {# 2 colonnes : onglets puis champs de l'onglet (un clic surligne le champ) | propriétés du champ sélectionné #}
         <div data-controller="form-tabs field-props"
              data-form-tabs-storage-key-value="node-type-tab-{{ nodeType.id }}"
@@ -397,7 +400,7 @@
                                     </form>
                                 {% endif %}
                                 {% if editable %}
-                                    <button type="button" class="ftab-icon" data-action="form-tabs#startRename" title="Renommer l'onglet" aria-label="Renommer l'onglet « {{ tab }} »">{{ ux_icon('ph:pencil-simple', {class: 'icon'}) }}</button>
+                                    <button type="button" class="ftab-icon" data-impact-gate data-action="form-tabs#startRename" title="Renommer l'onglet" aria-label="Renommer l'onglet « {{ tab }} »">{{ ux_icon('ph:pencil-simple', {class: 'icon'}) }}</button>
                                     <form method="post" action="{{ path('node_type_tab_remove', {id: nodeType.id, tab: tab}) }}" class="contents"
                                           data-controller="confirm" data-confirm-message-value="Supprimer l'onglet « {{ tab }} » ? Ses {{ fields|length }} élément(s) seront retirés de ce formulaire.">
                                         <button class="ftab-icon ftab-icon-danger" title="Supprimer l'onglet" aria-label="Supprimer l'onglet « {{ tab }} »">{{ ux_icon('ph:trash', {class: 'icon'}) }}</button>
@@ -421,7 +424,7 @@
                                 </div>
                             </div>
                         </template>
-                        <button type="button" class="ftab-add" data-action="form-tabs#add">{{ ux_icon('ph:plus', {class: 'icon'}) }} Ajouter un onglet</button>
+                        <button type="button" class="ftab-add" data-impact-gate data-action="form-tabs#add">{{ ux_icon('ph:plus', {class: 'icon'}) }} Ajouter un onglet</button>
                     {% endif %}
                 </div>
             </nav>
@@ -436,11 +439,16 @@
                                 {% if f.type == 'separator' %}
                                     <div class="flex items-center gap-2 rounded-md border px-3 py-2 border-secondary-200 bg-secondary-50">
                                         <span class="text-[11px] uppercase tracking-wide shrink-0 text-secondary-500">{{ 'node_type.edit.separator_pill'|trans({}, 'node_type') }}</span>
-                                        <form method="post" action="{{ path('node_type_field_edit', {id: nodeType.id, fieldId: f.id}) }}" class="flex-1 flex items-center gap-2">
-                                            <input name="label" value="{{ f.label }}" class="fld fld-sm flex-1">
-                                            <button class="text-xs hover:underline shrink-0">{{ 'common.save'|trans({}, 'common') }}</button>
+                                        {% if sharedDefinitions|default(false) %}
+                                            {# copie d'un formulaire de structure : le libellé du séparateur est commun à tous les diplômes #}
+                                            <span class="flex-1 text-sm font-medium">{{ f.label }}</span>
+                                        {% else %}
+                                        <form method="post" action="{{ path('node_type_field_edit', {id: nodeType.id, fieldId: f.id}) }}" data-controller="autosave" class="flex-1 flex items-center gap-2">
+                                            <input name="label" value="{{ f.label }}" required class="fld fld-sm flex-1" aria-label="Libellé du séparateur">
                                         </form>
-                                        <form method="post" action="{{ path('node_type_field_remove', {id: nodeType.id, fieldId: f.id}) }}" class="shrink-0">
+                                        {% endif %}
+                                        <form method="post" action="{{ path('node_type_field_remove', {id: nodeType.id, fieldId: f.id}) }}" class="shrink-0"
+                                              data-controller="confirm" data-confirm-message-value="Supprimer le séparateur « {{ f.label }} » ?">
                                             <button class="inline-flex h-7 w-7 items-center justify-center rounded hover:bg-secondary-200 text-danger-600" title="{{ 'common.remove'|trans({}, 'common') }}" aria-label="{{ 'common.remove'|trans({}, 'common') }}">{{ ux_icon('ph:trash', {class: 'icon'}) }}</button>
                                         </form>
                                     </div>
@@ -522,7 +530,7 @@
         <div class="flex flex-wrap gap-2">
             {# ── modale « Ajouter un champ » ── #}
             <div data-controller="modal" class="flex-1 min-w-[200px]">
-                <button type="button" data-action="modal#open" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm w-full">
+                <button type="button" data-impact-gate data-action="modal#open" class="app-button app-button--soft w-full">
                     {{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'node_type.edit.add_field_button'|trans({}, 'node_type') }}
                 </button>
                 <dialog data-modal-target="dialog" data-action="click->modal#clickOutside"
@@ -531,10 +539,10 @@
                         <h3 class="text-lg font-bold">{{ 'node_type.edit.add_field_button'|trans({}, 'node_type') }}</h3>
                         <p class="text-sm text-secondary-500">Onglet : <strong data-form-tabs-target="tabName">props</strong></p>
                         <datalist id="existing-field-keys">{% for f in catalog %}<option value="{{ f.key }}">{% endfor %}</datalist>
-                        {{ ui.fieldForm(path('node_type_field_add', {id: nodeType.id}), null, referentiels, fieldTypes, fieldTypesConfig, 'node_type.edit.add_field_button'|trans({}, 'node_type'), true, impactMsg) }}
+                        {{ ui.fieldForm(path('node_type_field_add', {id: nodeType.id}), null, referentiels, fieldTypes, fieldTypesConfig, 'node_type.edit.add_field_button'|trans({}, 'node_type'), true) }}
                         <p class="text-[11px] text-secondary-500">{{ 'node_type.edit.add_field_reuse_help'|trans({}, 'node_type') }}</p>
                         <div class="flex justify-end">
-                            <button type="button" data-action="modal#close" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'common.cancel'|trans({}, 'common') }}</button>
+                            <button type="button" data-action="modal#close" class="app-button app-button--soft">{{ 'common.cancel'|trans({}, 'common') }}</button>
                         </div>
                     </div>
                 </dialog>
@@ -542,7 +550,7 @@
 
             {# ── modale « Ajouter un séparateur » ── #}
             <div data-controller="modal" class="flex-1 min-w-[200px]">
-                <button type="button" data-action="modal#open" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm w-full">
+                <button type="button" data-impact-gate data-action="modal#open" class="app-button app-button--soft w-full">
                     {{ ux_icon('ph:minus', {class: 'icon'}) }} {{ 'node_type.edit.add_separator_button'|trans({}, 'node_type') }}
                 </button>
                 <dialog data-modal-target="dialog" data-action="click->modal#clickOutside"
@@ -551,14 +559,13 @@
                         <h3 class="text-lg font-bold">{{ 'node_type.edit.add_separator_button'|trans({}, 'node_type') }}</h3>
                         <input type="hidden" name="tab" value="props" data-form-tabs-target="tabInput">
                         <p class="text-sm text-secondary-500">Onglet : <strong data-form-tabs-target="tabName">props</strong></p>
-                        {% if concerned is not empty %}<label class="flex items-start gap-2 rounded-md bg-warning-50 p-2 text-sm"><input type="checkbox" name="confirmImpact" value="1" required data-impact-mirror> <span>{{ impactMsg }}</span></label>{% endif %}
                         <label class="block">
                             <span class="fld-label">{{ 'node_type.edit.field_label_field'|trans({}, 'node_type') }}</span>
                             <input name="label" required placeholder="{{ 'node_type.edit.separator_label_placeholder'|trans({}, 'node_type') }}" class="fld mt-1 w-full">
                         </label>
                         <div class="flex justify-end gap-2 pt-1">
-                            <button type="button" data-action="modal#close" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'common.cancel'|trans({}, 'common') }}</button>
-                            <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'node_type.edit.add_separator_button'|trans({}, 'node_type') }}</button>
+                            <button type="button" data-action="modal#close" class="app-button app-button--soft">{{ 'common.cancel'|trans({}, 'common') }}</button>
+                            <button class="app-button app-button--primary">{{ 'node_type.edit.add_separator_button'|trans({}, 'node_type') }}</button>
                         </div>
                     </form>
                 </dialog>
@@ -597,7 +604,6 @@
                                 </label>
                             {% elseif isParam %}
                                 <form method="post" action="{{ path('node_type_field_lock', {id: nodeType.id, fieldId: f.id}) }}">
-                                    {% if concerned is not empty %}<input type="hidden" name="confirmImpact" value="1">{% endif %}
                                     <label class="flex items-start gap-2 text-sm text-secondary-800">
                                         <input type="checkbox" data-socle-toggle {{ inSocle ? 'checked' }} onchange="this.form.requestSubmit()" class="mt-0.5">
                                         <span>{{ ux_icon('ph:lock-simple', {class: 'icon'}) }} {{ 'node_type.edit.socle_label'|trans({}, 'node_type') }}<small class="block text-xs text-secondary-500">{{ 'node_type.edit.socle_base_help'|trans({}, 'node_type') }}</small></span>
@@ -630,16 +636,18 @@
                     {% else %}
                         <p class="mt-2 text-sm text-secondary-600">{{ 'node_type.edit.usage_none'|trans({}, 'node_type') }}</p>
                     {% endif %}
-                    {% if concerned is not empty %}
-                        <label class="mt-3 flex items-start gap-2 text-sm text-secondary-800">
-                            <input type="checkbox" data-impact-confirm class="mt-0.5">
+                    {# intégré dans la page d'un diplôme : la case de la page vaut pour toute la version #}
+                    {% if concerned is not empty and frameId|default('') != 'forms-editor' %}
+                        <label class="mt-3 flex items-start gap-2 rounded-md p-1 text-sm text-secondary-800">
+                            <input type="checkbox" id="impact-confirm-{{ nodeType.id }}" data-impact-confirm class="mt-0.5">
                             <span>{{ 'node_type.edit.impact_confirm'|trans({'%count%': concerned|length}, 'node_type') }}</span>
                         </label>
+                        <p data-impact-hint hidden class="mt-1 text-xs font-semibold text-danger-700">Cochez cette case avant de modifier le formulaire : chaque modification s’enregistre aussitôt.</p>
                     {% endif %}
                 </div>
             {% endif %}
             {% if deletable %}
-                <form method="post" action="{{ path('node_type_delete', {id: nodeType.id}) }}" data-turbo-frame="_top" data-delete-form
+                <form method="post" action="{{ path('node_type_delete', {id: nodeType.id}) }}" data-turbo-frame="_top" data-delete-form data-impact-free
                       data-controller="confirm" data-confirm-message-value="{{ 'node_type.index.delete_confirm'|trans({'%label%': nodeType.label}, 'node_type') }}"
                       class="flex flex-wrap items-center justify-between gap-2 {{ isParam ? 'border-t border-danger-200 pt-3' }}">
                     <span class="text-sm text-secondary-700">{{ 'node_type.edit.delete_help'|trans({}, 'node_type') }}</span>

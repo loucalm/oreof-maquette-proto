@@ -56,8 +56,7 @@ final class NewFormCreator
             $form = (new NodeType($this->uniqueKey('param_'.str_replace('-', '_', $entry).'_'.$fiche.'__'.$suffix), self::LABEL))
                 ->setFamily(NodeFamily::Parameter)
                 ->setScope(FormScope::from($fiche))
-                ->setIcon('ph:note-pencil')
-                ->setPosition(200);
+                ->setIcon('ph:note-pencil');
             if (null !== $version) {
                 $form->setOwnerVersion($version);
             }

@@ -72,7 +72,7 @@ final class FormsCanvasEditTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->versionPath());
         $form = $crawler->filter('dialog[data-new-entry] form[data-new="ecran"]')->form();
         $form['builtin']->select($key);
-        $this->client->submit($form);
+        $this->submitConfirmed($form);
         self::assertResponseRedirects();
         self::assertFalse($this->entry('formation', $key)->hidden);
     }
@@ -96,7 +96,7 @@ final class FormsCanvasEditTest extends WebTestCase
         self::assertNotContains('param_presentation_parcours', $options);
 
         $form['source']->select('param_presentation_formation__m_2026');
-        $this->client->submit($form);
+        $this->submitConfirmed($form);
         self::assertResponseRedirects();
 
         $this->em->clear();
@@ -146,9 +146,26 @@ final class FormsCanvasEditTest extends WebTestCase
     private function submitEntry(string $key, string $action): void
     {
         $crawler = $this->client->request('GET', $this->versionPath());
-        $this->client->submit($crawler->filter(sprintf('[data-nav-group="forms"] [data-entry="%s"] form[data-entry-action="%s"]', $key, $action))->form());
+        $this->submitConfirmed($crawler->filter(sprintf('[data-nav-group="forms"] [data-entry="%s"] form[data-entry-action="%s"]', $key, $action))->form());
         self::assertResponseRedirects();
     }
+
+    public function testEntryActionOfUsedVersionNeedsImpactConfirmation(): void
+    {
+        $before = $this->entryKeys('formation');
+        $crawler = $this->client->request('GET', $this->versionPath());
+        $this->client->submit($crawler->filter('[data-nav-group="forms"] [data-entry="presentation"] form[data-entry-action="up"]')->form());
+
+        self::assertResponseRedirects();
+        self::assertSame($before, $this->entryKeys('formation'), 'sans confirmation, rien ne change');
+    }
+
+    /** Envoi d'un formulaire de la page avec la confirmation d'impact cochée en haut de page (ajoutée par le navigateur). */
+    private function submitConfirmed(\Symfony\Component\DomCrawler\Form $form): void
+    {
+        $this->client->request($form->getMethod(), $form->getUri(), $form->getPhpValues() + ['confirmImpact' => '1']);
+    }
+
 
     /** @return list<string> */
     private function navEntries(Crawler $page): array

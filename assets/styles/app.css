@@ -175,8 +175,10 @@ body {
 
 /* ─── champs de formulaire (style maquette) ─── */
 /* repris de form_theme_v2 : fond gris clair, texte gras, angles peu arrondis */
+/* largeur par défaut dans une couche : un utilitaire de largeur (w-24, w-56…) passé avec `fld` l'emporte */
+@layer components { .fld { width: 100%; } }
 .fld {
-    width: 100%; border: 1px solid var(--sec-200); border-radius: .125rem;
+    border: 1px solid var(--sec-200); border-radius: .125rem;
     padding: .5rem; font-size: 14px; font-weight: 700; color: var(--sec-800); background: var(--sec-50);
     transition: border-color .15s, box-shadow .15s;
 }
@@ -813,3 +815,16 @@ fieldset.synced-lock .fld-label { color: #94a3b8; }
 .panel-action--warning { color: var(--color-warning-700, #b45309); }
 .panel-action--success { color: var(--color-success-700, #15803d); }
 .panel-action--purple { color: #9333ea; }
+
+/* Confirmation d'impact : la case clignote quand on tente de modifier sans l'avoir cochée */
+@keyframes impact-attention {
+    0%, 100% { box-shadow: 0 0 0 0 transparent; background-color: transparent; }
+    20%, 60% { box-shadow: 0 0 0 3px var(--color-danger-400, #f87171); background-color: var(--color-danger-100, #fee2e2); }
+}
+.impact-attention { animation: impact-attention 1.6s ease-in-out 1; }
+@media (prefers-reduced-motion: reduce) {
+    .impact-attention { animation: none; box-shadow: 0 0 0 3px var(--color-danger-400, #f87171); }
+}
+
+/* Colonne de l'éditeur : onglet créé mais encore vide (pas encore enregistré) */
+.dnav-tab-local { font-style: italic; }

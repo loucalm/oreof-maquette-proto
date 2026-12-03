@@ -35,7 +35,6 @@ final class FormCopier
             ->setKind($source->getKind())
             ->setScope($source->getScope())
             ->setIcon($source->getIcon())
-            ->setPosition($source->getPosition())
             ->setEctsTarget($source->getEctsTarget())
             ->setOrigin($source)
             ->setOwnerVersion($owner)
@@ -60,7 +59,6 @@ final class FormCopier
             ->setKind($source->getKind())
             ->setScope($source->getScope())
             ->setIcon($source->getIcon())
-            ->setPosition($source->getPosition())
             ->setEctsTarget($source->getEctsTarget());
         $this->write($form, $this->snapshot($source));
         $this->em->persist($form);

@@ -61,7 +61,7 @@
                 <option value="consolidation" {{ filters.statut == 'consolidation' ? 'selected' }}>{{ 'offre.filter.consolidation'|trans({}, 'offre') }}</option>
                 <option value="anomalie" {{ filters.statut == 'anomalie' ? 'selected' }}>{{ 'offre.filter.anomalie'|trans({}, 'offre') }}</option>
             </select>
-            <noscript><button class="rounded-lg border px-3 py-2 text-sm border-secondary-200">{{ 'offre.filter.apply'|trans({}, 'offre') }}</button></noscript>
+            <noscript><button class="app-button app-button--soft">{{ 'offre.filter.apply'|trans({}, 'offre') }}</button></noscript>
             <a href="{{ path('offre_index') }}" class="text-sm text-secondary-500 hover:underline">{{ 'offre.filter.clear'|trans({}, 'offre') }}</a>
         </form>
 
@@ -149,7 +149,7 @@
                                 <div class="flex flex-wrap gap-1">{{ o.statut(row.statut) }} {{ o.documents(row) }}</div>
                             </td>
                             <td class="px-4 py-3 align-top text-right whitespace-nowrap">
-                                <a href="{{ path('offre_configure', {id: f.id}) }}" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-2 py-1 text-xs">{{ ux_icon('ph:sliders-horizontal', {class: 'icon'}) }} {{ 'offre.configure'|trans({}, 'offre') }}</a>
+                                <a href="{{ path('offre_configure', {id: f.id}) }}" class="app-button app-button--primary app-button--xs">{{ ux_icon('ph:sliders-horizontal', {class: 'icon'}) }} {{ 'offre.configure'|trans({}, 'offre') }}</a>
                             </td>
                         </tr>
                         {% for p in row.parcours %}

@@ -36,8 +36,7 @@ class NodeTypeRepository extends ServiceEntityRepository implements ResetInterfa
     public function findAllOrdered(): array
     {
         return $this->ordered ??= $this->createQueryBuilder('t')
-            ->orderBy('t.position', 'ASC')
-            ->addOrderBy('t.label', 'ASC')
+            ->orderBy('t.id', 'ASC')
             ->getQuery()
             ->getResult();
     }

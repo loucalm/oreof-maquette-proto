@@ -467,6 +467,17 @@
     @apply px-4 py-3;
   }
 
+  /* Boutons courants des formulaires du proto : même rendu que le composant Button
+     (plein primaire, doux secondaire), pour les <button> qui portent des attributs
+     conditionnels (form, name, disabled…) que le composant ne prend pas */
+  .app-button {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md border font-medium transition-colors px-3 py-1.5 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .app-button--primary { @apply border-transparent bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500; }
+  .app-button--soft { @apply border-secondary-300 bg-secondary-50 text-secondary-600 hover:bg-secondary-100 hover:text-secondary-800 focus-visible:ring-secondary-400; }
+  .app-button--xs { @apply px-2 py-1 text-xs; }
+
   /* Champs de saisie (form_theme_v2) */
   .app-input {
     @apply w-full rounded-lg border border-secondary-200 bg-white px-3 py-2 text-sm text-text placeholder:text-secondary-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 focus:outline-none;

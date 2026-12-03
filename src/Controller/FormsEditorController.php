@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Diplome\VersionUsage;
 use App\Entity\TypeDiplome;
 use App\Entity\TypeDiplomeVersion;
 use App\Formulaire\Editor\CanvasEditor;
@@ -20,7 +21,8 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
  * Organisation d'une fiche depuis la colonne de l'éditeur de formulaires, dans le modèle de base
  * (administration) ou dans un type de diplôme : « + Nouveau » (formulaire vide, copie d'un
  * formulaire, écran intégré masqué) et actions sur une entrée (monter, descendre, masquer,
- * afficher, retirer). Chaque action est enregistrée aussitôt.
+ * afficher, retirer). Chaque action est enregistrée aussitôt ; dans un type de diplôme utilisé par des
+ * formations, seulement avec la confirmation d'impact (`confirmImpact`), comme les autres étapes.
  */
 final class FormsEditorController extends AbstractController
 {
@@ -32,6 +34,7 @@ final class FormsEditorController extends AbstractController
         private readonly CanvasEditor $editor,
         private readonly NodeTypeRepository $types,
         private readonly TypeDiplomeVersionRepository $versions,
+        private readonly VersionUsage $usage,
     ) {
     }
 
@@ -46,7 +49,9 @@ final class FormsEditorController extends AbstractController
     #[IsCsrfTokenValid(DiplomeController::CSRF_ID, tokenKey: DiplomeController::CSRF_FIELD)]
     public function newVersion(TypeDiplome $type, int $versionId, string $fiche, Request $request): RedirectResponse
     {
-        return $this->add($this->version($type, $versionId), $fiche, $request);
+        $version = $this->version($type, $versionId);
+
+        return $this->impactRefusal($version, $fiche, $request) ?? $this->add($version, $fiche, $request);
     }
 
     #[Route('/administration/formulaires/{fiche}/entrees/{entry}/{action}', name: 'forms_editor_entry', requirements: ['fiche' => self::FICHES, 'action' => self::ACTIONS], methods: ['POST'])]
@@ -58,9 +63,22 @@ final class FormsEditorController extends AbstractController
 
     #[Route('/diplomes/{id}/versions/{versionId}/formulaires/{fiche}/entrees/{entry}/{action}', name: 'diplome_forms_entry', requirements: ['id' => '\d+', 'versionId' => '\d+', 'fiche' => self::FICHES, 'action' => self::ACTIONS], methods: ['POST'])]
     #[IsCsrfTokenValid(DiplomeController::CSRF_ID, tokenKey: DiplomeController::CSRF_FIELD)]
-    public function entryVersion(TypeDiplome $type, int $versionId, string $fiche, string $entry, string $action): RedirectResponse
+    public function entryVersion(TypeDiplome $type, int $versionId, string $fiche, string $entry, string $action, Request $request): RedirectResponse
     {
-        return $this->entry($this->version($type, $versionId), $fiche, $entry, $action);
+        $version = $this->version($type, $versionId);
+
+        return $this->impactRefusal($version, $fiche, $request) ?? $this->entry($version, $fiche, $entry, $action);
+    }
+
+    /** Version utilisée par des formations : une modification de sa fiche n'est faite qu'avec la confirmation d'impact. */
+    private function impactRefusal(TypeDiplomeVersion $version, string $fiche, Request $request): ?RedirectResponse
+    {
+        if ($request->request->getBoolean('confirmImpact') || [] === $this->usage->formationsUsing($version)) {
+            return null;
+        }
+        $this->addFlash('error', 'Cochez la confirmation d’impact, en haut de la page, avant de modifier ce diplôme.');
+
+        return $this->back($version, $fiche, null);
     }
 
     private function add(?TypeDiplomeVersion $version, string $fiche, Request $request): RedirectResponse

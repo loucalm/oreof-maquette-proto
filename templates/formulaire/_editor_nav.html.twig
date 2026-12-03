@@ -57,8 +57,13 @@
                 </div>
             {% endif %}
         </div>
-        {% if item.editable and item.tabKeys is not empty %}
-            <div data-nav-tabs class="dnav-tabs">
+        {% if item.editable and item.form %}
+            {# onglets du formulaire ; ceux créés dans l'éditeur mais encore vides sont ajoutés par nav-local-tabs #}
+            <div data-nav-tabs class="dnav-tabs" {{ item.tabKeys is empty ? 'hidden' }}
+                 data-controller="nav-local-tabs"
+                 data-nav-local-tabs-key-value="node-type-tab-{{ item.form.id }}:local"
+                 data-nav-local-tabs-href-value="{{ path(route, params|merge({vue: item.vue, onglet: '__ONGLET__'})) }}"
+                 data-nav-local-tabs-current-value="{{ current ? onglet : '' }}">
                 {% for tab in item.tabKeys %}
                     {% set on = current and onglet == tab %}
                     <a href="{{ path(route, params|merge({vue: item.vue, onglet: tab})) }}" data-nav-tab="{{ tab }}" class="dnav-tab {{ on ? 'dnav-tab-current' }}" {{ on ? 'aria-current="page"' }}>{{ tab }}</a>
@@ -75,7 +80,7 @@
     {% set hiddenBuiltins = items|filter(i => i.builtin and i.hidden) %}
     {% set action = path(edit.new, edit.params|merge({fiche: niveau})) %}
     <div data-controller="modal">
-        <button type="button" data-action="modal#open" data-new-open class="dnav-item dnav-add">{{ ux_icon('ph:plus', {class: 'icon'}) }}<span class="dnav-item-label">{{ (t ~ 'button')|trans({}, 'diplome') }}</span></button>
+        <button type="button" data-impact-gate data-action="modal#open" data-new-open class="dnav-item dnav-add">{{ ux_icon('ph:plus', {class: 'icon'}) }}<span class="dnav-item-label">{{ (t ~ 'button')|trans({}, 'diplome') }}</span></button>
         <dialog data-new-entry data-modal-target="dialog" data-action="click->modal#clickOutside" class="rounded-2xl border-0 p-0 w-[min(520px,92vw)] backdrop:bg-black/40" aria-labelledby="new-entry-title">
             <div class="border-b border-secondary-100 p-5">
                 <h3 id="new-entry-title" class="text-lg font-bold">{{ (t ~ 'title')|trans({}, 'diplome') }}</h3>

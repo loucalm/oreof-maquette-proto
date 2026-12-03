@@ -45,7 +45,7 @@
                 {% for name, value in pending.params %}
                     <input type="hidden" name="{{ name }}" value="{{ value }}">
                 {% endfor %}
-                <button type="submit" name="confirmImpact" value="1" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'fiche_matiere.impact.confirm'|trans({}, 'fiche_matiere') }}</button>
+                <button type="submit" name="confirmImpact" value="1" class="app-button app-button--primary">{{ 'fiche_matiere.impact.confirm'|trans({}, 'fiche_matiere') }}</button>
             </form>
         </div>
         {% endif %}
@@ -73,7 +73,7 @@
                         {% endfor %}
                     </select>
                 </label>
-                <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'fiche_matiere.mutualisation.porteur.button'|trans({}, 'fiche_matiere') }}</button>
+                <button type="submit" class="app-button app-button--primary">{{ 'fiche_matiere.mutualisation.porteur.button'|trans({}, 'fiche_matiere') }}</button>
             </form>
             <script>
                 (() => {
@@ -131,7 +131,7 @@
                     {{ 'fiche_matiere.mutualisation.parcours'|trans({}, 'fiche_matiere') }}
                     <select name="parcours" class="fld mt-1" data-add-parcours></select>
                 </label>
-                <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'fiche_matiere.mutualisation.add.button'|trans({}, 'fiche_matiere') }}</button>
+                <button type="submit" class="app-button app-button--primary">{{ 'fiche_matiere.mutualisation.add.button'|trans({}, 'fiche_matiere') }}</button>
             </form>
             <script type="application/json" data-parcours>{{ parcours|json_encode|raw }}</script>
             <script>

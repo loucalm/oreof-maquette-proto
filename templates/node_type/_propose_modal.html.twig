@@ -2,7 +2,7 @@
 <div data-controller="modal" data-modal-auto-open-value="true">
     <dialog data-propose data-modal-target="dialog" data-action="click->modal#clickOutside"
             class="rounded-2xl border-0 p-0 w-[min(560px,92vw)] backdrop:bg-black/40" aria-labelledby="propose-title">
-        <form method="post" action="{{ path('node_type_field_propose', {id: nodeType.id, key: proposal.key}) }}">
+        <form method="post" action="{{ path('node_type_field_propose', {id: nodeType.id, key: proposal.key}) }}" data-impact-free>
             <div class="space-y-1 border-b border-secondary-100 p-5">
                 <h3 id="propose-title" class="text-lg font-bold">{{ 'node_type.propose.title'|trans({'%field%': proposal.label}, 'node_type') }}</h3>
                 <p class="text-sm text-secondary-500">{{ 'node_type.propose.help'|trans({}, 'node_type') }}</p>

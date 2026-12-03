@@ -71,7 +71,7 @@
                 {{ fld.label('formation.param.structure.calendar_span_label'|trans({'%unit%': unit|lower}, 'formation'), false, 'formation.param.structure.calendar_span_help'|trans({}, 'formation')) }}
                 <div class="flex items-end gap-2">
                     <input type="number" min="1" name="calendarSpan" value="{{ formation.calendarSpan }}" class="fld mt-1">
-                    <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm shrink-0">OK</button>
+                    <button class="app-button app-button--primary shrink-0">OK</button>
                 </div>
             </div>
         </form>
@@ -171,7 +171,7 @@
                     {% endif %}
                 </div>
                 <div class="flex items-center justify-end gap-2 pt-1">
-                    <button type="button" data-action="modal#close" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'common.cancel'|trans({}, 'common') }}</button>
+                    <button type="button" data-action="modal#close" class="app-button app-button--soft">{{ 'common.cancel'|trans({}, 'common') }}</button>
                     <button class="rounded-lg px-4 py-2 text-sm font-semibold text-white bg-success-600 hover:bg-success-700">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'common.add'|trans({}, 'common') }}</button>
                 </div>
             </form>

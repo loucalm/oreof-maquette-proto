@@ -181,8 +181,7 @@ final class NodeTypeController extends AbstractController
             }
 
             $nodeType
-                ->setIcon(trim((string) $request->request->get('icon')) ?: null)
-                ->setPosition($request->request->getInt('position'));
+                ->setIcon(trim((string) $request->request->get('icon')) ?: null);
 
             // le reste des propriétés ne concerne pas les sections « Parameter » (Organisation, Présentation…)
             if (NodeFamily::Parameter !== $nodeType->getFamily()) {
@@ -340,8 +339,8 @@ final class NodeTypeController extends AbstractController
             $this->addFlash('info', sprintf('Champ existant « %s » réutilisé tel quel.', $existing->getLabel()));
             // formulaire de fiche : l'onglet est propre au formulaire, le champ réutilisé va dans l'onglet demandé
             $tab = trim((string) $request->request->get('tab'));
-            if (self::isFicheForm($nodeType) && '' !== $tab && $tab !== $existing->getTab()) {
-                $nodeType->setFieldSetting($key, ['tab' => $tab, 'position' => $end]);
+            if (self::isFicheForm($nodeType)) {
+                $nodeType->setFieldSetting($key, ['tab' => '' !== $tab ? $tab : $existing->getTab(), 'position' => $end]);
             }
         } else {
             $field = (new FieldDef($key, $label))
@@ -437,16 +436,18 @@ final class NodeTypeController extends AbstractController
         $label = trim((string) $request->request->get('label')) ?: 'Séparateur';
         $key = 'sep_'.bin2hex(random_bytes(4));
 
-        $tabFields = array_filter($fields->allOrdered(), static fn (FieldDef $f) => $f->getTab() === $tab);
-        $maxPosition = array_reduce($tabFields, static fn (int $max, FieldDef $f) => max($max, $f->getPosition()), 0);
-
+        // en fin de formulaire, comme un champ : la fin de son onglet, et un nouvel onglet se range après les autres
+        $end = $this->lastPosition($nodeType, $fields) + 5;
         $separator = (new FieldDef($key, $label))
             ->setType('separator')
             ->setTab($tab)
-            ->setPosition($maxPosition + 5);
+            ->setPosition($end);
         $em->persist($separator);
 
         $this->setCapability($nodeType, $key, true, true);
+        if (self::isFicheForm($nodeType)) {
+            $nodeType->setFieldSetting($key, ['tab' => $tab, 'position' => $end]);
+        }
         $em->flush();
         $this->addFlash('success', 'Séparateur ajouté.');
 

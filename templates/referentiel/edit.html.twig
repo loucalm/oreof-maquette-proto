@@ -78,21 +78,21 @@
                 </div>
             </template>
 
-            <button type="button" data-action="values-editor#add" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'referentiel.edit.value_add_button'|trans({}, 'referentiel') }}</button>
+            <button type="button" data-action="values-editor#add" class="app-button app-button--soft">{{ 'referentiel.edit.value_add_button'|trans({}, 'referentiel') }}</button>
 
             <details class="rounded-md border border-secondary-200">
                 <summary class="px-3 py-2 text-sm cursor-pointer">{{ 'referentiel.edit.values_bulk_summary'|trans({}, 'referentiel') }}</summary>
                 <div class="p-3 space-y-2 border-t border-secondary-200">
                     <p class="text-[11px] text-secondary-500">{{ 'referentiel.edit.values_bulk_help'|trans({}, 'referentiel') }}</p>
                     <textarea data-values-editor-target="bulk" rows="4" class="fld w-full font-mono"></textarea>
-                    <button type="button" data-action="values-editor#importBulk" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'referentiel.edit.values_bulk_button'|trans({}, 'referentiel') }}</button>
+                    <button type="button" data-action="values-editor#importBulk" class="app-button app-button--soft">{{ 'referentiel.edit.values_bulk_button'|trans({}, 'referentiel') }}</button>
                 </div>
             </details>
         </div>
 
         <div class="flex gap-2 pt-1">
-            <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'common.save'|trans({}, 'common') }}</button>
-            <a href="{{ path('admin_referentiels') }}" data-turbo-frame="_top" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'common.cancel'|trans({}, 'common') }}</a>
+            <button class="app-button app-button--primary">{{ 'common.save'|trans({}, 'common') }}</button>
+            <a href="{{ path('admin_referentiels') }}" data-turbo-frame="_top" class="app-button app-button--soft">{{ 'common.cancel'|trans({}, 'common') }}</a>
         </div>
     </form>
 </div>

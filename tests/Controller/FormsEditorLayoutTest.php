@@ -174,7 +174,8 @@ final class FormsEditorLayoutTest extends WebTestCase
     {
         $version = $this->em->getRepository(TypeDiplome::class)->findOneBy(['key' => 'L'])->latestVersion();
         $crawler = $this->client->request('GET', $this->versionPath('L'));
-        $this->client->submit($crawler->filter('[data-nav-group="forms"] form[data-new="vide"]')->form());
+        $f = $crawler->filter('[data-nav-group="forms"] form[data-new="vide"]')->form();
+        $this->client->request('POST', $f->getUri(), $f->getPhpValues() + ['confirmImpact' => '1']);
         self::assertResponseRedirects();
 
         $this->em->clear();

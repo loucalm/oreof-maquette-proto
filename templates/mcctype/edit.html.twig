@@ -55,8 +55,8 @@
         </label>
 
         <div class="flex gap-2 pt-1">
-            <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'common.save'|trans({}, 'common') }}</button>
-            <a href="{{ path('admin_mcctypes') }}" data-turbo-frame="_top" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'common.cancel'|trans({}, 'common') }}</a>
+            <button class="app-button app-button--primary">{{ 'common.save'|trans({}, 'common') }}</button>
+            <a href="{{ path('admin_mcctypes') }}" data-turbo-frame="_top" class="app-button app-button--soft">{{ 'common.cancel'|trans({}, 'common') }}</a>
         </div>
     </form>
 
@@ -125,7 +125,7 @@
                                 </label>
                                 <p class="text-[11px] text-secondary-500">{{ 'mcctype.edit.clause_rattrapage_help'|trans({}, 'mcctype') }}</p>
 
-                                <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'common.save'|trans({}, 'common') }}</button>
+                                <button class="app-button app-button--soft">{{ 'common.save'|trans({}, 'common') }}</button>
                             </form>
 
                             {% if profile.rules is not empty %}
@@ -147,7 +147,7 @@
                     <span class="text-xs">{{ 'mcctype.edit.profile_description_field'|trans({}, 'mcctype') }}</span>
                     <input name="description" class="fld mt-1 w-full">
                 </label>
-                <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'mcctype.edit.add_profile_button'|trans({}, 'mcctype') }}</button>
+                <button class="app-button app-button--soft">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'mcctype.edit.add_profile_button'|trans({}, 'mcctype') }}</button>
             </form>
             <p class="text-xs mt-2 text-secondary-500">
                 {{ 'mcctype.edit.rules_help'|trans({}, 'mcctype') }}

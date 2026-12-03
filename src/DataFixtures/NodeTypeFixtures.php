@@ -34,39 +34,38 @@ final class NodeTypeFixtures extends Fixture
     public function load(ObjectManager $manager): void
     {
         $defs = [
-            // clé          label        icon                     famille                    position  capabilities                                                                              ectsTarget  réservées admin  numéroté  style      kind                  globalNum  choiceTransformable  système (non supprimable)
-            ['parcours',    'Parcours',  'ph:compass',            NodeFamily::Structural,     10,       ['ects' => true, 'mutualisable' => true],                                                  null,       [],              false,    'decimal', NodeKind::Structurel, false,     false, true],
-            ['annee',       'Année',     'ph:calendar',           NodeFamily::Structural,     20,       ['mutualisable' => true],                                                                  60,         [],              true,     'decimal', NodeKind::Temporel,   false,     false, false],
+            // clé          label        icon                     famille                    capabilities                                                                              ectsTarget  réservées admin  numéroté  style      kind                  globalNum  choiceTransformable  système (non supprimable)
+            ['parcours',    'Parcours',  'ph:compass',            NodeFamily::Structural, ['ects' => true, 'mutualisable' => true],                                                  null,       [],              false,    'decimal', NodeKind::Structurel, false,     false, true],
+            ['annee',       'Année',     'ph:calendar',           NodeFamily::Structural, ['mutualisable' => true],                                                                  60,         [],              true,     'decimal', NodeKind::Temporel,   false,     false, false],
             // « Semestre » numéroté en comptage global (1, 2, 3, 4… sur toute la formation, pas
             // réinitialisé par année) : ses enfants (UE) restent numérotés contextuellement (2.1 sous Semestre 2).
-            ['semestre',    'Semestre',  'ph:calendar-blank',     NodeFamily::Structural,     30,       ['mutualisable' => true],                                                                  30,         [],              true,     'decimal', NodeKind::Temporel,   true,      false, false],
-            // niveau structurel intermédiaire des diplômes sans semestre (ex. M2E : année › bloc de formation › EC)
-            ['bloc_formation', 'Bloc de formation', 'ph:stack',    NodeFamily::Structural,     45,       ['ects' => true, 'competencies' => true],                                                  null,       [],              true,     'decimal', NodeKind::Structurel, false,     false, false],
+            ['semestre',    'Semestre',  'ph:calendar-blank',     NodeFamily::Structural, ['mutualisable' => true],                                                                  30,         [],              true,     'decimal', NodeKind::Temporel,   true,      false, false],
             // autres unités de temps possibles pour le 1er niveau du squelette
-            ['trimestre',   'Trimestre', 'ph:calendar-dots',      NodeFamily::Structural,     34,       ['mutualisable' => true],                                                                  20,         [],              false,    'decimal', NodeKind::Temporel,   false,     false, false],
-            ['mois',        'Mois',      'ph:calendar-dot',       NodeFamily::Structural,     36,       ['mutualisable' => true],                                                                  null,       [],              false,    'decimal', NodeKind::Temporel,   false,     false, false],
-            ['semaine',     'Semaine',   'ph:calendar-check',     NodeFamily::Structural,     38,       ['mutualisable' => true],                                                                  null,       [],              true,     'decimal', NodeKind::Temporel,   false,     false, false],
-            ['ue',          'UE',        'ph:puzzle-piece',       NodeFamily::Structural,     40,       ['ects' => true, 'ueType' => true, 'nature' => true, 'competencies' => true, 'mutualisable' => true], null, ['nature'],        true,     'decimal', NodeKind::Structurel, false,     true, false],
-            ['ec',          'EC',        'ph:file-text',          NodeFamily::Structural,     50,       ['code' => true, 'ecType' => true, 'ects' => true, 'nature' => true, 'natureElement' => true, 'competencies' => true, 'ficheMatiere' => true, 'hours' => true, 'mccc' => true, 'mutualisable' => true], null, ['code', 'nature', 'mccc', 'ficheMatiere'], true, 'alpha', NodeKind::Structurel, false, true, true],
+            ['trimestre',   'Trimestre', 'ph:calendar-dots',      NodeFamily::Structural, ['mutualisable' => true],                                                                  20,         [],              false,    'decimal', NodeKind::Temporel,   false,     false, false],
+            ['mois',        'Mois',      'ph:calendar-dot',       NodeFamily::Structural, ['mutualisable' => true],                                                                  null,       [],              false,    'decimal', NodeKind::Temporel,   false,     false, false],
+            ['semaine',     'Semaine',   'ph:calendar-check',     NodeFamily::Structural, ['mutualisable' => true],                                                                  null,       [],              true,     'decimal', NodeKind::Temporel,   false,     false, false],
+            // niveau structurel intermédiaire des diplômes sans semestre (ex. M2E : année › bloc de formation › EC)
+            ['bloc_formation', 'Bloc de formation', 'ph:stack',    NodeFamily::Structural, ['ects' => true, 'competencies' => true],                                                  null,       [],              true,     'decimal', NodeKind::Structurel, false,     false, false],
+            ['ue',          'UE',        'ph:puzzle-piece',       NodeFamily::Structural, ['ects' => true, 'ueType' => true, 'nature' => true, 'competencies' => true, 'mutualisable' => true], null, ['nature'],        true,     'decimal', NodeKind::Structurel, false,     true, false],
+            ['ec',          'EC',        'ph:file-text',          NodeFamily::Structural, ['code' => true, 'ecType' => true, 'ects' => true, 'nature' => true, 'natureElement' => true, 'competencies' => true, 'ficheMatiere' => true, 'hours' => true, 'mccc' => true, 'mutualisable' => true], null, ['code', 'nature', 'mccc', 'ficheMatiere'], true, 'alpha', NodeKind::Structurel, false, true, true],
             // transparent pour le squelette (cf. TreeNode::getEffectiveHostTypeKey) : peut
             // remplacer n'importe quel UE/EC attendu par la chaîne, et s'imbriquer en lui-même à l'infini.
             // Jamais choisi à la main (exclu de node_type_index et des dropdowns d'ajout, cf.
             // NodeTypeController::INTERNAL_KEYS / MaquetteExtension::typesAllowedFor) : n'existe que
             // par conversion d'un ELP déjà en place (NodeController::convertToChoice), donc protégé
             // comme les autres types dont le code dépend structurellement.
-            ['bloc_choix',  'Bloc de choix', 'ph:shuffle',        NodeFamily::Structural, 60,       ['ects' => true, 'choiceCount' => true, 'nature' => true, 'mutualisable' => true, 'hours' => true, 'mccc' => true, 'enfantsIdentiques' => true], null,       ['nature'],      false,    'decimal', NodeKind::Structurel, false, false, true],
+            ['bloc_choix',  'Bloc de choix', 'ph:shuffle',        NodeFamily::Structural, ['ects' => true, 'choiceCount' => true, 'nature' => true, 'mutualisable' => true, 'hours' => true, 'mccc' => true, 'enfantsIdentiques' => true], null,       ['nature'],      false,    'decimal', NodeKind::Structurel, false, false, true],
             // ─── référentiel de compétences (BCC) : arbre parallèle à la structure pédagogique — le
             // BCC en dépend structurellement (BccController cherche ces clés), donc protégés eux aussi.
-            ['bloc_competences', 'Bloc de compétences', 'ph:graduation-cap', NodeFamily::Competence, 70, ['mutualisable' => true],                                          null,       [],              true,     'decimal', NodeKind::Structurel, false, false, true],
-            ['competence',       'Compétence',          'ph:target',        NodeFamily::Competence, 72, [],                                                                null,       [],              true,     'alpha_upper', NodeKind::Structurel, false, false, true],
+            ['bloc_competences', 'Bloc de compétences', 'ph:graduation-cap', NodeFamily::Competence, ['mutualisable' => true],                                          null,       [],              true,     'decimal', NodeKind::Structurel, false, false, true],
+            ['competence',       'Compétence',          'ph:target',        NodeFamily::Competence, [],                                                                null,       [],              true,     'alpha_upper', NodeKind::Structurel, false, false, true],
         ];
 
-        foreach ($defs as [$key, $label, $icon, $family, $position, $caps, $ectsTarget, $locked, $numbered, $numberStyle, $kind, $globalNumbering, $choiceTransformable, $system]) {
+        foreach ($defs as [$key, $label, $icon, $family, $caps, $ectsTarget, $locked, $numbered, $numberStyle, $kind, $globalNumbering, $choiceTransformable, $system]) {
             $type = (new NodeType($key, $label))
                 ->setIcon($icon)
                 ->setFamily($family)
                 ->setKind($kind)
-                ->setPosition($position)
                 ->setCapabilities($caps)
                 ->setLockedCapabilities($locked)
                 ->setEctsTarget($ectsTarget)
@@ -92,11 +91,11 @@ final class NodeTypeFixtures extends Fixture
         $presParcours = ['objectif', 'motsCles', 'resultats', 'contenu', 'langue', 'niveauLangue', 'prerequis', 'sep_pres_rythme', 'rythme', 'rythmePrecision', 'sep_pres_contacts', 'contactsParcours', 'secretariat', 'sep_pres_apres', 'poursuiteEtudes', 'debouches', 'codesRome'];
 
         $paramDefs = [
-            // clé, libellé, icône, position, champs, portée, entrée du canevas par défaut, rang dans ce canevas
-            ['param_organisation_formation', 'Organisation et localisation', 'ph:map-pin', 110, $orgFormation, FormScope::Formation, 'organisation', 10],
-            ['param_presentation_formation', 'Présentation', 'ph:notepad', 112, $presFormation, FormScope::Formation, 'presentation', 20],
-            ['param_organisation_parcours', 'Organisation et localisation', 'ph:map-pin', 120, $orgParcours, FormScope::Parcours, 'organisation', 10],
-            ['param_presentation_parcours', 'Présentation', 'ph:notepad', 122, $presParcours, FormScope::Parcours, 'presentation', 20],
+            // clé, libellé, icône, champs, portée, entrée du canevas par défaut, rang dans ce canevas
+            ['param_organisation_formation', 'Organisation et localisation', 'ph:map-pin', $orgFormation, FormScope::Formation, 'organisation', 10],
+            ['param_presentation_formation', 'Présentation', 'ph:notepad', $presFormation, FormScope::Formation, 'presentation', 20],
+            ['param_organisation_parcours', 'Organisation et localisation', 'ph:map-pin', $orgParcours, FormScope::Parcours, 'organisation', 10],
+            ['param_presentation_parcours', 'Présentation', 'ph:notepad', $presParcours, FormScope::Parcours, 'presentation', 20],
         ];
         // règles d'onglet de démonstration (cf. App\Validation\ValidationRule)
         $rules = [
@@ -112,14 +111,13 @@ final class NodeTypeFixtures extends Fixture
                 new ValidationRule('situation_pro', ValidationRule::REQUIRED_IF, 'organisation', ['situationProDescription'], 'situationPro', 'eq', 'oui'),
             ],
         ];
-        foreach ($paramDefs as [$key, $label, $icon, $position, $fieldKeys, $scope, $entryKey, $entryPosition]) {
+        foreach ($paramDefs as [$key, $label, $icon, $fieldKeys, $scope, $entryKey, $entryPosition]) {
             $type = (new NodeType($key, $label))
                 ->setIcon($icon)
                 ->setFamily(NodeFamily::Parameter)
                 ->setScope($scope)
                 ->setDefaultEntryKey($entryKey)
                 ->setDefaultEntryPosition($entryPosition)
-                ->setPosition($position)
                 ->setCapabilities(array_fill_keys($fieldKeys, true))
                 ->setSystem(true);
             foreach ($rules[$key] ?? [] as $rule) {
@@ -137,7 +135,6 @@ final class NodeTypeFixtures extends Fixture
             ->setScope(FormScope::FicheMatiere)
             ->setDefaultEntryKey(CanvasSpec::FICHE_MATIERE)
             ->setDefaultEntryPosition(10)
-            ->setPosition(130)
             ->setCapabilities(array_fill_keys([
                 'libelle', 'libelleEn', 'sigle', 'referent', 'codeApogeeFiche', 'typeEc',
                 'description', 'objectifsEnseignement', 'languesCours', 'languesSupport', 'modaliteEnseignement',

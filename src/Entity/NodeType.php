@@ -51,10 +51,6 @@ class NodeType
     #[ORM\Column(length: 20, enumType: NodeKind::class)]
     private NodeKind $kind = NodeKind::Structurel;
 
-    /** Ordre d'affichage dans les sélecteurs. */
-    #[ORM\Column]
-    private int $position = 0;
-
     /**
      * Capacités par défaut : quels attributs ce type expose.
      * Clés connues : ects, ectsTarget, ueType, nature, competencies,
@@ -239,18 +235,6 @@ class NodeType
     public function isTemporel(): bool
     {
         return $this->kind === NodeKind::Temporel;
-    }
-
-    public function getPosition(): int
-    {
-        return $this->position;
-    }
-
-    public function setPosition(int $position): self
-    {
-        $this->position = $position;
-
-        return $this;
     }
 
     /** @return array<string, bool|int|null> */

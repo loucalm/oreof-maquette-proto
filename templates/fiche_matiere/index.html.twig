@@ -36,7 +36,7 @@
                 {{ 'fiche_matiere.index.search'|trans({}, 'fiche_matiere') }}
                 <input type="search" name="q" value="{{ q }}" placeholder="{{ 'fiche_matiere.index.search_placeholder'|trans({}, 'fiche_matiere') }}" class="fld mt-1">
             </label>
-            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ 'fiche_matiere.index.search_button'|trans({}, 'fiche_matiere') }}</button>
+            <button type="submit" class="app-button app-button--soft">{{ 'fiche_matiere.index.search_button'|trans({}, 'fiche_matiere') }}</button>
         </form>
 
         <form method="post" action="{{ path('fiche_matiere_create', {fid: formation.id}) }}" class="flex flex-wrap items-end gap-3">
@@ -46,7 +46,7 @@
                 {{ 'fiche_matiere.index.libelle_field'|trans({}, 'fiche_matiere') }}
                 <input type="text" name="libelle" required maxlength="250" class="fld mt-1">
             </label>
-            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'fiche_matiere.index.create'|trans({}, 'fiche_matiere') }}</button>
+            <button type="submit" class="app-button app-button--primary">{{ 'fiche_matiere.index.create'|trans({}, 'fiche_matiere') }}</button>
         </form>
 
         {% for key in ['portees', 'orphelines', 'mutualisees'] %}
@@ -59,11 +59,11 @@
                     <span class="text-xs text-secondary-400">{{ 'fiche_matiere.index.ec_count'|trans({'%count%': counts[fiche.id]}, 'fiche_matiere') }}</span>
                     <span class="flex-1"></span>
                     {% if key == 'orphelines' %}
-                        <a href="{{ path('fiche_matiere_edit', {id: fiche.id, tab: 'mutualisation'}) }}" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs">{{ 'fiche_matiere.index.choose_porteur'|trans({}, 'fiche_matiere') }}</a>
+                        <a href="{{ path('fiche_matiere_edit', {id: fiche.id, tab: 'mutualisation'}) }}" class="app-button app-button--soft app-button--xs">{{ 'fiche_matiere.index.choose_porteur'|trans({}, 'fiche_matiere') }}</a>
                     {% endif %}
                     <form method="post" action="{{ path('fiche_matiere_duplicate', {id: fiche.id}) }}{{ backQuery }}">
                         <input type="hidden" name="_csrf_token" value="{{ token }}">
-                        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs">{{ 'fiche_matiere.index.duplicate'|trans({}, 'fiche_matiere') }}</button>
+                        <button type="submit" class="app-button app-button--soft app-button--xs">{{ 'fiche_matiere.index.duplicate'|trans({}, 'fiche_matiere') }}</button>
                     </form>
                     <form method="post" action="{{ path('fiche_matiere_delete', {id: fiche.id}) }}{{ backQuery }}" data-confirm="{{ 'fiche_matiere.index.delete_confirm'|trans({}, 'fiche_matiere') }}">
                         <input type="hidden" name="_csrf_token" value="{{ token }}">

@@ -70,7 +70,7 @@ node_type:
     breadcrumb_new: nouveau
     new_heading: Nouveau type d’ELP
     edit_heading: 'Modifier « %label% »'
-    properties_title: Propriété de l’ELP
+    properties_title: Propriété du formulaire
     label_field: Libellé
     icon_field: Icône associé
     icon_help: "Nom d'icône %link% (ex. %example%)"
@@ -86,10 +86,6 @@ node_type:
     key_help_superadmin: >-
       Vide = générée depuis le libellé. Attention : changer la clé d’un type déjà utilisé le détache
       des formations qui la référencent.
-    position_field: Position
-    position_help: >-
-      Ordre d’affichage du type dans les listes (administration, menus d’ajout, navigation). Plus petit =
-      plus haut. Sans effet sur le contenu des formations.
     kind_field: Type d'ELP
     kind_help: >-
       Temporel : le nom est calculé (type + numéro, ex. « Année 1 »), aucun libellé n'est demandé côté

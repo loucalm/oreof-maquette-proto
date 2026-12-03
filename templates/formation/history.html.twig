@@ -83,7 +83,7 @@
                                       : 'formation.history.restore_confirm_single'|trans({'%date%': dateShort, '%label%': r.label|lower}, 'formation')
                                   }}">
                                 <button title="{{ 'formation.history.restore_title'|trans({'%count%': extra + 1}, 'formation') }}"
-                                        class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs">{{ ux_icon('ph:arrow-u-up-left', {class: 'icon'}) }} {{ 'formation.history.restore_button'|trans({}, 'formation') }}</button>
+                                        class="app-button app-button--soft app-button--xs">{{ ux_icon('ph:arrow-u-up-left', {class: 'icon'}) }} {{ 'formation.history.restore_button'|trans({}, 'formation') }}</button>
                             </form>
                         {% endif %}
                     </td>

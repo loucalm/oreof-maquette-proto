@@ -51,6 +51,34 @@ final class FormTabsTest extends WebTestCase
         self::assertSame($logo, end($fields), 'le nouveau champ doit être le dernier');
     }
 
+    public function testSeparatorAddedToNewTabGoesAtTheEnd(): void
+    {
+        $form = $this->form('param_presentation_formation');
+
+        $this->client->request('POST', sprintf('/administration/node-types/%d/champs/separateur', $form->getId()), ['label' => 'Médias', 'tab' => 'Médias', 'confirmImpact' => '1']);
+
+        $this->em->clear();
+        $fields = $this->fields('param_presentation_formation');
+        $last = end($fields);
+        self::assertSame('separator', $last->getType());
+        self::assertSame('Médias', $last->tab);
+        $order = $this->tabOrder();
+        self::assertSame('Médias', end($order), 'le nouvel onglet doit venir après les autres');
+    }
+
+    public function testFormIsSavedWithoutButtonAndGatedByImpactConfirmation(): void
+    {
+        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $this->form('param_presentation_formation__l_2026')->getId()));
+
+        self::assertResponseIsSuccessful();
+        $properties = $crawler->filter('form[data-properties]');
+        self::assertSame('autosave', $properties->attr('data-controller'));
+        self::assertCount(0, $properties->filter('button:not([type=button])'), 'plus de bouton Enregistrer');
+        self::assertCount(1, $crawler->filter('input[data-impact-confirm]'));
+        self::assertCount(0, $crawler->filter('dialog input[name=confirmImpact]'), 'l’accord vient de la case de la page, avant la modale');
+        self::assertCount(2, $crawler->filter('button[data-impact-gate][data-action="modal#open"]'));
+    }
+
     public function testRenameMovesFieldsAndRules(): void
     {
         $form = $this->form('param_presentation_formation');

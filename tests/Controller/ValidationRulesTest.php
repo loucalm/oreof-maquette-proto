@@ -62,7 +62,7 @@ final class ValidationRulesTest extends WebTestCase
         $type = $this->em->getRepository(NodeType::class)->findOneBy(['key' => 'ue']);
         $this->client->request('GET', '/node-types/'.$type->getId().'/edit');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form[data-controller="field-config"] [data-setting="referentiel"]');
+        self::assertSelectorExists('form[data-controller~="field-config"] [data-setting="referentiel"]');
     }
 
     public function testConditionalRequiredFollowsTheCondition(): void

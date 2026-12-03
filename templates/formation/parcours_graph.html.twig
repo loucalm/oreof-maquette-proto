@@ -43,7 +43,7 @@
                 <div class="text-sm text-secondary-400">{{ formation.name }} · {{ 'formation.index.parcours_count'|trans({'%count%': g.parcours|length}, 'formation') }}</div>
             </div>
             <a href="{{ path('formation_editor', {id: formation.id, param: 'structure'}) }}" data-turbo-frame="node-panel"
-               class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs shrink-0">{{ ux_icon('ph:arrow-left', {class: 'icon'}) }} {{ 'formation.editor.structure_config_link'|trans({}, 'formation') }}</a>
+               class="app-button app-button--soft app-button--xs shrink-0">{{ ux_icon('ph:arrow-left', {class: 'icon'}) }} {{ 'formation.editor.structure_config_link'|trans({}, 'formation') }}</a>
         </div>
         <p class="text-xs text-secondary-400 mt-1">
             {{ 'formation.graph.axis_note'|trans({'%unit%': g.unit|lower}, 'formation')|raw }}
@@ -186,7 +186,7 @@
                         </tbody>
                     </table>
                 </div>
-                <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm mt-3">{{ ux_icon('ph:floppy-disk', {class: 'icon'}) }} {{ 'formation.graph.save_button'|trans({}, 'formation') }}</button>
+                <button class="app-button app-button--primary mt-3">{{ ux_icon('ph:floppy-disk', {class: 'icon'}) }} {{ 'formation.graph.save_button'|trans({}, 'formation') }}</button>
             </form>
         {% endif %}
         </div>

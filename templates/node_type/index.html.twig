@@ -78,7 +78,7 @@
     <div>
         <div class="flex items-center justify-between mb-2">
             <div class="text-xs font-bold uppercase tracking-wide text-primary-600">{{ 'node_type.index.elp_title'|trans({}, 'node_type') }}</div>
-            <a href="{{ path('node_type_new') }}" data-turbo-frame="_top" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'node_type.index.new_button'|trans({}, 'node_type') }}</a>
+            <a href="{{ path('node_type_new') }}" data-turbo-frame="_top" class="app-button app-button--primary">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'node_type.index.new_button'|trans({}, 'node_type') }}</a>
         </div>
         {{ ui.table(elpTypes, true, true) }}
     </div>

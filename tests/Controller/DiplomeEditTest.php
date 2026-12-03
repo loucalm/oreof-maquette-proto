@@ -185,6 +185,20 @@ final class DiplomeEditTest extends WebTestCase
      *
      * @param array<int, string> $levels
      */
+    public function testStepsSaveThemselvesBehindOneImpactConfirmation(): void
+    {
+        $this->formationOf('L', 3);
+        $type = $this->type('L');
+
+        foreach (['formulaires', 'bcc', 'structure', 'informations'] as $step) {
+            $crawler = $this->client->request('GET', $this->editPath($type, $step));
+            self::assertResponseIsSuccessful();
+            self::assertCount(0, $crawler->filter('button[form="wizard-form"]:not([formtarget]):not([name])'), $step.' : plus de bouton Enregistrer');
+            self::assertCount(1, $crawler->filter('[data-impact] input[data-impact-confirm]'), $step.' : une seule case, en haut');
+            self::assertCount(1, $crawler->filter('[data-controller~="wizard-autosave"][data-form-key]'));
+        }
+    }
+
     private function submitBcc(TypeDiplome $type, array $levels, string $link, bool $confirm = false): void
     {
         $crawler = $this->client->request('GET', $this->editPath($type, 'bcc'));
@@ -347,8 +361,8 @@ final class DiplomeEditTest extends WebTestCase
         // enregistrer l'onglet tel quel ne change rien (le BUT de démo a une formation : confirmation demandée)
         $before = $type->latestVersion()->config()->structure->toArray();
         $form = $crawler->filter('form#wizard-form')->form();
-        $form['confirmImpact']->tick();
-        $this->client->submit($form);
+        // la case d'accord est en haut de la page : le navigateur ajoute `confirmImpact` à l'envoi
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues() + ['confirmImpact' => '1']);
         self::assertResponseRedirects($this->editPath($type, 'structure'));
         $this->em->clear();
         self::assertSame($before, $this->type('BUT')->latestVersion()->config()->structure->toArray());
@@ -364,10 +378,7 @@ final class DiplomeEditTest extends WebTestCase
         // la valeur que l'ancien contrôleur écrivait dans le nombre (caché) du premier niveau
         $form['structure[levels][0][count][mode]']->select('exact');
         $form['structure[levels][0][count][value]'] = '1';
-        if ($form->has('confirmImpact')) {
-            $form['confirmImpact']->tick();
-        }
-        $this->client->submit($form);
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues() + ['confirmImpact' => '1']);
         self::assertResponseRedirects($this->editPath($type, 'structure'));
         $this->em->clear();
         $level = $this->type('L')->latestVersion()->config()->structure->levels[0];

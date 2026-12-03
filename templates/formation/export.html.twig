@@ -36,9 +36,9 @@
 
             <div class="ml-auto flex items-center gap-2">
                 <button type="button" data-action="json#copy" data-json-target="btn"
-                        class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ ux_icon('ph:copy', {class: 'icon'}) }} {{ 'formation.export.copy_button'|trans({}, 'formation') }}</button>
+                        class="app-button app-button--soft">{{ ux_icon('ph:copy', {class: 'icon'}) }} {{ 'formation.export.copy_button'|trans({}, 'formation') }}</button>
                 <a href="{{ path('formation_export_json', {id: formation.id, view: view}) }}"
-                   class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ ux_icon('ph:download-simple', {class: 'icon'}) }} {{ 'formation.export.download_button'|trans({}, 'formation') }}</a>
+                   class="app-button app-button--soft">{{ ux_icon('ph:download-simple', {class: 'icon'}) }} {{ 'formation.export.download_button'|trans({}, 'formation') }}</a>
             </div>
         </div>
     </div>
@@ -65,7 +65,7 @@
                 </select>
             </label>
         {% endif %}
-        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">
+        <button type="submit" class="app-button app-button--primary">
             {{ ux_icon('ph:download-simple', {class: 'icon'}) }} {{ 'formation.export.mccc.download'|trans({}, 'formation') }}
         </button>
     </form>

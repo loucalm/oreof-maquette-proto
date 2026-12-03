@@ -1,5 +1,7 @@
 twig:
     file_name_pattern: '*.twig'
+    # rendu commun des formulaires Symfony (libellé fld-label, champ fld, aide, erreurs)
+    form_themes: ['form/proto_theme.html.twig']
 
 when@test:
     twig:

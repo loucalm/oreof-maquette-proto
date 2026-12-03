@@ -1,0 +1,593 @@
+<title>Maquette par nœuds</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout : colonne de lecture unique, schémas en pleine largeur de colonne, palette indigo d'ORéOF v2 */
+:root{
+  --bg:#f7f7fb; --surface:#ffffff; --surface-2:#eef0f8; --line:#d9dcea;
+  --fg:#1c1d2b; --muted:#5d6178;
+  --accent:#4f46e5; --accent-soft:#e7e6fc; --accent-fg:#3730a3;
+  --struct:#4f46e5; --struct-soft:#e7e6fc;
+  --comp:#1f7b89; --comp-soft:#dcf0f2;
+  --param:#64748b; --param-soft:#e9edf2;
+  --ok:#0e9f6e; --ok-soft:#d9f5ea;
+  --warn:#c26a05; --warn-soft:#fdefd9;
+  --bad:#dc2626; --bad-soft:#fde2e2;
+  --code-bg:#f0f1f8;
+  --f-display:"Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#12131c; --surface:#1b1d2a; --surface-2:#242738; --line:#33364a;
+  --fg:#e9eaf3; --muted:#a2a6bd;
+  --accent:#8b85ff; --accent-soft:#2b2a55; --accent-fg:#c7c4ff;
+  --struct:#8b85ff; --struct-soft:#2b2a55;
+  --comp:#4fc0cf; --comp-soft:#173a40;
+  --param:#9aa6b8; --param-soft:#2a303b;
+  --ok:#34d399; --ok-soft:#163b2e;
+  --warn:#f5a524; --warn-soft:#3f2d12;
+  --bad:#f87171; --bad-soft:#431c1c;
+  --code-bg:#161825; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#12131c; --surface:#1b1d2a; --surface-2:#242738; --line:#33364a;
+  --fg:#e9eaf3; --muted:#a2a6bd;
+  --accent:#8b85ff; --accent-soft:#2b2a55; --accent-fg:#c7c4ff;
+  --struct:#8b85ff; --struct-soft:#2b2a55;
+  --comp:#4fc0cf; --comp-soft:#173a40;
+  --param:#9aa6b8; --param-soft:#2a303b;
+  --ok:#34d399; --ok-soft:#163b2e;
+  --warn:#f5a524; --warn-soft:#3f2d12;
+  --bad:#f87171; --bad-soft:#431c1c;
+  --code-bg:#161825; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(28px,4.4vw,40px);letter-spacing:-.01em}
+h2{font-size:24px}
+h3{font-size:17px}
+p{margin:0}
+.prose{max-width:68ch}
+code,.mono{font-family:var(--f-mono);font-size:.86em}
+code{background:var(--code-bg);padding:1px 5px;border-radius:4px}
+a{color:var(--accent)}
+
+header.top{padding-block:40px 24px;display:grid;gap:14px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{font-size:17px;color:var(--muted);max-width:66ch}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:6px}
+nav.toc a{font-size:13px;text-decoration:none;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 11px}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+
+section{padding-block:44px 8px;display:grid;gap:18px;scroll-margin-top:12px}
+.sec-head{display:grid;gap:6px}
+.sec-head .num{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.scroll-x{overflow-x:auto}
+.note{font-size:13.5px;color:var(--muted)}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 8px 8px 0;color:var(--fg)}
+.callout strong{color:var(--accent-fg)}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.c-struct{background:var(--struct-soft);color:var(--struct)}
+.c-comp{background:var(--comp-soft);color:var(--comp)}
+.c-param{background:var(--param-soft);color:var(--param)}
+.c-ok{background:var(--ok-soft);color:var(--ok)}
+.c-warn{background:var(--warn-soft);color:var(--warn)}
+.c-bad{background:var(--bad-soft);color:var(--bad)}
+
+/* vue d'ensemble */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
+.flow .step{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:6px;align-content:start}
+.flow .step .k{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.flow .step h3{font-size:16px}
+.flow .step p{font-size:13.5px;color:var(--muted)}
+.flow .step:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;width:12px;height:2px;background:var(--accent)}
+.flow .step.hl{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.under{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.under .box{border:1px dashed var(--line);border-radius:10px;padding:12px 14px;font-size:13.5px;display:grid;gap:4px}
+.under .box b{font-family:var(--f-display);font-size:15px}
+@media (max-width:760px){
+  .flow{grid-template-columns:1fr}
+  .flow .step:not(:last-child)::after{right:auto;left:50%;top:auto;bottom:-12px;width:2px;height:12px}
+  .under{grid-template-columns:1fr}
+}
+
+/* type vs nœud */
+.duo{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:0;align-items:center}
+.duo .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:10px;min-width:0}
+.duo .mid{text-align:center;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.duo .mid svg{display:block;margin:0 auto}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:13.5px}
+.kv dt{font-family:var(--f-mono);font-size:12.5px;color:var(--accent-fg)}
+.kv dd{margin:0;color:var(--muted)}
+@media (max-width:760px){.duo{grid-template-columns:1fr}.duo .mid{padding:8px 0;transform:rotate(90deg)}}
+
+/* chaîne */
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.chain .lvl{font-family:var(--f-mono);font-size:13px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:3px 9px}
+.chain .lvl.implicit{border-style:dashed;color:var(--muted)}
+.chain .lvl.leaf{border-color:var(--accent);color:var(--accent-fg);background:var(--accent-soft)}
+.chain .sep{color:var(--muted)}
+
+/* arbre */
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree ul{margin-left:13px;padding-left:16px;border-left:1.5px solid var(--line)}
+.tree li{position:relative;padding:3px 0}
+.tree ul>li::before{content:"";position:absolute;left:-16px;top:16px;width:12px;height:1.5px;background:var(--line)}
+.node{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:3px 10px;font-size:13.5px;cursor:pointer;color:var(--fg);font-family:inherit;text-align:left}
+.node:hover,.node:focus-visible{border-color:var(--accent);outline:none}
+.node[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.node .t{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.node .dot{width:9px;height:9px;border-radius:50%}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+.node.choice{border-style:dashed}
+.node.comp{background:var(--comp-soft);border-color:transparent}
+.node .agg{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+
+.explorer{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+@media (max-width:820px){.explorer{grid-template-columns:1fr}}
+.inspect{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;align-content:start;min-width:0}
+.inspect h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+pre.json{margin:0;background:var(--code-bg);border-radius:8px;padding:12px;font-family:var(--f-mono);font-size:12px;line-height:1.55;overflow-x:auto;white-space:pre}
+.json .k{color:var(--accent-fg)} .json .s{color:var(--comp)} .json .n{color:var(--warn)} .json .b{color:var(--bad)}
+.caps{display:flex;flex-wrap:wrap;gap:6px}
+.cap{font-family:var(--f-mono);font-size:11.5px;border-radius:5px;padding:1px 7px;border:1px solid var(--line)}
+.cap.on{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.cap.off{color:var(--muted);text-decoration:line-through}
+.cap.lock::after{content:" 🔒";}
+
+/* onglets diplôme */
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{font:600 13px var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dip-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:820px){.dip-grid{grid-template-columns:1fr}}
+.bounds{display:grid;gap:6px;font-size:13.5px}
+.bounds li{display:flex;gap:8px;align-items:baseline}
+.bounds ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+
+/* couches */
+.layers{display:grid;gap:8px}
+.layer{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface)}
+.layer .lbl{font-family:var(--f-display);font-weight:600;font-size:14px}
+.layer .lbl small{display:block;font-family:var(--f-mono);font-weight:400;font-size:11px;color:var(--muted)}
+.layer.res{border-color:var(--accent);background:var(--accent-soft)}
+@media (max-width:600px){.layer{grid-template-columns:1fr}}
+
+/* stockage */
+.store{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.store .col{display:grid;gap:8px}
+.store .doc{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:10px 12px;font-size:13px}
+.store .doc b{font-family:var(--f-mono);font-size:12.5px;color:var(--accent-fg)}
+.store .arrow{font-family:var(--f-mono);font-size:11px;color:var(--muted);text-align:center}
+.store .center{border:2px solid var(--accent);border-radius:10px;padding:14px;background:var(--surface);display:grid;gap:6px}
+@media (max-width:820px){.store{grid-template-columns:1fr}.store .arrow{transform:none}}
+
+.rules{width:100%;border-collapse:collapse;font-size:13.5px}
+.rules th,.rules td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.rules th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.cols2{grid-template-columns:1fr}}
+
+.pipeline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px}
+.pipeline .p{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px;display:grid;gap:2px}
+.pipeline .p small{color:var(--muted);font-size:12px}
+.pipeline .arr{color:var(--muted)}
+
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <span class="eyebrow">Prototype ORéOF · maquette par nœuds</span>
+  <h1>Comment le prototype construit une maquette</h1>
+  <p class="lede">Une formation n'est plus une hiérarchie figée Parcours › Année › Semestre › UE › EC. C'est un <strong>arbre de nœuds typés</strong>, dont la forme est décrite par la configuration du type de diplôme. Ce document montre les briques et la façon dont elles s'emboîtent.</p>
+  <nav class="toc" aria-label="Sommaire">
+    <a href="#vue">Vue d'ensemble</a>
+    <a href="#type-noeud">Type et nœud</a>
+    <a href="#squelette">Squelette</a>
+    <a href="#diplomes">Par diplôme</a>
+    <a href="#explorer">Anatomie d'un nœud</a>
+    <a href="#capacites">Capacités</a>
+    <a href="#stockage">Stockage</a>
+    <a href="#controle">Contrôle</a>
+    <a href="#fiche">Fiche matière</a>
+    <a href="#mutualisation">Mutualisation</a>
+  </nav>
+</header>
+
+<!-- 1 -->
+<section id="vue">
+  <div class="sec-head"><span class="num">01</span><h2>Vue d'ensemble</h2>
+    <p class="prose">Tout part du type de diplôme. Sa version de l'année fixe la forme de la maquette ; la formation crée l'arbre, et le responsable le remplit.</p></div>
+  <div class="flow">
+    <div class="step"><span class="k">TypeDiplome</span><h3>Type de diplôme</h3><p>Licence, LP, Master, M2E, BUT… ou tout type futur. Identité stable : sigle, code Apogée.</p></div>
+    <div class="step"><span class="k">TypeDiplomeVersion</span><h3>Version annuelle</h3><p>Configuration d'une année : chaîne de niveaux, bornes, règles, MCCC, BCC, copies des formulaires.</p></div>
+    <div class="step"><span class="k">Formation</span><h3>Formation</h3><p>Rattachée à un type. Prend la version de son année, sinon la plus récente antérieure.</p></div>
+    <div class="step hl"><span class="k">Formation::arbre</span><h3>Maquette</h3><p>Arbre de nœuds : parcours, années, semestres, UE, EC, blocs de choix, BCC.</p></div>
+  </div>
+  <div class="under">
+    <div class="box"><b>Fiches formation / parcours</b><span class="note">Ce que remplit le responsable, entrée par entrée, selon le canevas de la version.</span></div>
+    <div class="box"><b>Fiches matières</b><span class="note">Entités partagées, référencées par les EC. Elles transmettent heures, ECTS, MCCC.</span></div>
+    <div class="box"><b>Contrôle en direct</b><span class="note">Chaque enregistrement de la maquette est confronté aux bornes et aux règles de la version.</span></div>
+  </div>
+  <p class="callout"><strong>Principe clé :</strong> aucun code ne connaît un diplôme par son nom. Toute spécificité (pas de semestre en M2E, 5 UE fixes en BUT, semestres numérotés à partir de 5 en LP) est un réglage de configuration.</p>
+</section>
+
+<!-- 2 -->
+<section id="type-noeud">
+  <div class="sec-head"><span class="num">02</span><h2>Type de nœud et nœud</h2>
+    <p class="prose">Deux objets à ne pas confondre. Le <strong>type</strong> est le modèle, en base. Le <strong>nœud</strong> est une instance dans l'arbre d'une formation, stockée en JSON.</p></div>
+  <div class="duo">
+    <div class="card">
+      <h3>Type de nœud <span class="chip c-param">NodeType</span></h3>
+      <p class="note">Le métamodèle, défini par l'admin dans <code>/node-types</code>.</p>
+      <dl class="kv">
+        <dt>key</dt><dd>identifiant stable : <code>ue</code>, <code>semestre</code>…</dd>
+        <dt>family</dt><dd>structure pédagogique, compétences ou paramètre</dd>
+        <dt>kind</dt><dd>structurel (libellé saisi) ou temporel (nom calculé : « Année 1 »)</dd>
+        <dt>capabilities</dt><dd>champs que le type expose : ects, hours, mccc…</dd>
+        <dt>lockedCapabilities</dt><dd>socle réservé à l'admin, non modifiable par nœud</dd>
+        <dt>numbered, numberStyle</dt><dd>numérotation : 1, a, i ; globale ou contextuelle</dd>
+        <dt>ectsTarget</dt><dd>cible d'agrégation : 60 pour une année, 30 pour un semestre</dd>
+        <dt>elementLevel</dt><dd>vrai pour le seul type feuille (EC)</dd>
+      </dl>
+    </div>
+    <div class="mid" aria-hidden="true">
+      <svg width="44" height="40" viewBox="0 0 44 40"><path d="M2 20 H36" stroke="var(--accent)" stroke-width="2" fill="none"/><path d="M30 13 L39 20 L30 27" stroke="var(--accent)" stroke-width="2" fill="none"/></svg>
+      instancie
+    </div>
+    <div class="card">
+      <h3>Nœud <span class="chip c-struct">TreeNode</span></h3>
+      <p class="note">Un élément de la maquette d'une formation.</p>
+      <dl class="kv">
+        <dt>nid</dt><dd>identifiant dans l'arbre</dd>
+        <dt>type</dt><dd>clé du type de nœud</dd>
+        <dt>label, code</dt><dd>libellé saisi, code de l'ELP</dd>
+        <dt>attributes</dt><dd>valeurs saisies : ects, hours, mccc, natureElement…</dd>
+        <dt>capabilityOverrides</dt><dd>capacités activées ou coupées pour ce nœud seul</dd>
+        <dt>locked</dt><dd>actions interdites sur ce nœud</dd>
+        <dt>mutualized, sharedWith</dt><dd>nœud partagé, et avec qui</dd>
+        <dt>children</dt><dd>enfants ; l'ordre du tableau donne la position</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="cols2">
+    <div class="panel"><h3>Trois familles</h3>
+      <p class="note" style="margin-top:8px">La famille règle surtout le rendu et l'endroit où le type apparaît.</p>
+      <div class="caps" style="margin-top:10px">
+        <span class="chip c-struct">Structure pédagogique</span><span class="chip c-comp">Compétences</span><span class="chip c-param">Paramètre</span>
+      </div>
+      <p class="note" style="margin-top:10px">Les nœuds BCC (bloc de compétences, compétence) vivent dans le même arbre, en arbre parallèle filtré à l'affichage. Les formulaires de fiche sont des types de famille « paramètre ».</p>
+    </div>
+    <div class="panel"><h3>Structurel ou temporel</h3>
+      <p class="note" style="margin-top:8px">Un type temporel n'a jamais de libellé saisi. Son nom vient du type et de sa référence :</p>
+      <div class="caps" style="margin-top:10px">
+        <span class="chip c-struct">Année 1</span><span class="chip c-struct">Semestre 3</span>
+        <span class="chip c-param">UE « Fondamentaux »</span><span class="chip c-param">EC « Algèbre »</span>
+      </div>
+      <p class="note" style="margin-top:10px">À gauche, temporels (nom calculé). À droite, structurels (libellé saisi par le responsable).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="squelette">
+  <div class="sec-head"><span class="num">03</span><h2>Le squelette décide qui est enfant de qui</h2>
+    <p class="prose">Le type ne déclare pas ses enfants. C'est la formation qui porte une <strong>chaîne de niveaux</strong> (<code>Formation::structure</code>), issue de sa version de diplôme. Pour un nœud donné, l'enfant autorisé est le maillon suivant de la chaîne.</p></div>
+  <div class="panel" style="display:grid;gap:14px">
+    <div class="chain" aria-label="Chaîne de niveaux Licence">
+      <span class="lvl implicit">parcours</span><span class="sep">›</span>
+      <span class="lvl">annee</span><span class="sep">›</span>
+      <span class="lvl">semestre</span><span class="sep">›</span>
+      <span class="lvl">ue</span><span class="sep">›</span>
+      <span class="lvl leaf">ec</span>
+    </div>
+    <div class="cols2">
+      <div class="prose note"><strong style="color:var(--fg)">Parcours implicite.</strong> Le niveau <code>parcours</code> n'est jamais stocké dans la chaîne. Il est ajouté en tête si la formation a plusieurs parcours. Sans parcours, la formation joue elle-même ce rôle et l'arbre commence à l'année.</div>
+      <div class="prose note"><strong style="color:var(--fg)">Bloc de choix transparent.</strong> Partout où un niveau est attendu, on peut aussi mettre un <code>bloc_choix</code>. Il prend la place de son hôte (UE ou EC) et peut s'imbriquer en lui-même. Il compte pour un seul enfant dans les bornes.</div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3 style="margin-bottom:10px">Numérotation calculée</h3>
+    <div class="cols2">
+      <ul class="tree" aria-label="Exemple de numérotation">
+        <li><span class="node"><span class="t">annee</span>Année 1</span>
+          <ul>
+            <li><span class="node"><span class="t">semestre</span>Semestre 1</span>
+              <ul><li><span class="node"><span class="t">ue</span>UE 1.1</span></li><li><span class="node"><span class="t">ue</span>UE 1.2</span></li></ul></li>
+            <li><span class="node"><span class="t">semestre</span>Semestre 2</span>
+              <ul><li><span class="node"><span class="t">ue</span>UE 2.1</span></li></ul></li>
+          </ul></li>
+        <li><span class="node"><span class="t">annee</span>Année 2</span>
+          <ul><li><span class="node"><span class="t">semestre</span>Semestre 3</span>
+            <ul><li><span class="node"><span class="t">ue</span>UE 3.1</span></li></ul></li></ul></li>
+      </ul>
+      <div class="note prose" style="display:grid;gap:8px">
+        <p><strong style="color:var(--fg)">Contextuelle</strong> (défaut) : l'indice repart à 1 sous chaque parent numéroté et reprend son préfixe. UE 2.1 = première UE du semestre 2.</p>
+        <p><strong style="color:var(--fg)">Globale</strong> : comptage continu sur tout l'arbre. Le semestre est réglé ainsi : 1, 2, 3, 4… sans repartir à chaque année.</p>
+        <p><strong style="color:var(--fg)">Numéro de départ</strong> : réglage de la version. Une LP commence ses semestres à 5.</p>
+        <p>Un niveau non numéroté est transparent : ses enfants héritent du contexte du parent numéroté.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="diplomes">
+  <div class="sec-head"><span class="num">04</span><h2>Une chaîne par diplôme</h2>
+    <p class="prose">Même moteur, configurations différentes. À la création d'une formation, chaque niveau reçoit le minimum de sa borne jusqu'à l'avant-dernier ; les EC ne sont pas créés.</p></div>
+  <div class="tabs" role="tablist" aria-label="Type de diplôme" id="dipTabs"></div>
+  <div class="dip-grid" id="dipBody">
+    <div class="panel" style="display:grid;gap:12px">
+      <div class="chain" id="dipChain"></div>
+      <div class="bounds"><ul id="dipBounds"></ul></div>
+    </div>
+    <div class="panel"><p class="note" style="margin-bottom:10px">Maquette générée à la création (durée minimale)</p><ul class="tree" id="dipTree"></ul></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="explorer">
+  <div class="sec-head"><span class="num">05</span><h2>Anatomie d'un nœud</h2>
+    <p class="prose">Cliquez un nœud de cette maquette de Licence pour voir ce qui est stocké, ses capacités effectives et son statut de complétude.</p></div>
+  <div class="explorer">
+    <div class="panel scroll-x"><ul class="tree" id="exTree"></ul>
+      <p class="note" style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap">
+        <span><span class="dot ok" style="display:inline-block;width:9px;height:9px;border-radius:50%"></span> complet</span>
+        <span><span class="dot warn" style="display:inline-block;width:9px;height:9px;border-radius:50%"></span> partiel</span>
+        <span><span class="dot bad" style="display:inline-block;width:9px;height:9px;border-radius:50%"></span> à remplir</span>
+        <span class="mono">Σ = ECTS remontés / cible</span>
+      </p>
+    </div>
+    <div class="inspect" id="exInspect" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="capacites">
+  <div class="sec-head"><span class="num">06</span><h2>Capacités : ce qu'un nœud peut porter</h2>
+    <p class="prose">Un champ n'est saisissable sur un nœud que si la capacité du même nom est active. Elle se résout en trois couches.</p></div>
+  <div class="layers">
+    <div class="layer"><div class="lbl">Modèle de base<small>NodeType sans version</small></div><div class="note">Formulaire du type dans <code>/node-types</code>. Sert de point de départ quand un diplôme est créé.</div></div>
+    <div class="layer"><div class="lbl">Copie de la version<small>VersionConfig::elementForms</small></div><div class="note">Chaque version de diplôme recopie les formulaires à plat. Plus de lien vivant : un champ ajouté au modèle est seulement <em>proposé</em> aux types. Le socle (<code>lockedCapabilities</code>) reste figé dans la copie.</div></div>
+    <div class="layer"><div class="lbl">Surcharge du nœud<small>capabilityOverrides</small></div><div class="note">« Paramètre du nœud » : le responsable active ou coupe une capacité pour ce nœud seul. Ignorée pour une capacité verrouillée.</div></div>
+    <div class="layer res"><div class="lbl">Capacités effectives<small>TreeNode::effectiveCapabilities()</small></div><div class="note">Résultat utilisé par l'éditeur (onglets affichés), la complétude (champs obligatoires) et les exports.</div></div>
+  </div>
+  <p class="note">Le type garde l'identité du nœud (clé, numérotation, rôle d'EC). Le formulaire, lui, vient de la copie de la version : deux formations de diplômes différents peuvent afficher des champs différents pour un même type <code>ue</code>.</p>
+</section>
+
+<!-- 7 -->
+<section id="stockage">
+  <div class="sec-head"><span class="num">07</span><h2>Stockage et cycle d'écriture</h2>
+    <p class="prose">Il n'y a pas de table de nœuds. Une formation garde sa maquette dans trois colonnes JSON, manipulées uniquement par le service <code>Maquette</code>.</p></div>
+  <div class="store panel">
+    <div class="col">
+      <div class="doc"><b>parametres</b><br><span class="note">fiche formation, une clé par entrée du canevas</span></div>
+      <div class="doc"><b>dataParcours</b><br><span class="note">fiche de chaque parcours, par nid</span></div>
+      <div class="doc"><b>arbre</b><br><span class="note">l'arbre imbriqué des nœuds, BCC compris</span></div>
+    </div>
+    <div class="arrow">open() ▶</div>
+    <div class="center"><b style="font-family:var(--f-display)">MaquetteDoc</b><span class="note">graphe objet en mémoire : <code>roots</code>, <code>index</code> nid → nœud, compteur <code>revision</code>. Ajouter, déplacer, dupliquer, supprimer se font ici.</span></div>
+    <div class="arrow">▶ save()</div>
+    <div class="col">
+      <div class="doc"><b>StructureGuard</b><br><span class="note">refuse une violation nouvelle ou aggravée</span></div>
+      <div class="doc"><b>FormationRevision</b><br><span class="note">état d'avant archivé, 50 révisions gardées</span></div>
+      <div class="doc"><b>stats</b><br><span class="note">progression recalculée pour la liste</span></div>
+    </div>
+  </div>
+  <p class="callout"><strong>Règle :</strong> toute écriture de maquette passe par <code>Maquette::save()</code>, donc par le contrôle. Seuls la maquette générée à la création, l'annulation et la restauration d'une révision le contournent.</p>
+</section>
+
+<!-- 8 -->
+<section id="controle">
+  <div class="sec-head"><span class="num">08</span><h2>Contrôle : bornes, règles, dérogations</h2>
+    <p class="prose">Les bornes s'appliquent <strong>par parent</strong> : « 3 à 6 UE » vaut pour chaque semestre. Elles sont lues en direct dans la version ; rien n'est recopié dans l'arbre.</p></div>
+  <div class="panel scroll-x">
+    <table class="rules">
+      <thead><tr><th>Situation</th><th>Effet</th><th>Clé de règle</th></tr></thead>
+      <tbody>
+        <tr><td>Dépasser un maximum (nombre, ECTS, somme, durée)</td><td><span class="chip c-bad">bloquant</span></td><td><code>level:ue:count:max</code></td></tr>
+        <tr><td>Rester sous un minimum</td><td><span class="chip c-warn">incomplet</span></td><td><code>level:ue:count:min</code></td></tr>
+        <tr><td>« Au moins N EC d'un type » non atteint</td><td><span class="chip c-bad">bloquant</span></td><td><code>rule:&lt;uid&gt;</code></td></tr>
+        <tr><td>Ratio ≥ (ex. SAÉ ≥ 40 % des ECTS)</td><td><span class="chip c-warn">incomplet</span></td><td><code>rule:&lt;uid&gt;:min</code></td></tr>
+        <tr><td>Durée du cursus hors bornes</td><td><span class="chip c-bad">bloquant</span> au-dessus</td><td><code>duration:max</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pipeline">
+    <div class="p">Modification<small>ajout, glisser-déposer, grille rapide</small></div><span class="arr">→</span>
+    <div class="p">StructureGuard<small>compare avant / après</small></div><span class="arr">→</span>
+    <div class="p"><span class="chip c-bad">refusée</span><small>si violation nouvelle ou aggravée</small></div><span class="arr">→</span>
+    <div class="p">Demander une dérogation<small>règle, nœud, valeur pré-remplis</small></div><span class="arr">→</span>
+    <div class="p">Admin accorde<small>la clé est couverte jusqu'à la valeur</small></div>
+  </div>
+  <p class="note">Une maquette déjà hors bornes n'empêche pas de modifier autre chose. La page « Vérifier » liste toutes les violations, et chacune compte comme un élément incomplet dans la progression.</p>
+</section>
+
+<!-- 9 -->
+<section id="fiche">
+  <div class="sec-head"><span class="num">09</span><h2>Fiche matière et EC</h2>
+    <p class="prose">L'EC est un nœud ; la fiche matière est une entité partagée que plusieurs EC peuvent référencer. Pour <code>hours</code>, <code>ects</code>, <code>mccc</code> et <code>competencies</code>, la valeur affichée sur l'EC se résout dans cet ordre.</p></div>
+  <div class="pipeline">
+    <div class="p">1. Imposition<small>la fiche impose heures, ECTS ou MCCC</small></div><span class="arr">→</span>
+    <div class="p">2. Source choisie<small><code>fiche</code>, <code>ec</code>, <code>parent</code>, <code>porteur</code></small></div><span class="arr">→</span>
+    <div class="p">3. Valeur de la source<small>lue au moment de l'affichage</small></div><span class="arr">→</span>
+    <div class="p">Repli<small>valeur propre de l'EC + avertissement</small></div>
+  </div>
+  <div class="cols2">
+    <div class="panel"><h3>Porteur</h3><p class="note" style="margin-top:6px">Une fiche appartient à une formation et un parcours porteur, ou est hors diplôme. La source <code>porteur</code> reprend la valeur de l'EC du parcours porteur qui utilise la même fiche.</p></div>
+    <div class="panel"><h3>Garde-fous</h3><p class="note" style="margin-top:6px">Fiche introuvable, aucun EC porteur, plusieurs EC porteurs, reprise en boucle : chaque cas retombe sur la valeur propre de l'EC, avec un message.</p></div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section id="mutualisation">
+  <div class="sec-head"><span class="num">10</span><h2>Mutualisation et raccrochement</h2>
+    <p class="prose">Un nœud dont le type a la capacité <code>mutualisable</code> peut être partagé, puis raccroché dans une autre formation.</p></div>
+  <div class="panel scroll-x">
+    <svg viewBox="0 0 760 190" width="100%" style="min-width:560px;display:block" role="img" aria-label="Schéma de raccrochement d'une UE mutualisée">
+      <rect x="10" y="20" width="300" height="150" rx="10" fill="var(--surface-2)" stroke="var(--line)"/>
+      <text x="26" y="44" fill="var(--muted)" font-family="Inter, sans-serif" font-size="12">Formation source</text>
+      <rect x="30" y="62" width="250" height="34" rx="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="44" y="84" fill="var(--fg)" font-family="Inter, sans-serif" font-size="13">UE Anglais · mutualized = true</text>
+      <text x="30" y="122" fill="var(--muted)" font-family="JetBrains Mono, monospace" font-size="11">sharedWith : composante, formation,</text>
+      <text x="30" y="138" fill="var(--muted)" font-family="JetBrains Mono, monospace" font-size="11">parcours (vide = toutes)</text>
+      <rect x="450" y="20" width="300" height="150" rx="10" fill="var(--surface-2)" stroke="var(--line)"/>
+      <text x="466" y="44" fill="var(--muted)" font-family="Inter, sans-serif" font-size="12">Formation qui raccroche</text>
+      <rect x="470" y="62" width="260" height="34" rx="7" fill="var(--surface)" stroke="var(--line)" stroke-dasharray="5 4"/>
+      <text x="484" y="84" fill="var(--fg)" font-family="Inter, sans-serif" font-size="13">UE Anglais · mutualizedFrom</text>
+      <text x="470" y="122" fill="var(--muted)" font-family="JetBrains Mono, monospace" font-size="11">copie figée à la date du raccrochement,</text>
+      <text x="470" y="138" fill="var(--muted)" font-family="JetBrains Mono, monospace" font-size="11">lecture seule, « Resynchroniser »</text>
+      <path d="M282 79 H466" stroke="var(--accent)" stroke-width="2" fill="none"/>
+      <path d="M458 72 L468 79 L458 86" stroke="var(--accent)" stroke-width="2" fill="none"/>
+      <text x="374" y="70" text-anchor="middle" fill="var(--accent)" font-family="Inter, sans-serif" font-size="12">raccrocher</text>
+    </svg>
+  </div>
+  <p class="note">Un nœud raccroché (ou dont un ancêtre l'est) ne se modifie pas sur place : son contenu suit la source, figé à la date du raccrochement, jusqu'à une resynchronisation.</p>
+</section>
+
+<footer>
+  Sources : <code>src/Entity/NodeType.php</code>, <code>src/Maquette/Doc/TreeNode.php</code>, <code>src/Maquette/Maquette.php</code>, <code>src/Entity/Formation.php</code>, <code>src/FicheMatiere/EcValueResolver.php</code>, <code>docs/diplomes.md</code>. État du prototype au 3 décembre 2026.
+</footer>
+</div>
+
+<script>
+(function(){
+  // ── Diplômes ──
+  const D = {
+    L:{name:"Licence", chain:["annee","semestre","ue","ec"], bounds:[
+      ["Durée","3 à 4 années","c-struct"],["Semestres","exactement 2 par année, 30 ECTS chacun","c-struct"],
+      ["UE","3 à 6 par semestre","c-struct"],["Natures d'EC","ec, stage","c-param"],["BCC","Bloc › Compétence","c-comp"]],
+      tree:()=>years(3,"Année",[2],(y,s)=>ues(s,3))},
+    LP:{name:"Licence pro", chain:["annee","semestre","ue","ec"], bounds:[
+      ["Durée","1 à 2 années","c-struct"],["Semestres","numérotés à partir de 5","c-struct"],
+      ["Règle","≥ 1 projet tutoré et ≥ 1 stage dans le dernier semestre","c-bad"],["Départ","règles non remplies : écarts signalés","c-warn"]],
+      tree:()=>years(1,"Année",[2],(y,s)=>ues(s,3),5)},
+    M2E:{name:"Master M2E", chain:["annee","bloc_formation","ec"], bounds:[
+      ["Durée","2 années","c-struct"],["Blocs de formation","1 à 4 par année","c-struct"],
+      ["Pas de semestre","la chaîne saute ce niveau","c-param"],["BCC","Bloc › Objectif › Attendu","c-comp"]],
+      tree:()=>[1,2].map(a=>({l:"Année "+a,t:"annee",c:[{l:"Bloc de formation "+a+".1",t:"bloc_formation"}]}))},
+    BUT:{name:"BUT", chain:["annee","semestre","ue","ec"], bounds:[
+      ["Durée","6 semestres (comptée en semestres)","c-struct"],["UE","exactement 5 par semestre, niveau verrouillé","c-struct"],
+      ["Natures d'EC","ressource, SAÉ, stage, portfolio","c-param"],["Règles","≥ 1 stage en S2, S4, S6 ; SAÉ ≥ 40 % des ECTS","c-bad"]],
+      tree:()=>years(3,"Année",[2],(y,s)=>ues(s,5))}
+  };
+  function ues(s,n){const a=[];for(let i=1;i<=n;i++)a.push({l:"UE "+s+"."+i,t:"ue"});return a}
+  function years(n,lab,sem,ueFn,start){start=start||1;const out=[];let s=start;
+    for(let y=1;y<=n;y++){const c=[];for(let k=0;k<sem[0];k++){c.push({l:"Semestre "+s,t:"semestre",c:ueFn(y,s)});s++}out.push({l:lab+" "+y,t:"annee",c})}return out}
+  function renderTree(ul,nodes,depth){nodes.forEach(n=>{const li=document.createElement("li");
+      const sp=document.createElement("span");sp.className="node";sp.innerHTML='<span class="t">'+n.t+'</span>'+esc(n.l);li.appendChild(sp);
+      if(n.c&&n.c.length){const sub=document.createElement("ul");
+        const kids=(depth>=1&&n.c.length>3)?n.c.slice(0,2).concat([{l:"… "+(n.c.length-2)+" autres",t:"",more:1}]):n.c;
+        kids.forEach(k=>{if(k.more){const l2=document.createElement("li");l2.innerHTML='<span class="note">'+esc(k.l)+'</span>';sub.appendChild(l2)}else renderTree(sub,[k],depth+1)});
+        li.appendChild(sub)}
+      ul.appendChild(li)})}
+  function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+  const tabs=document.getElementById("dipTabs");
+  Object.keys(D).forEach((k,i)=>{const b=document.createElement("button");b.type="button";b.role="tab";b.id="tab-"+k;b.textContent=D[k].name;
+    b.setAttribute("aria-selected",i===0?"true":"false");b.addEventListener("click",()=>showDip(k));tabs.appendChild(b)});
+  function showDip(k){const d=D[k];
+    tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.id==="tab-"+k?"true":"false"));
+    const ch=document.getElementById("dipChain");ch.innerHTML="";
+    d.chain.forEach((c,i)=>{if(i){const s=document.createElement("span");s.className="sep";s.textContent="›";ch.appendChild(s)}
+      const e=document.createElement("span");e.className="lvl"+(i===d.chain.length-1?" leaf":"");e.textContent=c;ch.appendChild(e)});
+    const bl=document.getElementById("dipBounds");bl.innerHTML="";
+    d.bounds.forEach(b=>{const li=document.createElement("li");li.innerHTML='<span class="chip '+b[2]+'">'+esc(b[0])+'</span><span>'+esc(b[1])+'</span>';bl.appendChild(li)});
+    const t=document.getElementById("dipTree");t.innerHTML="";renderTree(t,d.tree(),0)}
+  showDip("L");
+
+  // ── Explorateur ──
+  const EX=[
+    {nid:"p1",type:"parcours",label:"Parcours Informatique",fam:"struct",st:"warn",agg:"Σ 150/180",
+     caps:{ects:1,mutualisable:1},attrs:{},children:[
+      {nid:"a1",type:"annee",label:"Année 1",temporal:1,fam:"struct",st:"warn",agg:"Σ 54/60",caps:{mutualisable:1},attrs:{},children:[
+        {nid:"s1",type:"semestre",label:"Semestre 1",temporal:1,fam:"struct",st:"ok",agg:"Σ 30/30",caps:{mutualisable:1},attrs:{},children:[
+          {nid:"u11",type:"ue",label:"UE 1.1 · Fondamentaux",fam:"struct",st:"ok",agg:"Σ 12",
+           caps:{ects:1,ueType:1,nature:1,competencies:1,mutualisable:1},locked:["nature"],attrs:{ects:12,nature:"obligatoire"},children:[
+            {nid:"e1",type:"ec",label:"EC Algèbre",code:"INF1A01",fam:"struct",st:"ok",
+             caps:{code:1,ects:1,nature:1,natureElement:1,competencies:1,ficheMatiere:1,hours:1,mccc:1,mutualisable:1},
+             attrs:{ects:6,natureElement:"ec",ficheMatiere:42,hours:{pres:{cm:18,td:24,tp:0},te:40},mccc:{type:"cc",epreuves:2}}},
+            {nid:"e2",type:"ec",label:"EC Programmation",code:"INF1A02",fam:"struct",st:"warn",
+             caps:{code:1,ects:1,nature:1,natureElement:1,competencies:1,ficheMatiere:1,hours:1,mccc:1,mutualisable:1},
+             attrs:{ects:6,natureElement:"ec",hours:{pres:{cm:12,td:12,tp:24}}},missing:"mccc manquantes"}
+          ]},
+          {nid:"u12",type:"ue",label:"UE 1.2 · Options",fam:"struct",st:"ok",agg:"Σ 18",caps:{ects:1,ueType:1,nature:1,competencies:1,mutualisable:1},locked:["nature"],attrs:{ects:18},children:[
+            {nid:"b1",type:"bloc_choix",label:"Bloc de choix (1 parmi 2)",fam:"struct",choice:1,st:"ok",
+             caps:{ects:1,choiceCount:1,nature:1,mutualisable:1,hours:1,mccc:1,enfantsIdentiques:1},attrs:{choiceCount:1,ects:6},children:[
+              {nid:"e3",type:"ec",label:"EC Réseaux",fam:"struct",st:"ok",caps:{ects:1,mccc:1,hours:1,ficheMatiere:1},attrs:{ects:6}},
+              {nid:"e4",type:"ec",label:"EC Web",fam:"struct",st:"ok",caps:{ects:1,mccc:1,hours:1,ficheMatiere:1},attrs:{ects:6}}
+            ]},
+            {nid:"e5",type:"ec",label:"EC Anglais",fam:"struct",st:"ok",mutualizedFrom:"formation:12/n_8f2",
+             caps:{ects:1,mccc:1,hours:1,ficheMatiere:1,mutualisable:1},attrs:{ects:3}}
+          ]}
+        ]},
+        {nid:"s2",type:"semestre",label:"Semestre 2",temporal:1,fam:"struct",st:"bad",agg:"Σ 24/30",caps:{mutualisable:1},attrs:{},
+         missing:"somme ECTS < 30, 2 UE < minimum 3",children:[]}
+      ]}
+    ]},
+    {nid:"bcc1",type:"bloc_competences",label:"Bloc 1 · Concevoir",fam:"comp",st:"ok",caps:{mutualisable:1},attrs:{},children:[
+      {nid:"c1",type:"competence",label:"A · Modéliser un problème",fam:"comp",st:"ok",caps:{},attrs:{}}
+    ]}
+  ];
+  const ALLCAPS=["code","ects","ueType","nature","natureElement","competencies","ficheMatiere","hours","mccc","choiceCount","mutualisable"];
+  const byId={};const exTree=document.getElementById("exTree");
+  function walk(list,parent){list.forEach(n=>{n.parent=parent;byId[n.nid]=n;walk(n.children||[],n)})}walk(EX,null);
+  function buildEx(ul,list){list.forEach(n=>{const li=document.createElement("li");const b=document.createElement("button");
+      b.type="button";b.className="node"+(n.choice?" choice":"")+(n.fam==="comp"?" comp":"");b.dataset.nid=n.nid;b.setAttribute("aria-pressed","false");
+      b.innerHTML='<span class="dot '+n.st+'"></span><span class="t">'+n.type+'</span>'+esc(n.label)+(n.agg?' <span class="agg">'+n.agg+'</span>':'')+(n.mutualizedFrom?' <span class="chip c-comp">raccroché</span>':'');
+      b.addEventListener("click",()=>select(n.nid));li.appendChild(b);
+      if(n.children&&n.children.length){const sub=document.createElement("ul");buildEx(sub,n.children);li.appendChild(sub)}ul.appendChild(li)})}
+  buildEx(exTree,EX);
+  function jsonHtml(o,ind){ind=ind||"";const pad=ind+"  ";
+    if(o===null)return '<span class="b">null</span>';
+    if(Array.isArray(o)){if(!o.length)return "[]";return "[\n"+o.map(v=>pad+jsonHtml(v,pad)).join(",\n")+"\n"+ind+"]"}
+    if(typeof o==="object"){const ks=Object.keys(o);if(!ks.length)return "{}";
+      return "{\n"+ks.map(k=>pad+'<span class="k">"'+esc(k)+'"</span>: '+jsonHtml(o[k],pad)).join(",\n")+"\n"+ind+"}"}
+    if(typeof o==="number")return '<span class="n">'+o+'</span>';
+    if(typeof o==="boolean")return '<span class="b">'+o+'</span>';
+    return '<span class="s">"'+esc(o)+'"</span>'}
+  const fiches={parcours:"Parcours",annee:"Année",semestre:"Semestre",ue:"UE",ec:"EC",bloc_choix:"Bloc de choix",bloc_competences:"Bloc de compétences",competence:"Compétence"};
+  function select(nid){const n=byId[nid];
+    exTree.querySelectorAll(".node").forEach(b=>b.setAttribute("aria-pressed",b.dataset.nid===nid?"true":"false"));
+    const stored={nid:n.nid,type:n.type,label:n.temporal?"":n.label.replace(/^(UE|EC) [\d.]+ · /,"").replace(/^EC /,"")};
+    if(n.code)stored.code=n.code;
+    if(Object.keys(n.attrs||{}).length)stored.attributes=n.attrs;
+    if(n.locked)stored.locked=n.locked;
+    if(n.mutualizedFrom)stored.mutualizedFrom=n.mutualizedFrom;
+    if(n.children&&n.children.length)stored.children=n.children.map(c=>"… "+c.nid);
+    const path=[];let p=n;while(p){path.unshift(p.temporal||p.type==="parcours"?p.label.split(" · ")[0]:p.type);p=p.parent}
+    const allowed=n.fam==="comp"?(n.type==="bloc_competences"?["competence"]:[]):({parcours:["annee"],annee:["semestre"],semestre:["ue","bloc_choix"],ue:["ec","bloc_choix"],ec:[],bloc_choix:["ec","bloc_choix"]}[n.type]||[]);
+    const capsHtml=ALLCAPS.filter(c=>c in (n.caps||{})||["ects","hours","mccc"].includes(c)).map(c=>{
+      const on=n.caps&&n.caps[c];const lk=(n.locked||[]).includes(c);return '<span class="cap '+(on?"on":"off")+(lk?" lock":"")+'">'+c+'</span>'}).join("");
+    const stTxt={ok:"complet",warn:"partiel",bad:"à remplir"}[n.st];const stCls={ok:"c-ok",warn:"c-warn",bad:"c-bad"}[n.st];
+    let notes=[];
+    if(n.temporal)notes.push("Type temporel : le libellé n'est pas stocké, il est calculé (« "+esc(n.label)+" »).");
+    if(n.choice)notes.push("Bloc de choix : transparent pour le squelette, il remplace l'UE ou l'EC attendu et compte pour un seul enfant dans les bornes.");
+    if(n.type==="ec"&&n.attrs&&n.attrs.ficheMatiere)notes.push("Référence la fiche matière n° "+n.attrs.ficheMatiere+" : heures, ECTS et MCCC peuvent en venir.");
+    if(n.mutualizedFrom)notes.push("Raccroché depuis une autre formation : lecture seule, resynchronisable.");
+    if(n.locked)notes.push("Capacité « nature » réservée à l'admin : le responsable ne peut pas la couper sur ce nœud.");
+    if(n.fam==="comp")notes.push("Famille compétences : même arbre, filtré hors de l'affichage pédagogique.");
+    if(n.missing)notes.push("Manque : "+esc(n.missing)+".");
+    document.getElementById("exInspect").innerHTML=
+      '<h3>'+esc(n.label)+' <span class="chip '+stCls+'">'+stTxt+'</span></h3>'+
+      '<p class="note mono">'+path.map(esc).join(" › ")+'</p>'+
+      '<div><p class="note" style="margin-bottom:6px">Stocké dans <code>Formation::arbre</code></p><pre class="json">'+jsonHtml(stored)+'</pre></div>'+
+      '<div><p class="note" style="margin-bottom:6px">Capacités effectives (formulaire « '+(fiches[n.type]||n.type)+' » de la version)</p><div class="caps">'+(capsHtml||'<span class="note">aucune</span>')+'</div></div>'+
+      '<div><p class="note" style="margin-bottom:6px">Enfants autorisés ici (squelette)</p><div class="caps">'+(allowed.length?allowed.map(a=>'<span class="cap">'+a+'</span>').join(""):'<span class="note">aucun : feuille</span>')+'</div></div>'+
+      (notes.length?'<div class="note" style="display:grid;gap:4px">'+notes.map(t=>'<p>'+t+'</p>').join("")+'</div>':'');
+  }
+  select("e1");
+})();
+</script>

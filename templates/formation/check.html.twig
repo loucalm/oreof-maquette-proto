@@ -35,7 +35,7 @@
                             <span class="font-medium">{{ sec.label }}</span>
                             {% if sec.context %}<span class="text-secondary-400">· {{ sec.context }}</span>{% endif %}
                         </div>
-                        <a href="{{ sec.url }}" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs shrink-0">{{ 'formation.check.fix_button'|trans({}, 'formation') }} {{ ux_icon('ph:arrow-right', {class: 'icon'}) }}</a>
+                        <a href="{{ sec.url }}" class="app-button app-button--soft app-button--xs shrink-0">{{ 'formation.check.fix_button'|trans({}, 'formation') }} {{ ux_icon('ph:arrow-right', {class: 'icon'}) }}</a>
                     </li>
                 {% endfor %}
             </ul>
@@ -52,7 +52,7 @@
                             <span class="status-dot" data-status="{{ row.status }}"></span>
                             <span class="font-medium">{{ row.fiche.libelle }}</span>
                         </div>
-                        <a href="{{ row.url }}" class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs shrink-0">{{ 'formation.check.fix_button'|trans({}, 'formation') }} {{ ux_icon('ph:arrow-right', {class: 'icon'}) }}</a>
+                        <a href="{{ row.url }}" class="app-button app-button--soft app-button--xs shrink-0">{{ 'formation.check.fix_button'|trans({}, 'formation') }} {{ ux_icon('ph:arrow-right', {class: 'icon'}) }}</a>
                     </li>
                 {% endfor %}
             </ul>
@@ -76,7 +76,7 @@
                         </div>
                         {% if n %}
                             <a href="{{ path('node_open', {fid: formation.id, nid: n.id}) }}"
-                               class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs shrink-0">{{ 'formation.check.fix_button'|trans({}, 'formation') }} {{ ux_icon('ph:arrow-right', {class: 'icon'}) }}</a>
+                               class="app-button app-button--soft app-button--xs shrink-0">{{ 'formation.check.fix_button'|trans({}, 'formation') }} {{ ux_icon('ph:arrow-right', {class: 'icon'}) }}</a>
                         {% endif %}
                     </li>
                 {% endfor %}
@@ -105,7 +105,7 @@
                                 </ul>
                             </div>
                             <a href="{{ path('node_open', {fid: formation.id, nid: n.id}) }}"
-                               class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-2 py-1 text-xs shrink-0">{{ 'formation.check.fix_button'|trans({}, 'formation') }} {{ ux_icon('ph:arrow-right', {class: 'icon'}) }}</a>
+                               class="app-button app-button--soft app-button--xs shrink-0">{{ 'formation.check.fix_button'|trans({}, 'formation') }} {{ ux_icon('ph:arrow-right', {class: 'icon'}) }}</a>
                         </li>
                     {% endfor %}
                 </ul>

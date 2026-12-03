@@ -23,7 +23,7 @@
             <form method="post" action="{{ path('formation_phase_batch') }}" class="ml-auto"
                   data-controller="confirm" data-confirm-message-value="{{ 'formation.index.batch_construction_confirm'|trans({}, 'formation') }}">
                 <input type="hidden" name="ids[]" value="{{ f.id }}">
-                <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-secondary-300 bg-secondary-50 font-medium text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-800 px-3 py-1.5 text-sm">{{ ux_icon('ph:arrow-right', {class: 'icon'}) }} {{ 'offre.to_construction'|trans({}, 'offre') }}</button>
+                <button class="app-button app-button--soft">{{ ux_icon('ph:arrow-right', {class: 'icon'}) }} {{ 'offre.to_construction'|trans({}, 'offre') }}</button>
             </form>
         </div>
     {% endif %}
@@ -48,7 +48,7 @@
         <div class="mt-4 flex flex-wrap items-center gap-2 border-t pt-3 text-sm border-secondary-200">
             <span class="text-secondary-500">{{ 'offre.col.statut'|trans({}, 'offre') }} :</span> {{ o.statut(offre.statut) }} {{ o.documents(offre) }}
             <span class="text-xs text-secondary-400">{{ 'offre.statut_note'|trans({}, 'offre') }}</span>
-            <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm ml-auto">{{ 'common.save'|trans({}, 'common') }}</button>
+            <button class="app-button app-button--primary ml-auto">{{ 'common.save'|trans({}, 'common') }}</button>
         </div>
     </div>
 
@@ -121,7 +121,7 @@
     {% endfor %}
 
     <div class="flex justify-end">
-        <button class="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-primary-600 font-medium text-white transition-colors hover:bg-primary-700 px-3 py-1.5 text-sm">{{ 'common.save'|trans({}, 'common') }}</button>
+        <button class="app-button app-button--primary">{{ 'common.save'|trans({}, 'common') }}</button>
     </div>
 </form>
 {% endblock %}
