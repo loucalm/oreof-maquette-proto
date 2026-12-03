@@ -7,6 +7,20 @@
     {{ field_widget(f, f.key, data[f.key] ?? '', 'p[' ~ f.key ~ ']', fiche, [], 'param') }}
     <div class="fld-error" data-field-errors="{{ f.key }}">{% for m in errors|default([]) %}<div>⚠ {{ m }}</div>{% endfor %}</div>
 {% endmacro %}
+{% extends standalone|default(false) ? 'base.html.twig' : '_frame.html.twig' %}
+{% block title %}{{ fiche.libelle ?: 'fiche_matiere.title'|trans({}, 'fiche_matiere') }}{% endblock %}
+{% if standalone|default(false) %}
+    {% set header_title = fiche.libelle ?: 'fiche_matiere.title'|trans({}, 'fiche_matiere') %}
+    {% set header_breadcrumb = [
+        {label: 'formation.index.breadcrumb_offer'|trans({}, 'formation')},
+        fiche.horsDiplome ? {label: 'admin.fiches_matieres.heading'|trans({}, 'admin'), url: path('fiche_matiere_hors_diplome')} : {label: 'fiche_matiere.title'|trans({}, 'fiche_matiere')},
+        {label: header_title},
+    ] %}
+{% endif %}
+
+{% block body %}
+{# ouverte seule : le panneau prend place dans une carte de la page ; dans l'éditeur de formation, il remplit le cadre #}
+<turbo-frame id="node-panel" {{ standalone|default(false) ? 'class="block overflow-hidden rounded-xl border border-secondary-200 bg-white" data-turbo-action="advance"' }}>
 <div class="panel-body" data-panel-active="fiche_matiere:{{ tab }}">
     <div class="panel-head">
         <h2 class="text-xl font-bold">{{ fiche.libelle ?: 'fiche_matiere.title'|trans({}, 'fiche_matiere') }}</h2>
@@ -51,3 +65,5 @@
         </form>
     </div>
 </div>
+</turbo-frame>
+{% endblock %}

@@ -293,6 +293,7 @@ final class FicheMatiereController extends AbstractController
             'pending' => $pending,
             'usages' => $this->usage->usages($fiche),
             'status' => $this->usage->status($fiche),
+            'standalone' => $this->standalone(),
         ], new Response(status: $status));
     }
 
@@ -348,7 +349,14 @@ final class FicheMatiereController extends AbstractController
             'usages' => $this->usage->usages($fiche),
             'status' => $this->usage->status($fiche),
             'saveUrl' => $this->generateUrl('fiche_matiere_save', ['id' => $fiche->getId(), 'tab' => $tab]),
+            'standalone' => $this->standalone(),
         ], new Response(status: $status));
+    }
+
+    /** Fiche ouverte seule (hors du panneau de l'éditeur de formation) : page complète, avec l'en-tête. */
+    private function standalone(): bool
+    {
+        return 'node-panel' !== $this->container->get('request_stack')->getCurrentRequest()?->headers->get('Turbo-Frame');
     }
 
     /** Valeurs affichées : `defaults` pour les quatre clés de valeurs, `imposed` pour les cases, `data` pour le reste. */

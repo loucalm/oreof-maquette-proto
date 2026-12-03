@@ -53,6 +53,23 @@ final class FicheMatiereEditTest extends WebTestCase
         );
     }
 
+    public function testFicheOpenedAloneIsAFullPage(): void
+    {
+        $hors = $this->horsDiplome();
+        foreach (['identite', 'mutualisation'] as $tab) {
+            // ouverte seule (lien « Ouvrir la fiche », liste hors diplôme) : page complète, avec l'en-tête
+            $crawler = $this->client->request('GET', $this->url($hors, $tab));
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $crawler->filter('#main-content turbo-frame#node-panel [data-fiche-tab]')->first(), $tab);
+            self::assertStringContainsString((string) $hors->getLibelle(), $crawler->filter('title')->text(), $tab);
+
+            // dans l'éditeur de formation : le seul cadre du panneau
+            $crawler = $this->client->request('GET', $this->url($hors, $tab), [], [], ['HTTP_TURBO_FRAME' => 'node-panel']);
+            self::assertCount(0, $crawler->filter('#main-content'), $tab);
+            self::assertCount(1, $crawler->filter('turbo-frame#node-panel'), $tab);
+        }
+    }
+
     public function testSaveRoutesValues(): void
     {
         $formation = $this->formation();
