@@ -117,7 +117,7 @@ diplome:
           parcours: Organisation de la fiche
           fiche_matiere: Organisation de la fiche
         completude: Complétude / vérification
-        affichage: PDF / Affichage
+        exports: Configuration des exports
         mock: maquette
         base_title: Modèle de base
         overview: Vue d'ensemble
@@ -157,21 +157,23 @@ diplome:
         help: "Ce qui rend une saisie complète pour ce niveau : champs obligatoires, règles des onglets et bornes. Elles se modifient dans chaque formulaire."
         required: "{0} Aucun champ obligatoire|{1} 1 champ obligatoire|]1,Inf[ %count% champs obligatoires"
         rules: Règles de validation
-      affichage:
-        mock_title: Maquette — non fonctionnel
-        mock_help: "Montre ce que réglera le SES pour ce niveau : la page de présentation et le PDF par défaut. Rien n'est enregistré ; à remplacer par le vrai réglage. Les exports globaux (tableaux, MCCC…) restent choisis par l'utilisateur au téléchargement."
-        show:
-          formation: Page de présentation d'une formation
-          parcours: Page de présentation d'un parcours
-          fiche_matiere: Page de présentation d'une fiche matière
-        show_help: Sections affichées et leur ordre.
-        pdf: PDF par défaut
-        pdf_help: Le document produit pour une fiche de ce niveau.
-        template: Modèle de mise en page
-        template_default: Modèle de l'établissement
-        logo: Logo et en-tête de l'établissement
-        mccc: Joindre le tableau des MCCC
-        preview: Aperçu du PDF
+        summary_forms: "{0} Aucun formulaire|{1} 1 formulaire|]1,Inf[ %count% formulaires"
+        summary_required: "{0} Aucun champ obligatoire|{1} 1 champ obligatoire|]1,Inf[ %count% champs obligatoires"
+        summary_rules: "{0} Aucune règle|{1} 1 règle|]1,Inf[ %count% règles"
+        summary_bounds: "{0} Aucune borne|{1} 1 borne|]1,Inf[ %count% bornes"
+        col_required: Champs obligatoires
+        col_rules: Règles
+        col_bounds: Bornes
+        tab: "Onglet « %tab% »"
+        none_required: Aucun champ obligatoire.
+        none_rule: Aucune règle.
+        none_bound: Aucune borne.
+        min: min
+        max: max
+        open: Ouvrir le formulaire
+      exports:
+        mock_title: Maquette — configuration des exports
+        mock_help: "Organise les classeurs Excel produits pour un diplôme de ce type : onglets, cellules d’en-tête, colonnes du tableau et leur ordre, pied de page. Les valeurs de l’aperçu sont des exemples ; la disposition est gardée dans ce navigateur seulement."
       adapt_help: Crée une variante de ce formulaire pour ce diplôme et la choisit pour l'entrée.
       preview: Aperçu
       preview_help: Ouvre la vraie page d'une formation rendue avec ce canevas, sans rien enregistrer.

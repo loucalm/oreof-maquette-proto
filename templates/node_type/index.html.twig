@@ -56,7 +56,7 @@
 {# éditeur du modèle de base : même mise en page que l'onglet Formulaires d'un type de diplôme #}
 {% set niveau = forms_niveau(app.request.query.get('niveau'), vue) %}
 {# sans choix : le premier formulaire de la fiche du niveau #}
-{% if selected is null and vue not in ['completude', 'affichage'] %}
+{% if selected is null and vue not in ['completude', 'exports'] %}
     {% set selected = nav|filter(g => g.key == niveau)|map(g => g.items)|first|default([])|filter(i => not i.builtin and i.form)|first|default(null) %}
     {% set vue = selected ? selected.vue : '' %}
 {% endif %}
@@ -68,8 +68,8 @@
 <div class="min-w-0">
 {% if vue == 'completude' %}
     {{ views.completude(levelItems) }}
-{% elseif vue == 'affichage' %}
-    {{ views.affichage(niveau, levelItems) }}
+{% elseif vue == 'exports' %}
+    {{ views.exports('base') }}
 {% elseif selected and selected.builtin %}
     {{ views.builtin(selected) }}
 {% elseif selected %}

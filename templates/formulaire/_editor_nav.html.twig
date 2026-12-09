@@ -154,7 +154,7 @@
 {% endmacro %}
 
 {# Colonne de gauche du niveau choisi : entrées de la fiche (formulaires et écrans intégrés, dans l'ordre), structure (parcours),
-   complétude, affichage. edit = {entry: route, new: route, params: {}} pour organiser la fiche ; null = lecture seule (création). #}
+   complétude, configuration des exports. edit = {entry: route, new: route, params: {}} pour organiser la fiche ; null = lecture seule (création). #}
 {% macro nav(groups, vue, niveau, edit = null, addStructureUrl = null, version = null) %}
     {% set route = app.request.attributes.get('_route') %}
     {% set params = app.request.attributes.get('_route_params')|merge(app.request.query.all|filter((v, k) => k not in ['vue', 'onglet', 'niveau']))|merge({niveau: niveau}) %}
@@ -192,8 +192,8 @@
             <a href="{{ path(route, params|merge({vue: 'completude'})) }}" data-vue="completude" class="dnav-item {{ vue == 'completude' ? 'dnav-current' }}" {{ vue == 'completude' ? 'aria-current="page"' }}>
                 {{ ux_icon('ph:check-circle', {class: 'icon'}) }}<span class="dnav-item-label">{{ 'diplome.wizard.formulaires.nav.completude'|trans({}, 'diplome') }}</span>
             </a>
-            <a href="{{ path(route, params|merge({vue: 'affichage'})) }}" data-vue="affichage" class="dnav-item {{ vue == 'affichage' ? 'dnav-current' }}" {{ vue == 'affichage' ? 'aria-current="page"' }}>
-                {{ ux_icon('ph:file-pdf', {class: 'icon'}) }}<span class="dnav-item-label">{{ 'diplome.wizard.formulaires.nav.affichage'|trans({}, 'diplome') }}</span>
+            <a href="{{ path(route, params|merge({vue: 'exports'})) }}" data-vue="exports" class="dnav-item {{ vue == 'exports' ? 'dnav-current' }}" {{ vue == 'exports' ? 'aria-current="page"' }}>
+                {{ ux_icon('ph:table', {class: 'icon'}) }}<span class="dnav-item-label">{{ 'diplome.wizard.formulaires.nav.exports'|trans({}, 'diplome') }}</span>
                 <span class="dnav-tag dnav-tag-mock">{{ 'diplome.wizard.formulaires.nav.mock'|trans({}, 'diplome') }}</span>
             </a>
         </div>

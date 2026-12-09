@@ -25,7 +25,7 @@ final class ValidationOverview
     }
 
     /**
-     * @return array{type: NodeType, rules: list<array{tab: string, text: string}>, bounded: list<FieldDef>, required: list<string>}
+     * @return array{type: NodeType, rules: list<array{tab: string, text: string}>, bounded: list<FieldDef>, required: list<string>, requiredByTab: array<string, list<string>>}
      */
     public function describe(NodeType $type): array
     {
@@ -35,13 +35,15 @@ final class ValidationOverview
         ));
         $rules = array_map(fn (ValidationRule $r) => ['tab' => $r->tab, 'text' => $this->validator->describe($r)], $type->getValidationRules());
         $required = [];
+        $requiredByTab = [];
         foreach ($this->forms->fields($type) as $field) {
             if ($field->required && !$field->hidden && 'separator' !== $field->getType()) {
                 $required[] = $field->label;
+                $requiredByTab[$field->tab][] = $field->label;
             }
         }
 
-        return ['type' => $type, 'rules' => $rules, 'bounded' => $bounded, 'required' => $required];
+        return ['type' => $type, 'rules' => $rules, 'bounded' => $bounded, 'required' => $required, 'requiredByTab' => $requiredByTab];
     }
 
     /** Règles et bornes comparables d'un formulaire à l'autre (une copie diffère-t-elle de sa base ?). */

@@ -76,7 +76,7 @@
 {% endmacro %}
 
 {# Barre des niveaux (formation, parcours, fiche matière), puis la colonne du niveau : organisation de sa fiche
-   (canevas), ses formulaires et leurs onglets, la structure (parcours), complétude, affichage (maquette).
+   (canevas), ses formulaires et leurs onglets, la structure (parcours), complétude, configuration des exports (maquette).
    Formulaire du modèle de base encore désigné : lecture seule ; copie de la version : éditeur. #}
 {% import 'formulaire/_editor_nav.html.twig' as editor %}
 
@@ -86,7 +86,7 @@
 {% set selected = matches is empty ? null : matches|first %}
 {% set niveau = forms_niveau(app.request.query.get('niveau'), vue) %}
 {# sans choix : le premier formulaire de la fiche du niveau #}
-{% if selected is null and vue not in ['completude', 'affichage'] %}
+{% if selected is null and vue not in ['completude', 'exports'] %}
     {% set selected = nav|filter(g => g.key == niveau)|map(g => g.items)|first|default([])|filter(i => not i.builtin and i.form)|first|default(null) %}
     {% set vue = selected ? selected.vue : '' %}
 {% endif %}
@@ -105,8 +105,8 @@
 {% import 'formulaire/_niveau_views.html.twig' as views %}
 {% if vue == 'completude' %}
     {{ views.completude(levelItems) }}
-{% elseif vue == 'affichage' %}
-    {{ views.affichage(niveau, levelItems) }}
+{% elseif vue == 'exports' %}
+    {{ views.exports(version is defined ? 'version-' ~ version.id : 'creation') }}
 {% elseif selected and selected.builtin %}
     {{ views.builtin(selected) }}
 {% elseif selected %}

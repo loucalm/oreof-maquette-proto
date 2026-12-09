@@ -90,7 +90,7 @@ final class NodeTypeController extends AbstractController
         return $this->render('node_type/index.html.twig', [
             'elpTypes' => array_values(array_filter($all, $isElp)),
             'nav' => $groups,
-            'vue' => null !== $selected || \in_array($vue, ['completude', 'affichage'], true) ? $vue : 'canevas',
+            'vue' => null !== $selected || \in_array($vue, ['completude', 'exports'], true) ? $vue : 'canevas',
             'selected' => $selected,
         ]);
     }

@@ -35,10 +35,10 @@ final class FormsEditorLayoutTest extends WebTestCase
             $crawler = $this->client->request('GET', $page);
             self::assertResponseIsSuccessful();
             self::assertSame(['formation', 'parcours', 'fiche_matiere'], $crawler->filter('[data-niveau-bar] a[data-niveau]')->each(static fn (Crawler $n) => $n->attr('data-niveau')), $page);
-            // un seul niveau à la fois : organisation, formulaires, complétude, affichage ; jamais d'écran intégré grisé
+            // un seul niveau à la fois : organisation, formulaires, complétude, configuration des exports ; jamais d'écran intégré grisé
             self::assertSame(['forms'], $this->navGroups($crawler), $page);
             self::assertCount(0, $crawler->filter('[data-editor-nav] a[data-vue="canevas"]'), $page);
-            foreach (['completude', 'affichage'] as $vue) {
+            foreach (['completude', 'exports'] as $vue) {
                 self::assertCount(1, $crawler->filter(sprintf('[data-editor-nav] a[data-vue="%s"]', $vue)), $page.' '.$vue);
             }
             self::assertCount(0, $crawler->filter('[data-editor-nav] .dnav-muted'), $page);
@@ -65,7 +65,7 @@ final class FormsEditorLayoutTest extends WebTestCase
     public function testNoUntranslatedKeyInEditor(): void
     {
         foreach (['/node-types', $this->versionPath('L')] as $page) {
-            foreach (['', '?niveau=parcours&vue=completude', '?niveau=parcours&vue=affichage', '?niveau=formation&vue=formation:bcc'] as $query) {
+            foreach (['', '?niveau=parcours&vue=completude', '?vue=exports', '?niveau=formation&vue=formation:bcc'] as $query) {
                 $html = (string) $this->client->request('GET', $page.$query)->html();
                 self::assertDoesNotMatchRegularExpression('/(diplome|node_type)\.[a-z_]+\.[a-z_.]+/', strip_tags($html, '<a><button><span><p><h3><option><label>'), $page.$query);
             }
@@ -112,12 +112,13 @@ final class FormsEditorLayoutTest extends WebTestCase
         self::assertCount(0, $view->filter('[data-checks-form^="param_presentation_parcours"]'));
     }
 
-    public function testAffichageViewIsAMarkedPlaceholder(): void
+    public function testExportsConfigurationReplacesPdfView(): void
     {
         foreach (['/node-types', $this->versionPath('L')] as $page) {
-            $view = $this->client->request('GET', $page.'?niveau=parcours&vue=affichage')->filter('[data-view="affichage"]');
-            self::assertCount(1, $view, $page);
-            self::assertStringContainsString('non fonctionnel', $view->text(), $page);
+            $crawler = $this->client->request('GET', $page.'?vue=exports');
+            self::assertCount(0, $crawler->filter('[data-editor-nav] a[data-vue="affichage"]'), $page);
+            self::assertSame('Configuration des exports', trim($crawler->filter('[data-editor-nav] a[data-vue="exports"] .dnav-item-label')->text()), $page);
+            self::assertCount(1, $crawler->filter('[data-view="exports"] [data-controller="excel-layout"]'), $page);
         }
     }
 
