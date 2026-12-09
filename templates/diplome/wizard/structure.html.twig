@@ -73,18 +73,25 @@
     typesMany: (t ~ 'types_many')|trans({}, 'diplome'),
     coef: (t ~ 'coef')|trans({}, 'diplome'),
     countPer: (t ~ 'count_per')|trans({}, 'diplome'),
+    numberPreview: (t ~ 'number_preview')|trans({}, 'diplome'),
+    numberNone: (t ~ 'number_none')|trans({}, 'diplome'),
+    numberDefault: (t ~ 'number_default')|trans({}, 'diplome'),
+    numberStyles: constant('App\\Entity\\NodeType::NUMBER_STYLES'),
     ectsElsewhere: (t ~ 'ects_elsewhere')|trans({}, 'diplome'),
 } %}
 
 <p class="text-sm mb-4 st-muted">{{ 'diplome.wizard.structure.help'|trans({}, 'diplome') }}</p>
 <div data-controller="structure-tree"
      data-structure-tree-labels-value="{{ labels|json_encode|e('html_attr') }}"
+     data-structure-tree-numbering-value="{{ nodeTypes|map(nt => {label: nt.label, numbered: nt.numbered, style: nt.numberStyle, global: nt.globalNumbering})|json_encode|e('html_attr') }}"
      data-structure-tree-row-prototype-value="{{ st.row('__name__', '', '', {depth: 0, locked: false, duration: false, element: false, temporal: false, summary: '', coef: ''})|e('html_attr') }}"
      data-structure-tree-panel-prototype-value="{{ st.panel('__name__', form.levels.vars.prototype, {label: '', parentLabel: '', element: false, elementLabel: elementLabel, first: false, natures: null, parcours: null, links: links})|e('html_attr') }}"
      data-structure-tree-ec-type-prototype-value="{{ st.ecType(form.natures.vars.prototype, links)|e('html_attr') }}"
      data-structure-tree-index-value="{{ form.levels|keys|reduce((max, k) => k >= max ? k + 1 : max, 0) }}"
      data-structure-tree-ec-type-index-value="{{ form.natures|keys|reduce((max, k) => k >= max ? k + 1 : max, 0) }}">
-{{ form_start(form, {attr: {id: 'wizard-form', novalidate: 'novalidate', 'data-action': 'change->structure-tree#changed input->structure-tree#changed'}}) }}
+{# autocomplete off : au rechargement, Firefox remet les valeurs saisies dans l'ordre des champs ; l'arbre en déplace et
+   en désactive, et des valeurs atterrissaient dans le mauvais niveau (type de niveau vidé, puis envoyé par l'enregistrement auto) #}
+{{ form_start(form, {attr: {id: 'wizard-form', autocomplete: 'off', novalidate: 'novalidate', 'data-action': 'change->structure-tree#changed input->structure-tree#changed'}}) }}
     {{ form_errors(form) }}
     <div class="st-grid">
         <div class="st-tree min-w-0 space-y-4">

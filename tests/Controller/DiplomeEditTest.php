@@ -368,6 +368,21 @@ final class DiplomeEditTest extends WebTestCase
         self::assertSame($before, $this->type('BUT')->latestVersion()->config()->structure->toArray());
     }
 
+    public function testNumberStyleOfALevelIsSavedAndAppliedToFormations(): void
+    {
+        $type = $this->type('BUT');
+        $crawler = $this->client->request('GET', $this->editPath($type, 'structure'));
+        $form = $crawler->filter('form#wizard-form')->form();
+        $form['structure[levels][1][numberStyle]']->select('roman');
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues() + ['confirmImpact' => '1']);
+        self::assertResponseRedirects($this->editPath($type, 'structure'));
+        $this->em->clear();
+
+        $levels = $this->type('BUT')->latestVersion()->config()->structure->levels;
+        self::assertSame(['annee', 'semestre', 'ue', 'ec'], array_map(static fn ($l) => $l->typeKey, $levels));
+        self::assertSame('roman', $levels[1]->numberStyle);
+    }
+
     public function testLockedFirstLevelKeepsFormationsValid(): void
     {
         $formation = $this->formationOf('L', 3);

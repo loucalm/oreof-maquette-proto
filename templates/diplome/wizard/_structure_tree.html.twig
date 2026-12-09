@@ -127,9 +127,16 @@
             <div class="mt-2 space-y-2">
                 <label class="block">
                     <span class="st-lab">{{ form_label(lv.startAt) }}</span>
-                    {{ form_widget(lv.startAt, {attr: {class: 'fld fld-sm w-20'}}) }}
+                    {{ form_widget(lv.startAt, {attr: {class: 'fld fld-sm w-20', 'data-field': 'startAt'}}) }}
                     {{ form_errors(lv.startAt) }}
                 </label>
+                {# format des numéros propre au diplôme (vide : celui du type), avec aperçu en direct (structure_tree_controller.js) #}
+                <label class="block">
+                    <span class="st-lab">{{ form_label(lv.numberStyle) }}</span>
+                    {{ form_widget(lv.numberStyle, {attr: {class: sel, 'data-field': 'numberStyle'}}) }}
+                    {{ form_errors(lv.numberStyle) }}
+                </label>
+                <p class="st-number-preview" data-number-preview></p>
                 <div data-parcours-slot>{% if o.parcours is not null %}{{ m.parcours(o.parcours) }}{% endif %}</div>
             </div>
         </details>

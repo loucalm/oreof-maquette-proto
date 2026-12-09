@@ -177,6 +177,23 @@ final class DiplomeWizardStructureTest extends WebTestCase
         self::assertResponseRedirects('/diplomes/nouveau/formulaires');
     }
 
+    public function testNumberStyleIsStoredPerLevel(): void
+    {
+        $payload = $this->chainPayload(['annee', 'semestre', 'ue', 'ec']);
+        $payload['levels'][2]['numberStyle'] = 'roman';
+        $this->submit($payload);
+        self::assertResponseRedirects('/diplomes/nouveau/formulaires');
+
+        $levels = $this->storedStructure()['levels'];
+        self::assertSame('roman', $levels[2]['numberStyle']);
+        // vide : format du type, rien d'enregistré
+        self::assertArrayNotHasKey('numberStyle', $levels[0]);
+
+        $payload['levels'][2]['numberStyle'] = 'inconnu';
+        $this->submit($payload);
+        self::assertResponseStatusCodeSame(422);
+    }
+
     public function testExactlyTwoSemestersIsStoredAsExactBound(): void
     {
         $payload = self::payload($this->startFrom('L'));

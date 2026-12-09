@@ -156,6 +156,27 @@ final class NumberingTest extends TestCase
         $this->assertSame('2.1', $viewAnnee2->children[0]->ref);
     }
 
+    public function testDiplomaStyleOverridesTypeStyle(): void
+    {
+        $anneeType = $this->createNodeType('annee', 'Année', true, 'decimal');
+        $ueType = $this->createNodeType('ue', 'UE', true, 'decimal');
+        $annee = $this->createTreeNode('a1', 'annee');
+        $ue1 = $this->createTreeNode('u1', 'ue');
+        $ue2 = $this->createTreeNode('u2', 'ue');
+        $annee->children = [$ue1, $ue2];
+        $annee->bindType($anneeType);
+        $ue1->bindType($ueType);
+        $ue2->bindType($ueType);
+        $view = $this->createNodeView($annee, [$this->createNodeView($ue1), $this->createNodeView($ue2)]);
+
+        // format propre au diplôme pour les UE ; les années gardent celui de leur type
+        $this->numbering->apply([$view], ['annee' => 2], [], ['ue' => 'alpha_upper']);
+
+        $this->assertSame('2', $view->ref);
+        $this->assertSame('2.A', $view->children[0]->ref);
+        $this->assertSame('2.B', $view->children[1]->ref);
+    }
+
     public function testApplyNonNumberedTypeTransparent(): void
     {
         // Create types: Semestre is NOT numbered, UE is numbered

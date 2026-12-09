@@ -32,7 +32,7 @@ final class MaquetteBuilder
     {
         $roots = $this->maquette->open($formation)->pedagogicalRoots();
         $views = array_map(fn (TreeNode $n) => $this->view($n), $roots);
-        $this->numbering->apply($views, $this->startAt($formation), $this->perPeriod($formation));
+        $this->numbering->apply($views, $this->startAt($formation), $this->perPeriod($formation), $this->styles($formation));
 
         return $views;
     }
@@ -41,7 +41,7 @@ final class MaquetteBuilder
     {
         $view = $this->view($root);
         $formation = $root->getFormation();
-        $this->numbering->apply([$view], null === $formation ? [] : $this->startAt($formation), null === $formation ? [] : $this->perPeriod($formation));
+        $this->numbering->apply([$view], null === $formation ? [] : $this->startAt($formation), null === $formation ? [] : $this->perPeriod($formation), null === $formation ? [] : $this->styles($formation));
 
         return $view;
     }
@@ -59,6 +59,23 @@ final class MaquetteBuilder
         }
 
         return $startAt;
+    }
+
+    /**
+     * Format des numéros fixé par la version de type de diplôme, par type (les autres gardent celui du type).
+     *
+     * @return array<string, string>
+     */
+    private function styles(Formation $formation): array
+    {
+        $styles = [];
+        foreach ($this->typeDiplomes->configFor($formation)?->structure->levels ?? [] as $level) {
+            if (null !== $level->numberStyle) {
+                $styles[$level->typeKey] = $level->numberStyle;
+            }
+        }
+
+        return $styles;
     }
 
     /**

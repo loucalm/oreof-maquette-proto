@@ -11,15 +11,40 @@ import { Controller } from '@hotwired/stimulus';
  */
 export default class extends Controller {
     static targets = ['tree', 'panels', 'help', 'addMenu', 'addWrap', 'durationBound', 'durationLevel', 'durationNotice', 'ecTypeList', 'parcours'];
-    static values = { labels: Object, rowPrototype: String, panelPrototype: String, ecTypePrototype: String, index: Number, ecTypeIndex: Number };
+    static values = { labels: Object, numbering: Object, rowPrototype: String, panelPrototype: String, ecTypePrototype: String, index: Number, ecTypeIndex: Number };
 
     connect() {
         // durée déjà orpheline à l'affichage (niveau retiré de la chaîne enregistrée) : le signalement reste
         this.durationCleared = this.hasDurationNoticeTarget && !this.durationNoticeTarget.hidden;
         this.layout();
+        // rafraîchissement par morphing après un enregistrement : le contrôleur reste connecté, mais ce qu'il écrit
+        // (résumés, aperçu de numérotation…) est remis à l'état du serveur → on recalcule
+        // La sélection et les « Plus de réglages » ouverts sont rétablis : le HTML du serveur les referme.
+        this.openDetails = new Set();
+        this.onToggle = (event) => {
+            const panel = event.target.closest?.('[data-level-panel]');
+            if (!panel || event.target.tagName !== 'DETAILS') return;
+            if (event.target.open) this.openDetails.add(panel.dataset.index);
+            else this.openDetails.delete(panel.dataset.index);
+        };
+        this.panelsTarget.addEventListener('toggle', this.onToggle, true);
+        this.onMorph = () => {
+            this.layout();
+            this.openDetails.forEach((index) => {
+                const details = this.panel(index)?.querySelector('details');
+                if (details) details.open = true;
+            });
+            if (this.selected !== undefined && this.selected !== null && this.panel(this.selected)) this.show(this.selected, false);
+        };
+        document.addEventListener('turbo:morph', this.onMorph);
         // après un enregistrement refusé, ouvrir le premier niveau en erreur
         const invalid = this.element.querySelector('[data-level-panel][data-invalid]');
         if (invalid) this.show(invalid.dataset.index);
+    }
+
+    disconnect() {
+        document.removeEventListener('turbo:morph', this.onMorph);
+        this.panelsTarget.removeEventListener('toggle', this.onToggle, true);
     }
 
     // --- sélection -------------------------------------------------------------------------------------------
@@ -29,11 +54,12 @@ export default class extends Controller {
         this.show(event.currentTarget.dataset.index);
     }
 
-    show(index) {
+    show(index, reveal = true) {
+        this.selected = index;
         this.panels().forEach((panel) => { panel.hidden = panel.dataset.index !== String(index); });
         // écran étroit : le panneau est sous l'arbre, on l'amène à l'écran
         const shown = this.panel(index);
-        if (shown && !window.matchMedia('(min-width: 900px)').matches) shown.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if (reveal && shown && !window.matchMedia('(min-width: 900px)').matches) shown.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         this.rows().forEach((row) => row.setAttribute('aria-selected', row.dataset.index === String(index) ? 'true' : 'false'));
         this.helpTarget.hidden = this.panels().some((panel) => !panel.hidden);
     }
@@ -214,6 +240,64 @@ export default class extends Controller {
         this.addWrapTarget.style.marginLeft = element ? element.style.marginLeft : `${Math.max(0, last + 1) * 22}px`;
         this.syncDurationLevels(rows);
         this.summarize(rows);
+        this.previewNumbers(rows);
+    }
+
+    // --- numérotation -----------------------------------------------------------------------------------------
+
+    /**
+     * Aperçu des numéros de chaque niveau (« Semestre 1, Semestre 2… », « UE 1.1, UE 1.2… ») avec le format choisi
+     * pour ce diplôme ou, à défaut, celui du type. Même règle que App\Maquette\Numbering : préfixe du plus proche
+     * niveau numéroté au-dessus, sauf comptage continu (sans préfixe) ; un niveau non numéroté est transparent.
+     */
+    previewNumbers(rows) {
+        const meta = (row) => this.numberingValue[row.dataset.treeLevel] ?? { numbered: false };
+        const style = (row) => this.field(row, 'numberStyle')?.value || meta(row).style || 'decimal';
+        const start = (row) => Math.max(1, parseInt(this.field(row, 'startAt')?.value, 10) || 1);
+        rows.forEach((row, i) => {
+            const panel = this.panel(row.dataset.index);
+            const out = panel?.querySelector('[data-number-preview]');
+            const select = this.field(row, 'numberStyle');
+            if (!out || !select) return;
+            const m = meta(row);
+            // option vide : dire quel format du type elle garde
+            const empty = select.querySelector('option[value=""]');
+            if (empty) empty.textContent = this.labelsValue.numberDefault.replace('%style%', this.labelsValue.numberStyles[m.style] ?? m.style ?? '');
+            select.disabled = !m.numbered;
+            if (!m.numbered) {
+                out.textContent = this.labelsValue.numberNone;
+                return;
+            }
+            // préfixe : premier nœud de chaque niveau numéroté au-dessus
+            let prefix = '';
+            rows.slice(0, i).forEach((above) => {
+                const am = meta(above);
+                if (!am.numbered) return;
+                const idx = this.formatNumber(start(above), style(above));
+                prefix = am.global || prefix === '' ? idx : `${prefix}.${idx}`;
+            });
+            const refs = [0, 1, 2].map((k) => {
+                const idx = this.formatNumber(start(row) + k, style(row));
+                return `${m.label} ${m.global || prefix === '' ? idx : `${prefix}.${idx}`}`;
+            });
+            out.textContent = this.labelsValue.numberPreview.replace('%refs%', `${refs.join(', ')}…`);
+        });
+    }
+
+    formatNumber(n, style) {
+        if (style === 'alpha' || style === 'alpha_upper') {
+            let s = '';
+            for (let k = n; k > 0; k = Math.floor((k - 1) / 26)) s = String.fromCharCode(97 + ((k - 1) % 26)) + s;
+            return style === 'alpha_upper' ? s.toUpperCase() : s;
+        }
+        if (style === 'roman') {
+            const map = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
+            let out = '';
+            let k = n;
+            map.forEach(([v, sym]) => { while (k >= v) { out += sym; k -= v; } });
+            return out;
+        }
+        return String(n);
     }
 
     /**

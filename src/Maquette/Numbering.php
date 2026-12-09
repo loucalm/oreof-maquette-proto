@@ -16,10 +16,14 @@ namespace App\Maquette;
  * alors un compteur continu sur tout l'arbre, sans préfixe du parent (ex.
  * Semestre 1, 2, 3, 4… même réparti sur plusieurs années) — ses propres enfants
  * se préfixent malgré tout de sa référence, comme pour un nœud contextuel.
- * Le style de l'indice (décimal / alpha / romain) vient de NodeType::numberStyle.
+ * Le style de l'indice (décimal / alpha / romain) vient de NodeType::numberStyle, sauf si la version du
+ * diplôme en fixe un autre pour ce niveau (`$styles`, cf. LevelSpec::numberStyle).
  */
 final class Numbering
 {
+    /** @var array<string, string> formats propres au diplôme pendant apply() */
+    private array $styles = [];
+
     /**
      * Renseigne NodeView::ref pour tout l'arbre.
      *
@@ -30,11 +34,13 @@ final class Numbering
      * @param array<string, int> $startAt   typeKey → premier indice (défaut 1 ; LP : semestre à 5)
      * @param array<string, int> $perPeriod typeKey → nombre de nœuds de ce type par période (1 pour le premier niveau,
      *                                      2 pour les semestres d'une année…), pour décaler un parcours qui commence plus tard
+     * @param array<string, string> $styles typeKey → format des numéros propre au diplôme (sinon celui du type)
      */
-    public function apply(array $roots, array $startAt = [], array $perPeriod = []): void
+    public function apply(array $roots, array $startAt = [], array $perPeriod = [], array $styles = []): void
     {
         /** @var array<string, int> $counters clé "refParent|typeKey" → compteur */
         $counters = [];
+        $this->styles = $styles;
         $this->walk($roots, '', $counters, $startAt, $perPeriod);
     }
 
@@ -62,12 +68,12 @@ final class Numbering
             if ($type->isNumbered() && $type->isGlobalNumbering()) {
                 $key = '__global__|'.$type->getKey();
                 $n = ($counters[$key] = ($counters[$key] ?? 0) + 1) + ($startAt[$type->getKey()] ?? 1) - 1;
-                $view->ref = $this->format($n, $type->getNumberStyle());
+                $view->ref = $this->format($n, $this->styles[$type->getKey()] ?? $type->getNumberStyle());
                 $childRef = $view->ref;
             } elseif ($type->isNumbered()) {
                 $key = $parentRef.'|'.$type->getKey();
                 $n = ($counters[$key] = ($counters[$key] ?? 0) + 1) + ($startAt[$type->getKey()] ?? 1) - 1;
-                $idx = $this->format($n, $type->getNumberStyle());
+                $idx = $this->format($n, $this->styles[$type->getKey()] ?? $type->getNumberStyle());
                 $view->ref = $parentRef === '' ? $idx : $parentRef.'.'.$idx;
                 $childRef = $view->ref;
             } else {

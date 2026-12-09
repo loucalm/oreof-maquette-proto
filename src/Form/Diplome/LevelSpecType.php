@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Form\Diplome;
 
 use App\Diplome\Spec\LevelSpec;
+use App\Entity\NodeType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
@@ -41,7 +42,15 @@ final class LevelSpecType extends AbstractType
             ])
             ->add('ectsMode', EctsModeType::class, ['label' => 'diplome.wizard.structure.level_ects'])
             ->add('ectsBound', BoundType::class, ['label' => 'diplome.wizard.structure.level_ects_bound'])
-            ->add('startAt', IntegerType::class, ['label' => 'diplome.wizard.structure.level_start_at', 'empty_data' => '1', 'attr' => ['min' => 1], 'constraints' => [new Assert\GreaterThanOrEqual(1)]]);
+            ->add('startAt', IntegerType::class, ['label' => 'diplome.wizard.structure.level_start_at', 'empty_data' => '1', 'attr' => ['min' => 1], 'constraints' => [new Assert\GreaterThanOrEqual(1)]])
+            // format des numéros pour ce diplôme ; vide : celui du type de nœud (cf. Numbering)
+            ->add('numberStyle', ChoiceType::class, [
+                'label' => 'diplome.wizard.structure.level_number_style',
+                'choices' => array_flip(NodeType::NUMBER_STYLES),
+                'choice_translation_domain' => false,
+                'required' => false,
+                'placeholder' => 'diplome.wizard.structure.number_style_default',
+            ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

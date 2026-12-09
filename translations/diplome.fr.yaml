@@ -199,6 +199,8 @@ diplome:
       level_ects_bound: Valeur des ECTS
       level_start_at: Numéro de départ
       level_start_at_short: N° départ
+      level_number_style: Format des numéros
+      number_style_default: Format par défaut
       level_locked: Dans la formation
       level_ec_link: Rattachement des EC
       locked:
@@ -249,6 +251,9 @@ diplome:
         ects_label: ECTS
         ects_elsewhere: "Les ECTS se saisissent au niveau %level% : rien à régler ici."
         more: Plus de réglages
+        number_preview: 'Aperçu : %refs%'
+        number_none: Ce niveau n'est pas numéroté (réglage du type d'ELP).
+        number_default: 'Format par défaut : %style%'
         link_fiche: fiche
       duration_level: Niveau qui compte la durée
       level_section_help: Du premier niveau à la feuille. Les bornes s'appliquent dans chaque parent (« 3 à 6 UE » = dans chaque semestre).

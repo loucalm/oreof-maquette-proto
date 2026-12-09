@@ -68,7 +68,7 @@ final class StructureStep extends AbstractWizardStep
             'usage' => ['labels' => array_column(array_map(static fn (EcType $t) => $t->toArray(), $s->natures), 'label', 'key')],
             'levels' => array_map(static fn (LevelSpec $l, int $i) => [
                 'position' => (string) $i,
-                'typeKey' => $l->typeKey, 'count' => $l->count, 'startAt' => $l->startAt, 'locked' => $l->locked, 'ecLink' => $l->ecLink,
+                'typeKey' => $l->typeKey, 'count' => $l->count, 'startAt' => $l->startAt, 'locked' => $l->locked, 'ecLink' => $l->ecLink, 'numberStyle' => $l->numberStyle,
                 // un seul réglage ECTS dans le panneau : somme attendue, sinon borne par nœud, sinon libres
                 'ectsMode' => null !== $l->ectsSum ? EctsModeType::SUM : (null !== $l->ects ? EctsModeType::NODE : EctsModeType::FREE),
                 'ectsBound' => $l->ectsSum ?? $l->ects,
@@ -103,6 +103,7 @@ final class StructureStep extends AbstractWizardStep
                 max(1, (int) ($row['startAt'] ?? 1)),
                 (bool) ($row['locked'] ?? false),
                 (string) ($row['ecLink'] ?? LevelSpec::EC_CONTAINS),
+                LevelSpec::style($row['numberStyle'] ?? null),
             );
         }, $order, array_keys($order));
         $chain = array_map(static fn (LevelSpec $l) => $l->typeKey, $levels);
@@ -173,6 +174,10 @@ final class StructureStep extends AbstractWizardStep
                     'temporal' => $type->isTemporel(),
                     'element' => $type->isElementLevel(),
                     'offered' => !\in_array($type->getKey(), self::NOT_A_LEVEL, true),
+                    // numérotation par défaut du type (aperçu du format dans le panneau)
+                    'numbered' => $type->isNumbered(),
+                    'numberStyle' => $type->getNumberStyle(),
+                    'globalNumbering' => $type->isGlobalNumbering(),
                 ];
             }
         }
