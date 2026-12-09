@@ -297,6 +297,15 @@ export default class extends Controller {
         this.persistExpanded();
     }
 
+    /** Replie toutes les branches de l'arbre (bouton « Tout replier »). */
+    collapseAll(event) {
+        event?.preventDefault();
+        this.element.querySelectorAll('li[data-node-id]').forEach((li) => {
+            if (li.querySelector(':scope > .tree-row > .tree-chevron')) li.classList.add('collapsed');
+        });
+        this.persistExpanded();
+    }
+
     get expandedSet() {
         try {
             return new Set(JSON.parse(localStorage.getItem(this.storeKey) || '[]'));

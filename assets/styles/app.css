@@ -885,3 +885,5 @@ fieldset.synced-lock .fld-label { color: #94a3b8; }
 .ss-mccc[data-state="invalid"] { background: #ffedd5; color: #c2410c; }
 .ss-mccc[data-state="empty"] { background: var(--sec-100); color: var(--sec-400); }
 .ss-empty { font-size: 13px; font-style: italic; color: var(--sec-400); }
+.tf-collapse { display: inline-flex; align-items: center; gap: 4px; }
+.tf-collapse:hover { border-color: var(--c-primary); color: var(--c-primary); }

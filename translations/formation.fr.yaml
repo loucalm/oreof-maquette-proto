@@ -90,6 +90,8 @@ formation:
     search_empty: Aucun élément ne correspond.
     filter_all: Tout
     filter_todo: À compléter
+    collapse_all: Tout replier
+    collapse_all_title: Replier toutes les branches de l’arbre
     drag_title: Glisser pour déplacer
     locked_title: ELP verrouillé
     ref_title: Référence calculée
