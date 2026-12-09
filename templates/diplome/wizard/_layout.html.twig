@@ -17,40 +17,41 @@
 {# étape avec formulaire : la navigation soumet l'étape courante (champ `goto`) pour ne pas perdre la saisie #}
 {% set _submits = form is defined and form %}
 
-<div class="flex flex-col items-start gap-6 lg:flex-row">
-    {% if _submits %}
-        {# bouton par défaut (touche Entrée) : premier bouton du formulaire dans l'ordre du document, donc avant les liens d'étapes ; il mène à l'étape suivante #}
-        <button type="submit" form="wizard-form" class="sr-only" tabindex="-1" aria-hidden="true">{{ 'diplome.wizard.next'|trans({}, 'diplome') }}</button>
-    {% endif %}
-    <nav class="w-full shrink-0 space-y-1 rounded-md border border-secondary-200 bg-surface p-3 shadow-md lg:sticky lg:top-[calc(var(--topbar-height)+1rem)] lg:w-72" aria-label="{{ 'diplome.wizard.heading'|trans({}, 'diplome') }}">
-        <p class="mb-3 px-3 text-[10px] font-black uppercase tracking-widest text-secondary-400">{{ 'diplome.wizard.steps_title'|trans({}, 'diplome') }}</p>
-        <ol class="space-y-1 text-sm">
-        {% for s in steps %}
-            {% set current = s == step %}
-            <li>
-                {% if s == 'informations' or unlocked %}
-                    {% if _submits %}
-                        <button type="submit" form="wizard-form" name="goto" value="{{ s }}" formnovalidate data-step="{{ s }}" {{ current ? 'aria-current="step"' }}
-                                class="app-config-link {{ current ? 'is-active' }}">
-                            <span class="flex items-center gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] {{ current ? 'bg-primary-600 text-white' : 'bg-secondary-100 text-secondary-500' }}">{{ loop.index }}</span>{{ ('diplome.wizard.steps.' ~ s)|trans({}, 'diplome') }}</span>
-                        </button>
-                    {% else %}
-                    <a href="{{ path('diplome_wizard_step', {step: s}) }}" data-step="{{ s }}" {{ current ? 'aria-current="step"' }}
-                       class="app-config-link {{ current ? 'is-active' }}">
-                        <span class="flex items-center gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] {{ current ? 'bg-primary-600 text-white' : 'bg-secondary-100 text-secondary-500' }}">{{ loop.index }}</span>{{ ('diplome.wizard.steps.' ~ s)|trans({}, 'diplome') }}</span>
-                    </a>
-                    {% endif %}
+{% if _submits %}
+    {# bouton par défaut (touche Entrée) : premier bouton du formulaire dans l'ordre du document, donc avant les liens d'étapes ; il mène à l'étape suivante #}
+    <button type="submit" form="wizard-form" class="sr-only" tabindex="-1" aria-hidden="true">{{ 'diplome.wizard.next'|trans({}, 'diplome') }}</button>
+{% endif %}
+{# étapes sur toute la largeur, comme la modification d'un diplôme (diplome/edit.html.twig) #}
+<nav class="wsteps mb-4" aria-label="{{ 'diplome.wizard.heading'|trans({}, 'diplome') }}">
+    <ol class="wsteps-list">
+    {% for s in steps %}
+        {% set current = s == step %}
+        <li class="wsteps-item">
+            {% if s == 'informations' or unlocked %}
+                {% if _submits %}
+                    <button type="submit" form="wizard-form" name="goto" value="{{ s }}" formnovalidate data-step="{{ s }}" {{ current ? 'aria-current="step"' }}
+                            class="wstep {{ current ? 'wstep-current' }}">
+                        <span class="wstep-num">{{ loop.index }}</span><span class="wstep-label">{{ ('diplome.wizard.steps.' ~ s)|trans({}, 'diplome') }}</span>
+                    </button>
                 {% else %}
-                    <span data-step="{{ s }}" class="app-config-link cursor-not-allowed opacity-50 hover:bg-transparent"><span class="flex items-center gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-secondary-100 text-[11px] text-secondary-400">{{ loop.index }}</span>{{ ('diplome.wizard.steps.' ~ s)|trans({}, 'diplome') }}</span>{{ ux_icon('ph:lock-simple', {class: 'h-4 w-4'}) }}</span>
+                    <a href="{{ path('diplome_wizard_step', {step: s}) }}" data-step="{{ s }}" {{ current ? 'aria-current="step"' }}
+                       class="wstep {{ current ? 'wstep-current' }}">
+                        <span class="wstep-num">{{ loop.index }}</span><span class="wstep-label">{{ ('diplome.wizard.steps.' ~ s)|trans({}, 'diplome') }}</span>
+                    </a>
                 {% endif %}
-            </li>
-        {% endfor %}
-        </ol>
-    </nav>
+            {% else %}
+                <span data-step="{{ s }}" class="wstep wstep-locked" aria-disabled="true">
+                    <span class="wstep-num">{{ ux_icon('ph:lock-simple', {class: 'h-3.5 w-3.5'}) }}</span><span class="wstep-label">{{ ('diplome.wizard.steps.' ~ s)|trans({}, 'diplome') }}</span>
+                </span>
+            {% endif %}
+        </li>
+    {% endfor %}
+    </ol>
+</nav>
 
-    <section data-wizard-step="{{ step }}" class="w-full min-w-0 flex-1 rounded-xl border border-secondary-200 bg-surface p-6 shadow-sm">
+<section data-wizard-step="{{ step }}" class="rounded-xl border border-secondary-200 bg-surface p-6 shadow-sm">
         <div class="mb-6 border-b border-secondary-200 pb-4">
-            <p class="text-[10px] font-black uppercase tracking-widest text-secondary-400">{{ 'diplome.wizard.step_counter'|trans({'%index%': steps|keys|filter(k => steps[k] == step)|first + 1, '%count%': steps|length}, 'diplome') }}</p>
+            <p class="text-[10px] font-black uppercase tracking-widest text-secondary-500">{{ 'diplome.wizard.step_counter'|trans({'%index%': steps|keys|filter(k => steps[k] == step)|first + 1, '%count%': steps|length}, 'diplome') }}</p>
             <h2 class="mt-1 text-xl font-bold text-secondary-900">{{ ('diplome.wizard.steps.' ~ step)|trans({}, 'diplome') }}</h2>
         </div>
         {% block step_content %}{% endblock %}
@@ -78,6 +79,5 @@
             </div>
         </div>
         {% endblock %}
-    </section>
-</div>
+</section>
 {% endblock %}

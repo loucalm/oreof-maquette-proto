@@ -889,3 +889,6 @@ fieldset.synced-lock .fld-label { color: #94a3b8; }
 .tf-collapse:hover { border-color: var(--c-primary); color: var(--c-primary); }
 /* Étape Structure : aperçu de la numérotation d'un niveau */
 .st-number-preview { font-size: 12px; color: var(--sec-600); background: var(--sec-50); border: 1px dashed var(--sec-200); border-radius: .4rem; padding: 4px 8px; }
+/* bouton d'étape (création d'un diplôme : la navigation soumet l'étape) et étape verrouillée */
+button.wstep { border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.wstep-locked, .wstep-locked:hover { cursor: not-allowed; opacity: .5; background: transparent; color: var(--sec-700); }
