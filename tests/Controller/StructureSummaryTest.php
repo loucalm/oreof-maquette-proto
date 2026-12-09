@@ -146,6 +146,47 @@ final class StructureSummaryTest extends WebTestCase
         self::assertCount(1, $crawler->filter(sprintf('[data-rotree-target="detail"][data-node="%s"] .ss', $temporal->nid)));
     }
 
+    public function testTotalsBannersUnderEachSectionAndForTheWholeSummary(): void
+    {
+        $formation = $this->formation();
+        $doc = $this->maquette()->open($formation);
+        $leaf = null;
+        foreach ($doc->allNodes() as $n) {
+            if ($n->getType()->isElementLevel()) {
+                $leaf = $n;
+                break;
+            }
+        }
+        self::assertNotNull($leaf);
+        $leaf->setAttribute('hours', ['pres' => ['cm' => 12, 'td' => 7], 'te' => 5]);
+        $this->maquette()->save($formation, $doc);
+
+        // l'ELP temporel le plus haut au-dessus de la feuille : ses enfants temporels sont des sections
+        $top = null;
+        for ($p = $leaf->getParent(); null !== $p; $p = $p->getParent()) {
+            if ($p->getType()->isTemporel()) {
+                $top = $p;
+            }
+        }
+        self::assertNotNull($top);
+
+        $crawler = $this->client->request('GET', sprintf('/formations/%d/nodes/%s', $formation->getId(), $top->nid));
+        self::assertResponseIsSuccessful();
+        $summary = $crawler->filter('.ss');
+
+        $bilan = $summary->filter('details.ss-tot--dark[data-totals]');
+        self::assertCount(1, $bilan);
+        self::assertStringContainsString('Bilan', $bilan->filter('summary')->text());
+        self::assertStringContainsString('19 h', $bilan->filter('.ss-tot-big')->text());
+        self::assertStringContainsString('+ 5 h autonomie', $bilan->text());
+        self::assertStringContainsString('CM 12 h', $bilan->filter('.ss-tot-detail')->text());
+
+        $sections = $summary->filter('.ss-section')->reduce(static fn ($s) => 0 === $s->children('.ss-section-body')->children('.ss-empty')->count());
+        self::assertGreaterThan(0, $sections->count());
+        self::assertSame($sections->count(), $summary->filter('details.ss-tot--light')->count());
+        self::assertStringStartsWith('Total ', trim($summary->filter('details.ss-tot--light .ss-tot-chip')->first()->text()));
+    }
+
     private function formation(): Formation
     {
         return FormationFactory::create(static::getContainer())->fromType('L', 3, avecParcours: true, withLeaves: true);

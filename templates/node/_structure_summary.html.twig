@@ -82,6 +82,9 @@
 
 {% macro num(x) %}{{ x > 0 ? x|round(1)|replace({'.0': ''}) : '—' }}{% endmacro %}
 
+{# heures d'un bandeau de totaux : « 54 h », ou « — » si rien #}
+{% macro hrs(x) %}{% import _self as ss %}{{ x > 0 ? 'structure_summary.tot_hours'|trans({'%n%': ss.num(x)|trim}, 'node') : '—' }}{% endmacro %}
+
 {% macro hourcells(h, HM, cols, strong) %}
     {% import _self as ss %}
     {% for place in cols.dist ? ['pres', 'dist'] : ['pres'] %}
@@ -163,6 +166,61 @@
     </div>
 {% endmacro %}
 
+{# Bandeau de totaux (façon v2), dépliable : sous une section temporelle (clair, « Total S6 ») ou sous tout le
+   résumé (sombre, « Bilan … »). h = heures agrégées {pres, dist, te}, ects = crédits cumulés, type = libellé du type. #}
+{% macro totals(h, ects, label, type, cols, HM, dark) %}
+    {% import _self as ss %}
+    {% set k = 'structure_summary.' %}
+    {% set dist = cols.dist or h.dist.total > 0 %}
+    {% set volume = h.pres.total + h.dist.total %}
+    <details class="ss-tot {{ dark ? 'ss-tot--dark' : 'ss-tot--light' }}" data-totals>
+        <summary class="ss-tot-sum" title="{{ (k ~ 'tot_toggle')|trans({}, 'node') }}">
+            <span class="ss-tot-figs">
+                {% if dark %}
+                    <span class="ss-tot-intro"><span class="ss-tot-bilan">{{ (k ~ 'bilan_label')|trans({'%label%': label}, 'node') }}</span><span class="ss-tot-help">{{ (k ~ 'bilan_help')|trans({}, 'node') }}</span></span>
+                {% else %}
+                    <span class="ss-tot-chip">{{ (k ~ 'tot_label')|trans({'%label%': label}, 'node') }}</span>
+                {% endif %}
+                {% if dark and cols.ects %}<span class="ss-tot-fig"><span class="ss-tot-k">{{ (k ~ 'tot_credits')|trans({}, 'node') }}</span><span class="ss-tot-v">{{ ects|round(1)|replace({'.0': ''}) }} ECTS</span></span>{% endif %}
+                {% if cols.hours %}
+                    <span class="ss-tot-fig"><span class="ss-tot-k ss-tot-k--pres">{{ (k ~ 'tot_pres')|trans({}, 'node') }}</span><span class="ss-tot-v">{{ ss.hrs(h.pres.total) }}</span></span>
+                    {% if dist %}<span class="ss-tot-fig"><span class="ss-tot-k ss-tot-k--dist">{{ (k ~ 'tot_dist')|trans({}, 'node') }}</span><span class="ss-tot-v">{{ ss.hrs(h.dist.total) }}</span></span>{% endif %}
+                {% endif %}
+                {% if not dark and cols.ects %}<span class="ss-tot-fig"><span class="ss-tot-k ss-tot-k--pres">{{ (k ~ 'tot_ects')|trans({}, 'node') }}</span><span class="ss-tot-v">{{ ects|round(1)|replace({'.0': ''}) }} ECTS</span></span>{% endif %}
+            </span>
+            <span class="ss-tot-end">
+                {% if cols.hours %}
+                    <span class="ss-tot-volume">
+                        <span class="ss-tot-k">{{ (k ~ 'tot_volume')|trans({'%type%': type|lower}, 'node') }}</span>
+                        <span class="ss-tot-big">{{ ss.hrs(volume) }}</span>
+                        {% if h.te > 0 %}<span class="ss-tot-te">{{ (k ~ 'tot_autonomy')|trans({'%n%': ss.num(h.te)|trim}, 'node') }}</span>{% endif %}
+                    </span>
+                {% endif %}
+                <span class="ss-tot-caret">{{ ux_icon('ph:caret-down', {class: 'icon'}) }}</span>
+            </span>
+        </summary>
+        <div class="ss-tot-detail">
+            {% set boxes = [['pres', 'tot_detail_pres', h.pres.total]] %}
+            {% if dist %}{% set boxes = boxes|merge([['dist', 'tot_detail_dist', h.dist.total]]) %}{% endif %}
+            {% for box in boxes %}
+                <div class="ss-tot-box ss-tot-box--{{ box[0] }}">
+                    <p class="ss-tot-k">{{ (k ~ box[1])|trans({}, 'node') }}</p>
+                    <p class="ss-tot-boxv">{{ ss.hrs(box[2]) }}</p>
+                    <div class="ss-tot-pills">{% for hm, ml in HM %}<span>{{ ml }} {{ ss.hrs(h[box[0]][hm]) }}</span>{% endfor %}</div>
+                </div>
+            {% endfor %}
+            <div class="ss-tot-box">
+                <p class="ss-tot-k">{{ (k ~ 'tot_overview')|trans({}, 'node') }}</p>
+                <p class="ss-tot-boxv">{{ ss.hrs(volume) }}{% if cols.ects %} · {{ ects|round(1)|replace({'.0': ''}) }} ECTS{% endif %}</p>
+                <div class="ss-tot-pills">
+                    {% for hm, ml in HM %}<span>{{ ml }} {{ ss.hrs(h.pres[hm] + h.dist[hm]) }}</span>{% endfor %}
+                    {% if h.te > 0 %}<span class="ss-tot-pill-te">{{ (k ~ 'tot_autonomy_pill')|trans({'%n%': ss.num(h.te)|trim}, 'node') }}</span>{% endif %}
+                </div>
+            </div>
+        </div>
+    </details>
+{% endmacro %}
+
 {% macro blocks(blocks, cols, HM, mode) %}
     {% import _self as ss %}
     {% for b in blocks %}
@@ -186,6 +244,7 @@
                         <div class="ss-empty">{{ 'structure_summary.empty'|trans({}, 'node') }}</div>
                     {% else %}
                         {{ ss.blocks(b.blocks, cols, HM, mode) }}
+                        {% if cols.hours or cols.ects %}{{ ss.totals(b.hours, s.totalEcts, s.node.type.label|first|upper ~ s.ref, s.node.type.label, cols, HM, false) }}{% endif %}
                     {% endif %}
                 </div>
             </section>
@@ -212,6 +271,7 @@
         <div class="ss-empty">{{ 'structure_summary.empty'|trans({}, 'node') }}</div>
     {% else %}
         <div class="space-y-4">{{ ss.blocks(summary.blocks, cols, HM, mode) }}</div>
+        {% if cols.hours or cols.ects %}{{ ss.totals(summary.hours, view.totalEcts, node_display_label(view.node, view.ref), view.node.type.label, cols, HM, true) }}{% endif %}
     {% endif %}
     {% if cols.mccc %}
         <dialog data-mccc-detail-target="dialog" data-action="click->mccc-detail#clickOutside" class="w-[min(760px,94vw)] border-0 bg-transparent p-0 backdrop:bg-black/40">

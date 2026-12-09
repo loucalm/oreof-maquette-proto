@@ -142,6 +142,21 @@ node:
     cancel: Annuler
     confirm: Confirmer la mutualisation
 structure_summary:
+  tot_label: "Total %label%"
+  bilan_label: "Bilan %label%"
+  bilan_help: "Vue synthétique, détail disponible au clic"
+  tot_credits: Crédits
+  tot_pres: Présentiel
+  tot_dist: Distanciel
+  tot_ects: ECTS
+  tot_volume: "Volume %type%"
+  tot_hours: "%n% h"
+  tot_autonomy: "+ %n% h autonomie"
+  tot_detail_pres: Détail présentiel
+  tot_detail_dist: Détail distanciel
+  tot_overview: Vue globale
+  tot_autonomy_pill: "Autonomie %n% h"
+  tot_toggle: Afficher le détail
   status_ok: Complet
   status_incomplete: Incomplet
   status_empty: Vide
