@@ -155,11 +155,17 @@
                 <span class="rounded-lg border px-3 py-1.5 text-xs border-warning-300 bg-warning-50"><strong>{{ view.totalEcts|round }}</strong>{% if view.ectsTarget %} / {{ view.ectsTarget }}{% endif %} {{ 'node.panel.ects_unit'|trans({}, 'node') }}</span>
                 {% if n.mutualized %}<span class="pill bg-warning-100 text-warning-700">{{ 'formation.view.mutualized_badge'|trans({}, 'formation') }}</span>{% endif %}
             </div>
+            {# ELP temporel : sa hiérarchie résumée, dans un bloc à part, avant ses champs #}
+            {% if n.type.temporel %}
+                <div class="ss-wrap">
+                    {% include 'node/_structure_summary.html.twig' with {view: view, mode: 'view'} only %}
+                </div>
+            {% endif %}
             <div class="border-t pt-3 border-secondary-200">
                 {{ m.nodefields(n, catalog, domains) }}
             </div>
 
-            {% if view.children %}
+            {% if view.children and not n.type.temporel %}
                 <div class="border-t pt-3 border-secondary-200">
                     <div class="fld-cat">{{ 'formation.view.node_content_title'|trans({}, 'formation') }}</div>
                     {{ m.subtree(view.children) }}

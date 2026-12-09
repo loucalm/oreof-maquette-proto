@@ -84,6 +84,12 @@
     </div>
 
     <div class="panel-scroll">
+    {# ELP temporel (Année, Semestre…) : sa hiérarchie résumée, dans un bloc à part, avant le formulaire #}
+    {% if node.type.temporel %}
+    <div class="panel-card mb-5">
+        {% include 'node/_structure_summary.html.twig' with {view: view, mode: 'edit'} only %}
+    </div>
+    {% endif %}
     <div class="panel-card space-y-5">
 
     {# onglets présents sur ce nœud (déduits des champs actifs) #}

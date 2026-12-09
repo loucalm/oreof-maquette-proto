@@ -141,3 +141,25 @@ node:
     remove: Retirer
     cancel: Annuler
     confirm: Confirmer la mutualisation
+structure_summary:
+  title: Structure et maquette
+  subtitle: 'Éléments de %label% et leurs volumes'
+  section_sub: '{0}Aucun élément|{1}1 élément|]1,Inf[%count% éléments'
+  code: 'Code : %code%'
+  ects: '%n% ECTS'
+  col_element: Élément
+  col_mccc: MCCC
+  col_ects: ECTS
+  col_total_pres: Total prés.
+  col_total_dist: Total dist.
+  col_te: TE
+  total: Total
+  hours_pres: '%n% h présentielles'
+  hours_dist: '%n% h à distance'
+  place_aria: Afficher les heures en présentiel ou à distance
+  place_pres: Présentiel
+  place_dist: Distanciel
+  mccc_ok: MCCC saisies et conformes
+  mccc_invalid: MCCC saisies mais non conformes
+  mccc_empty: MCCC non saisies
+  empty: Aucun élément pour l’instant.

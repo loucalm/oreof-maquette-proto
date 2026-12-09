@@ -1,0 +1,148 @@
+{#
+    Résumé « structure et maquette » d'un ELP temporel (façon v2) : sections pour les
+    enfants temporels, cartes pour les enfants structurels, tableau des descendants.
+    Paramètres : view (NodeView), mode ('view' = lecture, clic → rotree#select ;
+                 'edit' = éditeur, clic → ouvre le nœud dans le panneau).
+#}
+{% import _self as ss %}
+{% set summary = structure_summary(view) %}
+{% set cols = summary.columns %}
+{% set HM = constant('App\\Maquette\\AttributeCatalog::HOUR_MODALITIES') %}
+{% set uid = 'ss-' ~ view.node.id %}
+
+{% macro nodelink(v, mode, content) %}
+    {%- if mode == 'edit' -%}
+        <a href="{{ node_url(v.node) }}" data-turbo-frame="node-panel" class="ss-link">{{ content|raw }}</a>
+    {%- else -%}
+        <button type="button" class="ss-link" data-action="rotree#select" data-rotree-id-param="{{ v.node.id }}">{{ content|raw }}</button>
+    {%- endif -%}
+{% endmacro %}
+
+{% macro num(x) %}{{ x > 0 ? x|round(1)|replace({'.0': ''}) : '—' }}{% endmacro %}
+
+{% macro hourcells(h, HM, cols, strong) %}
+    {% import _self as ss %}
+    {% for place in cols.dist ? ['pres', 'dist'] : ['pres'] %}
+        {% for hm, ml in HM %}<td class="ss-h ss-h--{{ place }} ss-num">{{ ss.num(h[place][hm]) }}</td>{% endfor %}
+        <td class="ss-h ss-h--{{ place }} ss-num ss-total {{ strong ? 'font-bold' }}">{{ ss.num(h[place].total)|trim }}{% if h[place].total > 0 %} h{% endif %}</td>
+    {% endfor %}
+    {% if cols.te %}<td class="ss-num ss-te">{{ ss.num(h.te) }}</td>{% endif %}
+{% endmacro %}
+
+{% macro card(cb, cols, HM, mode) %}
+    {% import _self as ss %}
+    {% set c = cb.view %}
+    <div class="ss-card">
+        <div class="ss-card-head">
+            <span class="ss-pill">{{ c.node.type.label }}{% if c.ref %} {{ c.ref }}{% endif %}</span>
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    {{ ss.nodelink(c, mode, '<span class="ss-card-title">' ~ (node_display_label(c.node, c.ref)|e) ~ '</span>') }}
+                    <span class="status-dot" data-status="{{ c.status }}"></span>
+                </div>
+                {% if c.node.code %}<div class="ss-code">{{ 'structure_summary.code'|trans({'%code%': c.node.code}, 'node') }}</div>{% endif %}
+            </div>
+            {% if cols.ects %}<span class="ss-ects-badge">{{ ux_icon('ph:certificate', {class: 'icon'}) }} {{ 'structure_summary.ects'|trans({'%n%': c.totalEcts|round(1)|replace({'.0': ''})}, 'node') }}</span>{% endif %}
+        </div>
+        <div class="overflow-x-auto">
+            <table class="ss-table">
+                <thead>
+                    <tr>
+                        <th class="text-left">{{ 'structure_summary.col_element'|trans({}, 'node') }}</th>
+                        {% if cols.mccc %}<th>{{ 'structure_summary.col_mccc'|trans({}, 'node') }}</th>{% endif %}
+                        {% if cols.ects %}<th>{{ 'structure_summary.col_ects'|trans({}, 'node') }}</th>{% endif %}
+                        {% if cols.hours %}
+                            {% for place in cols.dist ? ['pres', 'dist'] : ['pres'] %}
+                                {% for hm, ml in HM %}<th class="ss-h ss-h--{{ place }} ss-hcol">{{ ml }}</th>{% endfor %}
+                                <th class="ss-h ss-h--{{ place }} ss-total">{{ ('structure_summary.col_total_' ~ place)|trans({}, 'node') }}</th>
+                            {% endfor %}
+                            {% if cols.te %}<th>{{ 'structure_summary.col_te'|trans({}, 'node') }}</th>{% endif %}
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in cb.rows %}
+                        {% set v = r.view %}
+                        <tr class="{{ r.group ? 'ss-row-group' }}">
+                            <td class="text-left" style="padding-left: {{ 1 + r.depth * 1.25 }}rem">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="ss-chip">{{ v.node.type.label }}{% if v.ref %} {{ v.ref }}{% endif %}</span>
+                                    {{ ss.nodelink(v, mode, '<span class="ss-row-title">' ~ (node_display_label(v.node, v.ref)|e) ~ '</span>') }}
+                                </div>
+                                {% if v.node.code %}<div class="ss-code">{{ 'structure_summary.code'|trans({'%code%': v.node.code}, 'node') }}</div>{% endif %}
+                            </td>
+                            {% if cols.mccc %}
+                                <td>
+                                    {% if r.mccc %}
+                                        <span class="ss-mccc" data-state="{{ r.mccc }}" title="{{ ('structure_summary.mccc_' ~ r.mccc)|trans({}, 'node') }}">{{ 'structure_summary.col_mccc'|trans({}, 'node') }}</span>
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                            {% if cols.ects %}<td>{% if v.totalEcts > 0 %}<span class="ss-ects">{{ 'structure_summary.ects'|trans({'%n%': v.totalEcts|round(1)|replace({'.0': ''})}, 'node') }}</span>{% else %}<span class="text-secondary-300">—</span>{% endif %}</td>{% endif %}
+                            {% if cols.hours %}{{ ss.hourcells(r.hours, HM, cols, not r.group) }}{% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                {% if cb.rows|length > 1 or cb.rows[0].view.node.id != c.node.id %}
+                    <tfoot>
+                        <tr>
+                            <td class="text-left"><span class="ss-chip">{{ 'structure_summary.total'|trans({}, 'node') }}</span> <span class="font-semibold">{{ c.node.type.label }}{% if c.ref %} {{ c.ref }}{% endif %}</span></td>
+                            {% if cols.mccc %}<td></td>{% endif %}
+                            {% if cols.ects %}<td><span class="ss-ects">{{ 'structure_summary.ects'|trans({'%n%': c.totalEcts|round(1)|replace({'.0': ''})}, 'node') }}</span></td>{% endif %}
+                            {% if cols.hours %}{{ ss.hourcells(cb.hours, HM, cols, true) }}{% endif %}
+                        </tr>
+                    </tfoot>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro blocks(blocks, cols, HM, mode) %}
+    {% import _self as ss %}
+    {% for b in blocks %}
+        {% if b.kind == 'section' %}
+            {% set s = b.view %}
+            <section class="ss-section">
+                <div class="ss-section-head">
+                    <span class="ss-section-pill">{{ s.node.type.label|first|upper }}{{ s.ref }}</span>
+                    <div class="min-w-0 flex-1">
+                        {{ ss.nodelink(s, mode, '<span class="ss-section-title">' ~ (node_display_label(s.node, s.ref)|e) ~ '</span>') }}
+                        <div class="ss-code">{{ 'structure_summary.section_sub'|trans({'%count%': s.children|length}, 'node') }}</div>
+                    </div>
+                    {% if cols.ects %}<span class="ss-stat ss-stat--ects">{{ ux_icon('ph:certificate', {class: 'icon'}) }} {{ s.totalEcts|round(1)|replace({'.0': ''}) }}{% if s.ectsTarget %} / {{ s.ectsTarget }}{% endif %} ECTS</span>{% endif %}
+                    {% if cols.hours %}<span class="ss-stat">{{ ux_icon('ph:clock', {class: 'icon'}) }} <span class="ss-h ss-h--pres">{{ 'structure_summary.hours_pres'|trans({'%n%': ss.num(b.hours.pres.total)|trim}, 'node') }}</span>{% if cols.dist %}<span class="ss-h ss-h--dist">{{ 'structure_summary.hours_dist'|trans({'%n%': ss.num(b.hours.dist.total)|trim}, 'node') }}</span>{% endif %}</span>{% endif %}
+                </div>
+                <div class="ss-section-body">
+                    {% if b.blocks is empty %}
+                        <div class="ss-empty">{{ 'structure_summary.empty'|trans({}, 'node') }}</div>
+                    {% else %}
+                        {{ ss.blocks(b.blocks, cols, HM, mode) }}
+                    {% endif %}
+                </div>
+            </section>
+        {% else %}
+            {{ ss.card(b, cols, HM, mode) }}
+        {% endif %}
+    {% endfor %}
+{% endmacro %}
+
+<div class="ss" id="{{ uid }}">
+    <div class="ss-head">
+        <div>
+            <div class="fld-cat">{{ 'structure_summary.title'|trans({}, 'node') }}</div>
+            <div class="text-sm text-secondary-500">{{ 'structure_summary.subtitle'|trans({'%label%': node_display_label(view.node, view.ref)}, 'node') }}</div>
+        </div>
+        {% if cols.hours and cols.dist %}
+            <div class="ss-toggle" role="radiogroup" aria-label="{{ 'structure_summary.place_aria'|trans({}, 'node') }}">
+                <label class="ss-toggle-opt ss-toggle-opt--pres"><input type="radio" name="{{ uid }}-place" value="pres" class="ss-place-pres" checked> {{ 'structure_summary.place_pres'|trans({}, 'node') }}</label>
+                <label class="ss-toggle-opt ss-toggle-opt--dist"><input type="radio" name="{{ uid }}-place" value="dist" class="ss-place-dist"> {{ 'structure_summary.place_dist'|trans({}, 'node') }}</label>
+            </div>
+        {% endif %}
+    </div>
+    {% if summary.blocks is empty %}
+        <div class="ss-empty">{{ 'structure_summary.empty'|trans({}, 'node') }}</div>
+    {% else %}
+        <div class="space-y-4">{{ ss.blocks(summary.blocks, cols, HM, mode) }}</div>
+    {% endif %}
+</div>

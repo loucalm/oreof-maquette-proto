@@ -42,6 +42,7 @@ final class MaquetteExtension extends AbstractExtension
         private readonly \App\Diplome\TypeDiplomeResolver $diplomes,
         private readonly \App\FicheMatiere\EcValueResolver $values,
         private readonly \App\FicheMatiere\FicheMatiereForms $ficheForms,
+        private readonly \App\Maquette\StructureSummary $structureSummary,
     ) {
     }
 
@@ -54,6 +55,7 @@ final class MaquetteExtension extends AbstractExtension
             new TwigFunction('parcours_candidates', $this->parcoursCandidates(...)),
             new TwigFunction('structure_rows', $this->structureRows(...)),
             new TwigFunction('structure_addable', $this->structureAddable(...)),
+            new TwigFunction('structure_summary', fn (\App\Maquette\NodeView $v) => $this->structureSummary->build($v)),
             new TwigFunction('node_display_label', $this->nodeDisplayLabel(...)),
             new TwigFunction('ec_value', fn (TreeNode $n, string $key) => $this->values->resolve($n, $key)),
             new TwigFunction('ec_fiche', fn (TreeNode $n) => $this->values->fiche($n)),

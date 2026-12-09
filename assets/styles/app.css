@@ -831,3 +831,57 @@ fieldset.synced-lock .fld-label { color: #94a3b8; }
 
 /* Colonne de l'éditeur : onglet créé mais encore vide (pas encore enregistré) */
 .dnav-tab-local { font-style: italic; }
+
+/* ── Résumé « structure et maquette » d'un ELP temporel (façon v2) ── */
+.ss-wrap { border-top: 1px solid var(--sec-200); padding-top: 12px; }
+.ss-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.ss-toggle { display: inline-flex; gap: 8px; }
+.ss-toggle-opt { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: .5rem; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; border: 1px solid transparent; }
+.ss-toggle-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.ss-toggle-opt::before { content: ""; width: 7px; height: 7px; border-radius: 9999px; background: currentColor; }
+.ss-toggle-opt--pres { color: var(--pri); background: var(--pri-50); }
+.ss-toggle-opt--dist { color: #c2410c; background: #fff7ed; }
+.ss-toggle-opt:has(input:checked) { border-color: currentColor; }
+.ss-h--dist { display: none; }
+.ss:has(.ss-place-dist:checked) .ss-h--dist { display: revert; }
+.ss:has(.ss-place-dist:checked) .ss-h--pres { display: none; }
+
+.ss-section { position: relative; padding-left: 22px; border-left: 2px solid var(--sec-200); margin-left: 6px; }
+.ss-section::before { content: ""; position: absolute; left: -6px; top: 14px; width: 10px; height: 10px; border-radius: 9999px; background: var(--pri); }
+.ss-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+.ss-section-pill { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; border-radius: .6rem; background: var(--pri); color: #fff; font-weight: 800; font-size: 15px; }
+.ss-section-title { font-size: 1.15rem; font-weight: 800; color: var(--sec-800); }
+.ss-section-body { display: flex; flex-direction: column; gap: 14px; }
+.ss-stat { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 9999px; background: var(--sec-100); color: var(--sec-700); font-size: 13px; font-weight: 600; }
+.ss-stat--ects { background: color-mix(in oklab, var(--suc) 10%, white); color: #15803d; }
+
+.ss-card { border: 1px solid var(--sec-200); border-radius: .9rem; background: #fff; overflow: hidden; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+.ss-card-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--sec-200); }
+.ss-pill { flex-shrink: 0; padding: 6px 8px; border-radius: .5rem; background: var(--pri); color: #fff; font-weight: 800; font-size: 12px; white-space: nowrap; }
+.ss-card-title { font-weight: 700; color: var(--sec-800); }
+.ss-ects-badge { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 9999px; border: 1px solid var(--pri-100); color: var(--pri-700); font-size: 12px; font-weight: 700; }
+.ss-code { font-size: 12px; color: var(--sec-400); margin-top: 2px; }
+
+.ss-link { text-align: left; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.ss-link:hover { color: var(--pri); text-decoration: underline; }
+
+.ss-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ss-table th { padding: 10px 8px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sec-600); text-align: center; background: var(--sec-50); border-bottom: 1px solid var(--sec-200); white-space: nowrap; }
+.ss-table th.ss-hcol { color: var(--pri); }
+.ss-table td { padding: 10px 8px; text-align: center; border-bottom: 1px solid var(--sec-100); vertical-align: middle; }
+.ss-table th:first-child, .ss-table td:first-child { padding-left: 16px; text-align: left; }
+.ss-table tbody tr:nth-child(even) { background: #fafbfc; }
+.ss-table .ss-total { background: color-mix(in oklab, var(--pri-50) 70%, white); }
+.ss-table .ss-num { font-variant-numeric: tabular-nums; color: var(--sec-700); }
+.ss-table .ss-te { color: var(--sec-400); }
+.ss-row-group td { background: var(--sec-50); }
+.ss-row-group .ss-row-title { font-weight: 700; }
+.ss-table tfoot td { background: var(--sec-50); font-weight: 700; border-bottom: 0; border-top: 1px solid var(--sec-200); }
+.ss-row-title { font-weight: 600; color: var(--sec-800); }
+.ss-chip { padding: 2px 7px; border-radius: .4rem; background: var(--pri-50); color: var(--pri-700); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.ss-ects { padding: 2px 8px; border-radius: .4rem; background: var(--pri-50); color: var(--pri-700); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ss-mccc { padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 700; }
+.ss-mccc[data-state="ok"] { background: #dcfce7; color: #15803d; }
+.ss-mccc[data-state="invalid"] { background: #ffedd5; color: #c2410c; }
+.ss-mccc[data-state="empty"] { background: var(--sec-100); color: var(--sec-400); }
+.ss-empty { font-size: 13px; font-style: italic; color: var(--sec-400); }
