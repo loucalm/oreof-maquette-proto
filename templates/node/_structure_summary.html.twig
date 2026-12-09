@@ -18,6 +18,68 @@
     {%- endif -%}
 {% endmacro %}
 
+{# badge de complétude d'un élément : vert complet, orange incomplet, rouge vide (NodeView::status) #}
+{% macro status(v) %}<span class="ss-status" data-status="{{ v.status }}">{{ ('structure_summary.status_' ~ v.status)|trans({}, 'node') }}</span>{% endmacro %}
+
+{# détail des MCCC d'un élément, recopié dans la modale du résumé (mccc_detail_controller.js) #}
+{% macro mcccDetail(v, state) %}
+    {% set mccc = ec_value(v.node, 'mccc').value %}
+    {% if state == 'empty' or not mccc %}
+        <p class="ss-empty">{{ 'structure_summary.mccc_empty'|trans({}, 'node') }}</p>
+    {% else %}
+        <div class="space-y-5">
+            <div>
+                <div class="fld-cat">{{ 'node.panel.mccc_type_label'|trans({}, 'node') }}</div>
+                <p class="mt-1 text-sm font-semibold text-secondary-900">{{ mccc.type is defined ? (mccc_type_label(mccc.type) ?? mccc.type) : '—' }}</p>
+            </div>
+            {% if mccc.evaluations ?? false %}
+                <div>
+                    <div class="fld-cat">{{ 'node.panel.default_evaluations_label'|trans({}, 'node') }}</div>
+                    <table class="ss-table ss-mccc-table mt-2">
+                        <thead><tr>
+                            <th class="text-left">{{ 'structure_summary.mccc_col_epreuve'|trans({}, 'node') }}</th>
+                            <th>{{ 'structure_summary.mccc_col_weight'|trans({}, 'node') }}</th>
+                            <th>{{ 'structure_summary.mccc_col_duree'|trans({}, 'node') }}</th>
+                        </tr></thead>
+                        <tbody>
+                            {% for e in mccc.evaluations %}
+                                <tr>
+                                    <td class="text-left">{{ referentiel('types_epreuve')[e.type] ?? (e.type ?: '—') }}</td>
+                                    <td class="ss-num">{{ (e.weight ?? '') is not same as('') ? e.weight ~ ' %' : '—' }}</td>
+                                    <td class="ss-num">{{ (e.duree ?? '') is not same as('') ? e.duree ~ ' min' : '—' }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+            {% set options = [
+                (mccc.sansNote ?? false) ? 'node.panel.mccc_sans_note_label'|trans({}, 'node'),
+                (mccc.assiduite ?? false) ? 'node.panel.mccc_assiduite_label'|trans({}, 'node'),
+                (mccc.quitus ?? false) ? 'node.panel.mccc_quitus_label'|trans({}, 'node'),
+            ]|filter(o => o) %}
+            {% if options is not empty %}
+                <div>
+                    <div class="fld-cat">{{ 'structure_summary.mccc_options'|trans({}, 'node') }}</div>
+                    <div class="mt-2 flex flex-wrap gap-2">{% for o in options %}<span class="pill">{{ o }}</span>{% endfor %}</div>
+                    {% if (mccc.quitus ?? false) and (mccc.quitusTexte ?? '') %}<p class="mt-2 text-sm text-secondary-600">{{ mccc.quitusTexte }}</p>{% endif %}
+                </div>
+            {% endif %}
+            {% set results = mccc_results(v.node) %}
+            {% if results is not empty %}
+                <div>
+                    <div class="fld-cat">{{ 'structure_summary.mccc_checks'|trans({}, 'node') }}</div>
+                    <ul class="mt-2 space-y-1.5">
+                        {% for r in results %}
+                            <li class="ss-mccc-check" data-valid="{{ r.valid ? '1' : '0' }}">{{ ux_icon(r.valid ? 'ph:check-circle' : 'ph:x-circle', {class: 'icon'}) }} {{ r.message }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endmacro %}
+
 {% macro num(x) %}{{ x > 0 ? x|round(1)|replace({'.0': ''}) : '—' }}{% endmacro %}
 
 {% macro hourcells(h, HM, cols, strong) %}
@@ -38,7 +100,7 @@
             <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                     {{ ss.nodelink(c, mode, '<span class="ss-card-title">' ~ (node_display_label(c.node, c.ref)|e) ~ '</span>') }}
-                    <span class="status-dot" data-status="{{ c.status }}"></span>
+                    {{ ss.status(c) }}
                 </div>
                 {% if c.node.code %}<div class="ss-code">{{ 'structure_summary.code'|trans({'%code%': c.node.code}, 'node') }}</div>{% endif %}
             </div>
@@ -68,13 +130,16 @@
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="ss-chip">{{ v.node.type.label }}{% if v.ref %} {{ v.ref }}{% endif %}</span>
                                     {{ ss.nodelink(v, mode, '<span class="ss-row-title">' ~ (node_display_label(v.node, v.ref)|e) ~ '</span>') }}
+                                    {{ ss.status(v) }}
                                 </div>
                                 {% if v.node.code %}<div class="ss-code">{{ 'structure_summary.code'|trans({'%code%': v.node.code}, 'node') }}</div>{% endif %}
                             </td>
                             {% if cols.mccc %}
                                 <td>
                                     {% if r.mccc %}
-                                        <span class="ss-mccc" data-state="{{ r.mccc }}" title="{{ ('structure_summary.mccc_' ~ r.mccc)|trans({}, 'node') }}">{{ 'structure_summary.col_mccc'|trans({}, 'node') }}</span>
+                                        <button type="button" class="ss-mccc" data-state="{{ r.mccc }}" title="{{ ('structure_summary.mccc_' ~ r.mccc)|trans({}, 'node') }}"
+                                                data-action="mccc-detail#open" data-mccc-title="{{ 'structure_summary.mccc_modal_subtitle'|trans({'%label%': node_display_label(v.node, v.ref)}, 'node') }}">{{ 'structure_summary.col_mccc'|trans({}, 'node') }} {{ ux_icon('ph:magnifying-glass', {class: 'icon'}) }}</button>
+                                        <template>{{ ss.mcccDetail(v, r.mccc) }}</template>
                                     {% endif %}
                                 </td>
                             {% endif %}
@@ -107,7 +172,10 @@
                 <div class="ss-section-head">
                     <span class="ss-section-pill">{{ s.node.type.label|first|upper }}{{ s.ref }}</span>
                     <div class="min-w-0 flex-1">
-                        {{ ss.nodelink(s, mode, '<span class="ss-section-title">' ~ (node_display_label(s.node, s.ref)|e) ~ '</span>') }}
+                        <div class="flex flex-wrap items-center gap-2">
+                            {{ ss.nodelink(s, mode, '<span class="ss-section-title">' ~ (node_display_label(s.node, s.ref)|e) ~ '</span>') }}
+                            {{ ss.status(s) }}
+                        </div>
                         <div class="ss-code">{{ 'structure_summary.section_sub'|trans({'%count%': s.children|length}, 'node') }}</div>
                     </div>
                     {% if cols.ects %}<span class="ss-stat ss-stat--ects">{{ ux_icon('ph:certificate', {class: 'icon'}) }} {{ s.totalEcts|round(1)|replace({'.0': ''}) }}{% if s.ectsTarget %} / {{ s.ectsTarget }}{% endif %} ECTS</span>{% endif %}
@@ -127,7 +195,7 @@
     {% endfor %}
 {% endmacro %}
 
-<div class="ss" id="{{ uid }}">
+<div class="ss" id="{{ uid }}" data-controller="mccc-detail">
     <div class="ss-head">
         <div>
             <div class="fld-cat">{{ 'structure_summary.title'|trans({}, 'node') }}</div>
@@ -144,5 +212,24 @@
         <div class="ss-empty">{{ 'structure_summary.empty'|trans({}, 'node') }}</div>
     {% else %}
         <div class="space-y-4">{{ ss.blocks(summary.blocks, cols, HM, mode) }}</div>
+    {% endif %}
+    {% if cols.mccc %}
+        <dialog data-mccc-detail-target="dialog" data-action="click->mccc-detail#clickOutside" class="w-[min(760px,94vw)] border-0 bg-transparent p-0 backdrop:bg-black/40">
+            <div class="app-modal-shell">
+                <div class="app-modal-header">
+                    <div class="min-w-0">
+                        <h3 class="app-modal-title">{{ 'structure_summary.mccc_modal_title'|trans({}, 'node') }}</h3>
+                        <p class="app-modal-subtitle" data-mccc-detail-target="title"></p>
+                    </div>
+                    <button type="button" data-action="mccc-detail#close" class="app-modal-footer-btn app-modal-footer-btn--secondary shrink-0 px-2.5" aria-label="{{ 'common.close'|trans({}, 'common') }}">{{ ux_icon('ph:x', {class: 'h-4 w-4'}) }}</button>
+                </div>
+                <div class="app-modal-body" data-mccc-detail-target="body"></div>
+                <div class="app-modal-footer">
+                    <div class="app-modal-footer-actions">
+                        <button type="button" data-action="mccc-detail#close" class="app-modal-footer-btn app-modal-footer-btn--secondary">{{ 'common.close'|trans({}, 'common') }}</button>
+                    </div>
+                </div>
+            </div>
+        </dialog>
     {% endif %}
 </div>

@@ -142,6 +142,9 @@ node:
     cancel: Annuler
     confirm: Confirmer la mutualisation
 structure_summary:
+  status_ok: Complet
+  status_incomplete: Incomplet
+  status_empty: Vide
   title: Structure et maquette
   subtitle: 'Éléments de %label% et leurs volumes'
   section_sub: '{0}Aucun élément|{1}1 élément|]1,Inf[%count% éléments'
@@ -162,4 +165,11 @@ structure_summary:
   mccc_ok: MCCC saisies et conformes
   mccc_invalid: MCCC saisies mais non conformes
   mccc_empty: MCCC non saisies
+  mccc_modal_title: Modalités de Contrôle des Connaissances et des Compétences
+  mccc_modal_subtitle: 'Dans %label%'
+  mccc_col_epreuve: Épreuve
+  mccc_col_weight: Pondération
+  mccc_col_duree: Durée
+  mccc_options: Options
+  mccc_checks: Conformité
   empty: Aucun élément pour l’instant.

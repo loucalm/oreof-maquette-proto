@@ -72,6 +72,60 @@ final class StructureSummaryTest extends WebTestCase
         self::assertContains('19 h', $totals);
     }
 
+    public function testEachElementHasACompletenessBadge(): void
+    {
+        $formation = $this->formation();
+        $temporal = $this->firstWhere($formation, static fn (TreeNode $n) => $n->getType()->isTemporel() && $n->getChildren() !== []);
+
+        $crawler = $this->client->request('GET', sprintf('/formations/%d/nodes/%s', $formation->getId(), $temporal->nid));
+        $summary = $crawler->filter('.ss');
+
+        // une carte (UE…) et chaque ligne du tableau portent leur badge
+        self::assertSame($summary->filter('.ss-card')->count(), $summary->filter('.ss-card-head .ss-status')->count());
+        self::assertSame($summary->filter('.ss-table tbody tr')->count(), $summary->filter('.ss-table tbody .ss-status')->count());
+        $labels = ['ok' => 'Complet', 'incomplete' => 'Incomplet', 'empty' => 'Vide'];
+        $summary->filter('.ss-status')->each(static function ($b) use ($labels) {
+            self::assertSame($labels[$b->attr('data-status')], trim($b->text()));
+        });
+    }
+
+    public function testMcccBadgeOpensADetailModal(): void
+    {
+        $formation = $this->formation();
+        $doc = $this->maquette()->open($formation);
+        $leaf = null;
+        foreach ($doc->allNodes() as $n) {
+            if ($n->getType()->isElementLevel() && ($n->effectiveCapabilities()['mccc'] ?? false)) {
+                $leaf = $n;
+                break;
+            }
+        }
+        self::assertNotNull($leaf);
+        $leaf->setAttribute('mccc', ['type' => 'CCI', 'evaluations' => [['type' => 'cc', 'weight' => 40, 'duree' => 90], ['type' => 'oral', 'weight' => 60]], 'assiduite' => true]);
+        $this->maquette()->save($formation, $doc);
+
+        $temporal = $leaf->getParent();
+        while (null !== $temporal && !$temporal->getType()->isTemporel()) {
+            $temporal = $temporal->getParent();
+        }
+        $crawler = $this->client->request('GET', sprintf('/formations/%d/nodes/%s', $formation->getId(), $temporal->nid));
+        self::assertResponseIsSuccessful();
+
+        $summary = $crawler->filter('.ss[data-controller="mccc-detail"]');
+        self::assertCount(1, $summary->filter('dialog[data-mccc-detail-target="dialog"]'));
+        $buttons = $summary->filter('button.ss-mccc[data-action="mccc-detail#open"]');
+        self::assertGreaterThan(0, $buttons->count());
+        // chaque badge est suivi du détail recopié dans la modale
+        self::assertSame($buttons->count(), $summary->filter('button.ss-mccc + template')->count());
+
+        $html = $summary->html();
+        self::assertStringContainsString('Contrôle continu', $html);
+        self::assertStringContainsString('40 %', $html);
+        self::assertStringContainsString('90 min', $html);
+        self::assertStringContainsString('Oral', $html);
+        self::assertStringContainsString("Contrôle d'assiduité", html_entity_decode($html, \ENT_QUOTES));
+    }
+
     public function testStructuralPanelHasNoSummary(): void
     {
         $formation = $this->formation();
