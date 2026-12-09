@@ -146,7 +146,7 @@
 {# canevas de l'étape : toujours envoyé avec le bouton de l'étape (il garde l'organisation réglée dans la colonne), jamais affiché #}
 <div data-view="canevas" hidden>
 <p class="mb-4 text-sm text-secondary-600">{{ 'diplome.wizard.formulaires.help'|trans({}, 'diplome') }}</p>
-{{ form_start(form, {attr: {id: 'wizard-form', class: 'space-y-6', 'data-controller': 'dirty-form'}}) }}
+{{ form_start(form, {attr: {id: 'wizard-form', autocomplete: 'off', class: 'space-y-6', 'data-controller': 'dirty-form'}}) }}
     {{ form_errors(form) }}
 
     <div class="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_18rem]">

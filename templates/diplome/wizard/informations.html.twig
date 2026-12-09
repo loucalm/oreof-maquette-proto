@@ -1,6 +1,6 @@
 {% extends wizard_layout|default('diplome/wizard/_layout.html.twig') %}
 {% block step_content %}
-{{ form_start(form, {attr: {id: 'wizard-form', class: 'space-y-4'}}) }}
+{{ form_start(form, {attr: {id: 'wizard-form', autocomplete: 'off', class: 'space-y-4'}}) }}
     <div class="grid grid-cols-3 gap-3">
         <div class="col-span-2">{{ form_row(form.label) }}</div>
         {{ form_row(form.sigle) }}

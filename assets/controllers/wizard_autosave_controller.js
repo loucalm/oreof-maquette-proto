@@ -13,10 +13,10 @@ export default class extends Controller {
     static values = { form: { type: String, default: 'wizard-form' } };
 
     connect() {
-        this.baseline();
+        this.rebaseline();
         this.element.addEventListener('change', this.onChange);
         this.element.addEventListener('click', this.onClick);
-        document.addEventListener('turbo:morph', this.baseline);
+        document.addEventListener('turbo:morph', this.rebaseline);
         // l'état n'est retenu qu'une fois l'envoi parti (pas s'il est arrêté par la confirmation d'impact)
         document.addEventListener('turbo:submit-start', this.onSubmitStart);
         this.observer = new MutationObserver(() => this.schedule(300));
@@ -27,10 +27,11 @@ export default class extends Controller {
     disconnect() {
         this.element.removeEventListener('change', this.onChange);
         this.element.removeEventListener('click', this.onClick);
-        document.removeEventListener('turbo:morph', this.baseline);
+        document.removeEventListener('turbo:morph', this.rebaseline);
         document.removeEventListener('turbo:submit-start', this.onSubmitStart);
         this.observer?.disconnect();
         clearTimeout(this.timer);
+        clearTimeout(this.initTimer);
     }
 
     get form() {
@@ -41,6 +42,18 @@ export default class extends Controller {
     baseline = () => {
         clearTimeout(this.timer);
         this.saved = this._state();
+    };
+
+    /**
+     * Référence prise tout de suite, puis reprise une fois les contrôleurs de la page connectés :
+     * certains ajustent le formulaire à l'affichage (paramètres de règle masqués désactivés, blocs
+     * remis dans l'ordre de l'arbre). Sans cela, la page paraîtrait modifiée sans qu'on touche à rien
+     * et l'enregistrement partirait (puis buterait sur la case d'accord, en boucle).
+     */
+    rebaseline = () => {
+        this.baseline();
+        clearTimeout(this.initTimer);
+        this.initTimer = setTimeout(this.baseline, 0);
     };
 
     onSubmitStart = (event) => {
@@ -80,6 +93,14 @@ export default class extends Controller {
         const form = this.form;
         if (!form) return '';
 
-        return new URLSearchParams([...new FormData(form)].filter(([k, v]) => typeof v === 'string' && k !== 'confirmImpact')).toString();
+        // ni l'accord d'impact, ni le jeton CSRF : csrf_protection_controller remplace sa valeur à la
+        // première tentative d'envoi (même bloquée par la case d'accord), ce qui ferait croire à une
+        // modification et relancerait l'enregistrement en boucle.
+        const entries = [...new FormData(form)].filter(([k, v]) => typeof v === 'string' && k !== 'confirmImpact' && !/(^|\[)_token\]?$/.test(k));
+        // trié par nom (tri stable : l'ordre des valeurs d'un même champ compte) : un script qui
+        // déplace des blocs dans la page (arbre de la structure) ne change pas ce qui est enregistré
+        entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+
+        return new URLSearchParams(entries).toString();
     }
 }

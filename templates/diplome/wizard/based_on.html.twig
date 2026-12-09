@@ -1,7 +1,7 @@
 {% extends 'diplome/wizard/_layout.html.twig' %}
 {% block step_content %}
 <p class="text-sm mb-4 text-secondary-500">{{ 'diplome.wizard.depart.help'|trans({}, 'diplome') }}</p>
-{{ form_start(form, {attr: {id: 'wizard-form', class: 'space-y-4'}}) }}
+{{ form_start(form, {attr: {id: 'wizard-form', autocomplete: 'off', class: 'space-y-4'}}) }}
     {{ form_row(form.basedOnVersionId) }}
 {{ form_end(form) }}
 {% endblock %}

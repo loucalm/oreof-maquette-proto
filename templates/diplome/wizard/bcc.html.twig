@@ -16,7 +16,7 @@
 {% block step_content %}
 {% import _self as m %}
 <p class="text-sm mb-4 text-secondary-500">{{ 'diplome.wizard.bcc.help'|trans({}, 'diplome') }}</p>
-{{ form_start(form, {attr: {id: 'wizard-form', class: 'space-y-4'}}) }}
+{{ form_start(form, {attr: {id: 'wizard-form', autocomplete: 'off', class: 'space-y-4'}}) }}
     {{ form_errors(form) }}
     <div data-controller="bcc-levels"
          data-bcc-levels-prototype-value="{{ m.levelRow(form.levels.vars.prototype, '__n__')|e('html_attr') }}"

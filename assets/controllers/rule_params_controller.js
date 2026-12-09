@@ -19,6 +19,14 @@ export default class extends Controller {
 
     connect() {
         this.sync();
+        // après un enregistrement, la page est rafraîchie par morphing : le contrôleur reste connecté mais le HTML du
+        // serveur remet la phrase et l'étiquette à vide (elles ne sont écrites qu'ici) → on les recalcule
+        this.onMorph = () => this.sync();
+        document.addEventListener('turbo:morph', this.onMorph);
+    }
+
+    disconnect() {
+        document.removeEventListener('turbo:morph', this.onMorph);
     }
 
     sync() {
