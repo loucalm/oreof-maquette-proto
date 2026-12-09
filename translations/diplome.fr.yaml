@@ -305,12 +305,10 @@ diplome:
         error: bloquante
         warning: avertissement
       error:
-        no_level: Définissez au moins un niveau.
         locked_exact: Un niveau verrouillé a un nombre exact.
         duplicate_level: Un même type de nœud ne peut pas figurer deux fois dans la chaîne.
         temporal_order: "Les niveaux de temps (année, semestre…) se placent au-dessus des autres niveaux de la chaîne."
         duplicate_ec_type: Deux types d'EC ont la même clé (libellés trop proches).
-        ec_type_label: Un type d'EC doit avoir un libellé.
         ec_type_key: "Le type d'EC « %label% » n'a pas de clé utilisable : son libellé doit contenir des lettres ou des chiffres."
         ec_ects_coefficient: "Les %element% apportent un coefficient aux %level% : leurs ECTS se saisissent sur les %level%, ceux des %element% restent libres."
         element_undefined: "Aucun type de nœud n'est désigné comme niveau élément (réglage d'un type de nœud)."
@@ -322,7 +320,6 @@ diplome:
         duration_intermediate_not_exact: Pour compter la durée sur ce niveau, chaque niveau situé entre le premier et lui doit avoir un nombre exact par parent.
         duration_not_divisible: "La durée (%duration%) n'est pas un multiple de %factor% %unit% par %parent%"
         rule_scope: 'Règle %n% : la portée doit être un niveau de la chaîne.'
-        rule_position: 'La position doit être « all », « first », « last » ou un numéro.'
         ec_type_used_rule: 'Le type %type% est utilisé par une règle : retirez d''abord la règle.'
         unknown_nature: 'Ligne %n% : la nature « %nature% » n''est pas déclarée dans les natures d''élément du type.'
     mccc:
@@ -358,7 +355,6 @@ diplome:
       none: Aucune plateforme dans le référentiel « Plateformes d'admission ».
       annees: Années
       error:
-        annees: 'Années : des numéros séparés par des virgules (ex. « 1, 2 »).'
     section:
       informations: Informations
       structure: Structure

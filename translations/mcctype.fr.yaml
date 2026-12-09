@@ -41,6 +41,7 @@ mcctype:
     profile_label_field: Nom du profil
     profile_description_field: Description (facultatif)
     add_profile_button: Ajouter un profil
+    rules_help: Les règles d’un profil s’appliquent aux éléments qui utilisent ce type de MCCC avec ce profil ; un nouveau profil part sans règle.
     clause_count_label: Nombre d'épreuves
     clause_ponderation_label: Pondération
     clause_ponderation_sum_note: (la somme des coefficients doit faire 100 %)

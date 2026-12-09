@@ -1,0 +1,11 @@
+# Messages des contraintes du Validator (domaine « validators », celui où Symfony traduit les violations)
+diplome:
+  wizard:
+    structure:
+      error:
+        no_level: Définissez au moins un niveau.
+        ec_type_label: Un type d'EC doit avoir un libellé.
+        rule_position: 'La position doit être « all », « first », « last » ou un numéro.'
+    admission:
+      error:
+        annees: 'Années : des numéros séparés par des virgules (ex. « 1, 2 »).'

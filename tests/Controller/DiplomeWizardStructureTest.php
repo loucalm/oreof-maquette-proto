@@ -130,6 +130,22 @@ final class DiplomeWizardStructureTest extends WebTestCase
         self::assertResponseRedirects('/diplomes/nouveau/formulaires');
     }
 
+    /** Les messages des contraintes du Validator sont traduits (domaine « validators »), pas affichés en clé. */
+    public function testConstraintMessagesAreTranslated(): void
+    {
+        $payload = $this->chainPayload(['annee']);
+        $payload['levels'] = [];
+        $payload['rules'] = [['template' => 'min_element_type', 'scopeLevel' => 'annee', 'scopePosition' => 'x', 'severity' => 'error']];
+        $payload['natures'][] = ['key' => '', 'label' => ''];
+        $text = $this->submit($payload)->text();
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Définissez au moins un niveau.', $text);
+        self::assertStringContainsString('La position doit être « all », « first », « last » ou un numéro.', $text);
+        self::assertStringContainsString("Un type d'EC doit avoir un libellé.", $text);
+        self::assertStringNotContainsString('diplome.wizard.', $text);
+    }
+
     public function testStructureRefusedWhenNoElementLevelIsDesignated(): void
     {
         $payload = $this->chainPayload(['annee', 'semestre', 'ue', 'ec']);
