@@ -7,6 +7,8 @@ namespace App\Controller;
 use App\Entity\TypeDiplome;
 use App\Entity\TypeDiplomeVersion;
 use App\Diplome\VersionUsage;
+use App\Formulaire\Sync\ParentChanger;
+use Doctrine\ORM\EntityManagerInterface;
 use App\Formulaire\Sync\VersionSync;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,6 +28,7 @@ final class FormSyncController extends AbstractController
         private readonly VersionSync $sync,
         private readonly VersionUsage $usage,
         private readonly TranslatorInterface $translator,
+        private readonly ParentChanger $parents,
     ) {
     }
 
@@ -41,6 +44,7 @@ final class FormSyncController extends AbstractController
             'children' => $this->sync->children($version),
             'formations' => $formations,
             'gaps' => $this->sync->gaps($version),
+            'parentCandidates' => $this->parents->candidates($version),
         ]);
     }
 
@@ -82,6 +86,27 @@ final class FormSyncController extends AbstractController
         $this->addFlash('success', $this->translator->trans('flash.gaps_fixed', ['%count%' => $done], 'sync'));
 
         return $back;
+    }
+
+    /** Rattache la version à un autre parent (« » : le modèle de base), sans changer ses formulaires. */
+    #[Route('/diplomes/{id}/versions/{versionId}/formulaires/parent', name: 'diplome_forms_parent', requirements: self::REQUIREMENTS, methods: ['POST'])]
+    #[IsCsrfTokenValid(DiplomeController::CSRF_ID, tokenKey: DiplomeController::CSRF_FIELD)]
+    public function changeParent(TypeDiplome $type, int $versionId, Request $request, EntityManagerInterface $em): Response
+    {
+        $version = $this->version($type, $versionId);
+        $id = (string) $request->request->get('parent', '');
+        $parent = '' === $id ? null : $em->find(TypeDiplomeVersion::class, (int) $id);
+        if ('' !== $id && null === $parent) {
+            throw new NotFoundHttpException();
+        }
+        try {
+            $this->parents->change($version, $parent);
+            $this->addFlash('success', $this->translator->trans('parent_change.done', ['%parent%' => null === $parent ? $this->translator->trans('base_model', [], 'sync') : $parent->getTypeDiplome()->getLabel().' — '.$parent->getAnneeUniversitaire()], 'sync'));
+        } catch (\DomainException $e) {
+            $this->addFlash('error', $e->getMessage());
+        }
+
+        return $this->redirectToRoute('diplome_forms_sync', ['id' => $type->getId(), 'versionId' => $version->getId()]);
     }
 
     private function version(TypeDiplome $type, int $versionId): TypeDiplomeVersion

@@ -140,6 +140,20 @@
         <strong>{{ version.parentVersion ? version.parentVersion.typeDiplome.label ~ ' — ' ~ version.parentVersion.anneeUniversitaire : 'base_model'|trans }}</strong>
         <span class="text-secondary-500">· {{ version.canvasSyncedAt ? 'last_sync'|trans({'%date%': version.canvasSyncedAt|date('d/m/Y')}) : 'never_synced'|trans }}</span>
     </p>
+    {# changer de parent : les formulaires ne changent pas, ils se comparent ensuite au nouveau parent #}
+    <form method="post" action="{{ path('diplome_forms_parent', {id: type.id, versionId: version.id}) }}" data-parent-change class="mt-2 flex flex-wrap items-center gap-2"
+          data-controller="confirm" data-confirm-message-value="{{ 'parent_change.confirm'|trans }}">
+        {% include 'diplome/_csrf.html.twig' %}
+        <label for="parent-change-{{ version.id }}" class="text-xs font-medium text-secondary-600">{{ 'parent_change.label'|trans }}</label>
+        <select id="parent-change-{{ version.id }}" name="parent" class="fld text-sm" style="width: auto; max-width: 24rem">
+            <option value="" {{ version.parentVersion is null ? 'selected' }}>{{ 'base_model'|trans }}</option>
+            {% for candidate in parentCandidates %}
+                <option value="{{ candidate.id }}" {{ version.parentVersion and version.parentVersion.id == candidate.id ? 'selected' }}>{{ candidate.typeDiplome.label }} — {{ candidate.anneeUniversitaire }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="rounded-md border border-secondary-300 bg-white px-2 py-1 text-xs font-medium text-secondary-700 hover:bg-secondary-100">{{ 'parent_change.submit'|trans }}</button>
+        <span class="w-full text-xs text-secondary-500">{{ 'parent_change.help'|trans }}</span>
+    </form>
     {% if children is not empty %}
         <p class="mt-1" data-sync-children>
             <span class="app-meta-label mb-0 mr-1">{{ 'children'|trans }}</span>

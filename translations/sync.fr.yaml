@@ -82,3 +82,9 @@ gaps:
         missing: absent ici
         required: facultatif ici
         entry: absent de la fiche
+parent_change:
+    label: 'Changer de parent :'
+    submit: Rattacher
+    help: "Les formulaires du diplôme ne changent pas : ils sont ensuite comparés au nouveau parent. Ce qui leur manque apparaît en écarts, à reprendre si besoin."
+    confirm: 'Rattacher ce diplôme à ce nouveau parent ? Ses formulaires ne changent pas ; les changements en attente de l''ancien parent ne seront plus proposés.'
+    done: 'Diplôme rattaché à « %parent% ».'
