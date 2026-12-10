@@ -72,7 +72,7 @@
 
 {%- block form_help -%}
     {%- if help is not empty -%}
-        <p id="{{ id }}_help" class="text-[11px] text-secondary-500">
+        <p id="{{ id }}_help" class="fld-help">
             {{- translation_domain is same as(false) ? help : help|trans(help_translation_parameters, translation_domain) -}}
         </p>
     {%- endif -%}

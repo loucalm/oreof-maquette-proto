@@ -70,10 +70,10 @@ node_type:
     breadcrumb_new: nouveau
     new_heading: Nouveau type d’ELP
     edit_heading: 'Modifier « %label% »'
-    properties_title: Propriété du formulaire
+    properties_title: Propriétés du formulaire
     label_field: Libellé
     icon_field: Icône associé
-    icon_help: "Nom d'icône %link% (ex. %example%)"
+    icon_help: "Icône %link%, choisie dans la liste (cliquez sur le champ)"
     icon_pick: Choisir une icône
     icon_search: Rechercher (en anglais)…
     icon_weight: Graisse de l’icône
@@ -158,6 +158,7 @@ node_type:
     rule_when_value_placeholder: 'ex. oui (inutile pour « est rempli »)'
     rule_message: Message (facultatif)
     rule_message_placeholder: 'vide = message généré (ex. « obligatoire si … »)'
+    rule_one_of_fields: Champs concernés
     rule_one_of_title: Au moins un parmi
     rule_add_button: Ajouter la règle
     field_min_count: Nombre de choix minimum

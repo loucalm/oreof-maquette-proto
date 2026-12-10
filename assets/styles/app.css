@@ -205,6 +205,13 @@ select.fld { font-weight: 700; }
 .switch:checked::after { transform: translateX(18px); }
 .switch:focus-visible { outline: 2px solid #c7d2fe; outline-offset: 2px; }
 .fld-help { font-size: 12px; font-style: italic; color: var(--sec-600); margin-top: 4px; padding-left: 4px; }
+/* case à cocher et bouton radio (form_theme_v2 : h-4 w-4, coche indigo) ; l'interrupteur `.switch` garde son style */
+/* dans une couche : les utilitaires (mt-1, h-5…) passés sur la case l'emportent */
+@layer base {
+    input[type="checkbox"]:not(.switch):not(.sr-only), input[type="radio"]:not(.sr-only) {
+        width: 1rem; height: 1rem; flex: 0 0 auto; margin: 0; cursor: pointer; accent-color: #4f46e5;
+    }
+}
 .fld-error { font-size: 13px; font-weight: 600; color: color-mix(in oklab, var(--dan) 68%, black); margin-top: 4px; }
 .fld-error:empty { display: none; }
 /* sous-titre de catégorie dans un onglet de formulaire */

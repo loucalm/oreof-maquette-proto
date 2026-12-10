@@ -45,7 +45,7 @@
                 <option value="">{{ 'node_type.edit.field_referentiel_none'|trans({}, 'node_type') }}</option>
                 {% for r in referentiels %}<option value="{{ r.key }}" {{ (field.referentielKey ?? '') == r.key ? 'selected' }}>{{ r.label }}</option>{% endfor %}
             </select>
-            <span class="text-[11px] text-secondary-500">{{ 'node_type.edit.field_referentiel_help'|trans({}, 'node_type') }}</span>
+            <span class="fld-help block">{{ 'node_type.edit.field_referentiel_help'|trans({}, 'node_type') }}</span>
         </label>
         <div class="flex flex-col gap-1 justify-end pb-1">
             <label class="flex items-center gap-2 text-sm" data-field-config-target="setting" data-setting="allowExtra">
@@ -60,14 +60,14 @@
         {# bornes : leur sens dépend du type (valeur, longueur, nombre de choix) ; masquées si le type n'en a pas #}
         <div class="col-span-2 grid grid-cols-2 gap-x-3" data-field-config-target="bounds">
             <label class="block">
-                <span class="text-xs font-medium" data-field-config-target="minLabel">{{ 'node_type.edit.field_min_field'|trans({}, 'node_type') }}</span>
+                <span class="fld-label" data-field-config-target="minLabel">{{ 'node_type.edit.field_min_field'|trans({}, 'node_type') }}</span>
                 <input type="number" step="any" name="min" value="{{ field.min ?? '' }}" class="fld mt-1 w-full">
             </label>
             <label class="block">
-                <span class="text-xs font-medium" data-field-config-target="maxLabel">{{ 'node_type.edit.field_max_field'|trans({}, 'node_type') }}</span>
+                <span class="fld-label" data-field-config-target="maxLabel">{{ 'node_type.edit.field_max_field'|trans({}, 'node_type') }}</span>
                 <input type="number" step="any" name="max" value="{{ field.max ?? '' }}" class="fld mt-1 w-full">
             </label>
-            <span class="col-span-2 text-[11px] text-secondary-500" data-field-config-target="boundsHelp"></span>
+            <span class="col-span-2 fld-help block" data-field-config-target="boundsHelp"></span>
         </div>
         {% if field is null %}
             <label class="block col-span-2" data-field-config-target="setting" data-setting="options">
@@ -84,7 +84,7 @@
             <button class="app-button app-button--soft app-button--xs">{{ submitLabel }}</button>
         </div>
         {% else %}
-        <p class="col-span-2 text-[11px] text-secondary-500">{{ ux_icon('ph:lightning', {class: 'icon'}) }} Enregistré automatiquement à chaque modification.</p>
+        <p class="col-span-2 fld-help">{{ ux_icon('ph:lightning', {class: 'icon'}) }} Enregistré automatiquement à chaque modification.</p>
         {% endif %}
     </form>
 {% endmacro %}
@@ -94,13 +94,13 @@
     {% set inputs = fields|filter(f => f.type != 'separator') %}
     {% set allInputs = [] %}
     {% for t, fs in form %}{% set allInputs = allInputs|merge(fs|filter(f => f.type != 'separator')) %}{% endfor %}
-    {% set fld = 'fld fld-sm mt-1 w-full' %}
+    {% set fld = 'fld mt-1 w-full' %}
     <details class="mt-3 rounded-md border border-secondary-200" {{ tabRules is not empty ? 'open' }}>
         <summary class="cursor-pointer px-3 py-2 text-sm font-medium text-primary-600">
             {{ ux_icon('ph:check-square-offset', {class: 'icon'}) }} {{ 'node_type.edit.rules_title'|trans({'%count%': tabRules|length}, 'node_type') }}
         </summary>
         <div class="space-y-3 border-t p-3 border-secondary-200">
-            <p class="text-[11px] text-secondary-500">{{ 'node_type.edit.rules_help'|trans({}, 'node_type') }}</p>
+            <p class="fld-help">{{ 'node_type.edit.rules_help'|trans({}, 'node_type') }}</p>
             {% for r in tabRules %}
                 <div class="flex items-start gap-2 rounded-md px-3 py-2 text-sm bg-secondary-50">
                     <span class="flex-1">{{ r.text }}{% if r.message %}<span class="block text-xs text-secondary-500">{{ 'node_type.edit.rule_message_shown'|trans({'%message%': r.message}, 'node_type') }}</span>{% endif %}</span>
@@ -115,7 +115,7 @@
             <form method="post" action="{{ path('node_type_rule_add', {id: nodeType.id}) }}" class="grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border p-3 border-secondary-200">
                 <input type="hidden" name="kind" value="required_if">
                 <input type="hidden" name="tab" value="{{ tab }}">
-                <div class="col-span-2 text-xs font-semibold">{{ 'node_type.edit.rule_required_if_title'|trans({}, 'node_type') }}</div>
+                <div class="col-span-2 text-sm font-bold text-secondary-800">{{ 'node_type.edit.rule_required_if_title'|trans({}, 'node_type') }}</div>
                 <label class="block col-span-2">
                     <span class="fld-label">{{ 'node_type.edit.rule_field'|trans({}, 'node_type') }}</span>
                     <select name="field" class="{{ fld }}">
@@ -156,13 +156,19 @@
             <form method="post" action="{{ path('node_type_rule_add', {id: nodeType.id}) }}" class="space-y-2 rounded-md border p-3 border-secondary-200">
                 <input type="hidden" name="kind" value="one_of">
                 <input type="hidden" name="tab" value="{{ tab }}">
-                <div class="text-xs font-semibold">{{ 'node_type.edit.rule_one_of_title'|trans({}, 'node_type') }}</div>
-                <div class="flex flex-wrap gap-x-5 gap-y-1">
-                    {% for f in inputs %}
-                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="fields[]" value="{{ f.key }}"> {{ f.label }}</label>
-                    {% endfor %}
-                </div>
-                <input name="message" placeholder="{{ 'node_type.edit.rule_message_placeholder'|trans({}, 'node_type') }}" class="{{ fld }}">
+                <div class="text-sm font-bold text-secondary-800">{{ 'node_type.edit.rule_one_of_title'|trans({}, 'node_type') }}</div>
+                <fieldset>
+                    <legend class="fld-label">{{ 'node_type.edit.rule_one_of_fields'|trans({}, 'node_type') }}</legend>
+                    <div class="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
+                        {% for f in inputs %}
+                            <label class="flex items-start gap-2 text-sm font-medium text-secondary-700"><input type="checkbox" name="fields[]" value="{{ f.key }}" class="mt-0.5"> {{ f.label }}</label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <label class="block">
+                    <span class="fld-label">{{ 'node_type.edit.rule_message'|trans({}, 'node_type') }}</span>
+                    <input name="message" placeholder="{{ 'node_type.edit.rule_message_placeholder'|trans({}, 'node_type') }}" class="{{ fld }}">
+                </label>
                 <div class="flex justify-end">
                     <button class="app-button app-button--soft app-button--xs">{{ 'node_type.edit.rule_add_button'|trans({}, 'node_type') }}</button>
                 </div>
@@ -271,14 +277,14 @@
                 <input name="label" required value="{{ nodeType.label ?? '' }}" class="fld mt-1 w-full">
             </label>
             <div class="block relative" data-controller="icon-picker">
-                <label for="node-type-icon" class="text-xs font-medium">{{ 'node_type.edit.icon_field'|trans({}, 'node_type') }}</label>
+                <label for="node-type-icon" class="fld-label">{{ 'node_type.edit.icon_field'|trans({}, 'node_type') }}</label>
                 <div class="mt-1 flex items-stretch gap-1">
                     <button type="button" class="icon-picker-trigger" data-impact-gate data-action="icon-picker#toggle" title="{{ 'node_type.edit.icon_pick'|trans({}, 'node_type') }}" aria-label="{{ 'node_type.edit.icon_pick'|trans({}, 'node_type') }}">
                         <span data-icon-picker-target="preview"></span>
                     </button>
-                    <input id="node-type-icon" name="icon" value="{{ nodeType.icon ?? '' }}" placeholder="ph:puzzle-piece" data-icon-picker-target="input" data-action="input->icon-picker#refreshPreview" class="fld min-w-0 flex-1">
+                    <input id="node-type-icon" name="icon" value="{{ nodeType.icon ?? '' }}" placeholder="ph:puzzle-piece" readonly data-impact-gate data-icon-picker-target="input" data-action="input->icon-picker#refreshPreview click->icon-picker#toggle keydown.enter->icon-picker#toggle:prevent keydown.space->icon-picker#toggle:prevent" title="{{ 'node_type.edit.icon_pick'|trans({}, 'node_type') }}" class="fld min-w-0 flex-1 cursor-pointer">
                 </div>
-                <span class="text-[11px] text-secondary-500">{{ 'node_type.edit.icon_help'|trans({'%link%': '<a href="https://icones.js.org/collection/ph" target="_blank" class="underline">Phosphor</a>', '%example%': '<code>ph:calendar</code>'}, 'node_type')|raw }}</span>
+                <span class="fld-help block">{{ 'node_type.edit.icon_help'|trans({'%link%': '<a href="https://icones.js.org/collection/ph" target="_blank" class="underline">Phosphor</a>'}, 'node_type')|raw }}</span>
                 <div class="icon-picker-panel" data-impact-free data-autosave-skip data-icon-picker-target="panel" data-action="keydown->icon-picker#keydown" hidden>
                     <div class="flex gap-2">
                         <input type="search" data-icon-picker-target="search" data-action="input->icon-picker#search" placeholder="{{ 'node_type.edit.icon_search'|trans({}, 'node_type') }}" class="fld fld-sm min-w-0 flex-1">
@@ -303,13 +309,13 @@
                 <label class="block">
                     <span class="fld-label">{{ 'node_type.edit.key_field'|trans({}, 'node_type') }}</span>
                     <input name="key" value="{{ nodeType.key ?? '' }}" placeholder="{{ 'node_type.edit.key_placeholder'|trans({}, 'node_type') }}" class="fld mt-1 w-full font-mono">
-                    <span class="text-[11px] text-secondary-500">{{ 'node_type.edit.key_help_superadmin'|trans({}, 'node_type') }}</span>
+                    <span class="fld-help block">{{ 'node_type.edit.key_help_superadmin'|trans({}, 'node_type') }}</span>
                 </label>
             {% else %}
                 <div class="block">
                     <span class="fld-label">{{ 'node_type.edit.key_field'|trans({}, 'node_type') }}</span>
                     <div class="mt-1 rounded-md border bg-secondary-50 px-3 py-2 text-sm font-mono break-all border-secondary-200 text-secondary-500">{{ isNew ? 'node_type.edit.key_auto'|trans({}, 'node_type') : nodeType.key }}</div>
-                    <span class="text-[11px] text-secondary-500">{{ 'node_type.edit.key_help'|trans({}, 'node_type') }}</span>
+                    <span class="fld-help block">{{ 'node_type.edit.key_help'|trans({}, 'node_type') }}</span>
                 </div>
             {% endif %}
         </div>
@@ -320,11 +326,11 @@
             <select name="kind" class="fld mt-1 w-full">
                 {% for k in kinds %}<option value="{{ k.value }}" {{ (nodeType.kind ?? null) == k ? 'selected' }}>{{ k.label }}</option>{% endfor %}
             </select>
-            <span class="text-[11px] text-secondary-500">{{ 'node_type.edit.kind_help'|trans({}, 'node_type') }}</span>
+            <span class="fld-help block">{{ 'node_type.edit.kind_help'|trans({}, 'node_type') }}</span>
         </label>
 
         <fieldset class="rounded-md border p-3 border-secondary-200">
-            <legend class="text-xs font-medium px-1">{{ 'node_type.edit.elp_params_legend'|trans({}, 'node_type') }}</legend>
+            <legend class="fld-label px-1">{{ 'node_type.edit.elp_params_legend'|trans({}, 'node_type') }}</legend>
             <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="mutualisable" value="1" {{ (not isNew and nodeType.hasCapability('mutualisable')) ? 'checked' }}>
                 {{ 'node_type.edit.mutualisable_label'|trans({}, 'node_type') }}
@@ -339,18 +345,18 @@
                 <input type="checkbox" name="elementLevel" value="1" {{ (nodeType.elementLevel ?? false) ? 'checked' }}>
                 {{ 'node_type.edit.element_level_label'|trans({}, 'node_type') }}
             </label>
-            <span class="text-[11px] text-secondary-500">{{ 'node_type.edit.element_level_help'|trans({}, 'node_type') }}</span>
+            <span class="fld-help block">{{ 'node_type.edit.element_level_help'|trans({}, 'node_type') }}</span>
             {% endif %}
         </fieldset>
 
         <fieldset class="rounded-md border p-3 border-secondary-200">
-            <legend class="text-xs font-medium px-1">{{ 'node_type.edit.numbering_legend'|trans({}, 'node_type') }}</legend>
+            <legend class="fld-label px-1">{{ 'node_type.edit.numbering_legend'|trans({}, 'node_type') }}</legend>
             <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="numbered" value="1" {{ (nodeType.numbered ?? false) ? 'checked' }}>
                 {{ 'node_type.edit.numbered_label'|trans({}, 'node_type') }}
             </label>
             <label class="mt-2 flex items-center gap-2 text-sm">
-                <span class="text-xs text-secondary-500">{{ 'node_type.edit.number_style_label'|trans({}, 'node_type') }}</span>
+                <span class="fld-label">{{ 'node_type.edit.number_style_label'|trans({}, 'node_type') }}</span>
                 <select name="numberStyle" class="fld fld-sm">
                     {% for v, l in constant('App\\Entity\\NodeType::NUMBER_STYLES') %}
                         <option value="{{ v }}" {{ (nodeType.numberStyle ?? 'decimal') == v ? 'selected' }}>{{ l }}</option>
@@ -371,7 +377,7 @@
             <a href="{{ retour ?: path('node_type_index') }}" data-turbo-frame="_top" class="app-button app-button--soft">{{ 'common.cancel'|trans({}, 'common') }}</a>
         </div>
         {% else %}
-        <p class="text-[11px] text-secondary-500" data-autosave-note>{{ ux_icon('ph:lightning', {class: 'icon'}) }} Enregistré automatiquement à chaque modification.</p>
+        <p class="fld-help" data-autosave-note>{{ ux_icon('ph:lightning', {class: 'icon'}) }} Enregistré automatiquement à chaque modification.</p>
         {% endif %}
     </form>
 
@@ -556,7 +562,7 @@
                         <p class="text-sm text-secondary-500">Onglet : <strong data-form-tabs-target="tabName">props</strong></p>
                         <datalist id="existing-field-keys">{% for f in catalog %}<option value="{{ f.key }}">{% endfor %}</datalist>
                         {{ ui.fieldForm(path('node_type_field_add', {id: nodeType.id}), null, referentiels, fieldTypes, fieldTypesConfig, 'node_type.edit.add_field_button'|trans({}, 'node_type'), true) }}
-                        <p class="text-[11px] text-secondary-500">{{ 'node_type.edit.add_field_reuse_help'|trans({}, 'node_type') }}</p>
+                        <p class="fld-help">{{ 'node_type.edit.add_field_reuse_help'|trans({}, 'node_type') }}</p>
                         <div class="flex justify-end">
                             <button type="button" data-action="modal#close" class="app-button app-button--soft">{{ 'common.cancel'|trans({}, 'common') }}</button>
                         </div>

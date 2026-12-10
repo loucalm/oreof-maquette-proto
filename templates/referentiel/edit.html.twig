@@ -48,14 +48,14 @@
             <label class="block col-span-2">
                 <span class="fld-label">{{ 'referentiel.edit.entite_cible_field'|trans({}, 'referentiel') }}</span>
                 <input name="entiteCible" value="{{ referentiel.entiteCible ?? '' }}" placeholder="{{ 'referentiel.edit.entite_cible_placeholder'|trans({}, 'referentiel') }}" class="fld mt-1 w-full">
-                <span class="text-[11px] text-secondary-500">{{ 'referentiel.edit.entite_cible_help'|trans({}, 'referentiel') }}</span>
+                <span class="fld-help block">{{ 'referentiel.edit.entite_cible_help'|trans({}, 'referentiel') }}</span>
             </label>
         </div>
 
         <div data-controller="values-editor" class="rounded-lg border p-3 space-y-2 border-secondary-200">
             <div>
                 <span class="fld-label">{{ 'referentiel.edit.values_title'|trans({}, 'referentiel') }}</span>
-                <p class="text-[11px] text-secondary-500">{{ 'referentiel.edit.values_help'|trans({}, 'referentiel') }}</p>
+                <p class="fld-help">{{ 'referentiel.edit.values_help'|trans({}, 'referentiel') }}</p>
             </div>
 
             <div data-values-editor-target="list" class="space-y-2">
@@ -83,7 +83,7 @@
             <details class="rounded-md border border-secondary-200">
                 <summary class="px-3 py-2 text-sm cursor-pointer">{{ 'referentiel.edit.values_bulk_summary'|trans({}, 'referentiel') }}</summary>
                 <div class="p-3 space-y-2 border-t border-secondary-200">
-                    <p class="text-[11px] text-secondary-500">{{ 'referentiel.edit.values_bulk_help'|trans({}, 'referentiel') }}</p>
+                    <p class="fld-help">{{ 'referentiel.edit.values_bulk_help'|trans({}, 'referentiel') }}</p>
                     <textarea data-values-editor-target="bulk" rows="4" class="fld w-full font-mono"></textarea>
                     <button type="button" data-action="values-editor#importBulk" class="app-button app-button--soft">{{ 'referentiel.edit.values_bulk_button'|trans({}, 'referentiel') }}</button>
                 </div>
