@@ -188,6 +188,13 @@ class TypeDiplome
     }
 
     /** Version la plus récente (dernière année universitaire), ou null. */
+    public function removeVersion(TypeDiplomeVersion $version): self
+    {
+        $this->versions->removeElement($version);
+
+        return $this;
+    }
+
     public function latestVersion(): ?TypeDiplomeVersion
     {
         $versions = $this->getVersions();

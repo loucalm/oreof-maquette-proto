@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Formulaire\Copy\VersionFormsCopier;
 use App\Diplome\NextVersionCreator;
+use App\Diplome\VersionRemover;
 use App\Diplome\VersionUsage;
 use App\Diplome\Wizard\WizardStepInterface;
 use App\Diplome\Wizard\WizardStepRegistry;
@@ -39,6 +40,7 @@ final class DiplomeEditController extends AbstractController
         private readonly WizardStepRegistry $steps,
         private readonly TypeDiplomeVersionRepository $versions,
         private readonly VersionUsage $usage,
+        private readonly VersionRemover $remover,
         private readonly NextVersionCreator $nextVersion,
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface $translator,
@@ -97,6 +99,24 @@ final class DiplomeEditController extends AbstractController
         return $this->redirectToRoute('diplome_edit', ['id' => $type->getId(), 'versionId' => $version->getId(), 'step' => $this->steps->editableKeys()[0]]);
     }
 
+    #[Route('/diplomes/{id}/versions/{versionId}/supprimer', name: 'diplome_version_delete', requirements: self::REQUIREMENTS, methods: ['POST'], priority: 1)]
+    #[IsCsrfTokenValid(DiplomeController::CSRF_ID, tokenKey: DiplomeController::CSRF_FIELD)]
+    public function deleteVersion(TypeDiplome $type, int $versionId, VersionRemover $remover): RedirectResponse
+    {
+        $version = $this->version($type, $versionId);
+        $year = $version->getAnneeUniversitaire();
+        try {
+            $remover->remove($version);
+        } catch (\DomainException $e) {
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->redirectToRoute('diplome_edit', ['id' => $type->getId(), 'versionId' => $version->getId(), 'step' => $this->steps->editableKeys()[0]]);
+        }
+        $this->addFlash('success', $this->translator->trans('diplome.edit.version_deleted', ['%year%' => $year], 'diplome'));
+
+        return $this->redirectToRoute('diplome_edit', ['id' => $type->getId(), 'versionId' => $type->latestVersion()->getId(), 'step' => $this->steps->editableKeys()[0]]);
+    }
+
     private function renderStep(TypeDiplome $type, TypeDiplomeVersion $version, string $step, ?FormInterface $form, int $status = Response::HTTP_OK): Response
     {
         $current = $this->editableStep($step);
@@ -113,6 +133,7 @@ final class DiplomeEditController extends AbstractController
             'version' => $version,
             'versions' => $type->getVersions(),
             'formations' => $this->concerned($current, $type, $version),
+            'version_delete_refusal' => $this->remover->refusal($version),
         ], new Response(status: $status));
     }
 

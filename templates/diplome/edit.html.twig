@@ -25,6 +25,14 @@
                 <a href="{{ path('diplome_edit', {id: type.id, versionId: v.id, step: step}) }}" data-version="{{ v.anneeUniversitaire }}"
                    class="inline-flex items-center rounded-full border px-2.5 py-0.5 font-semibold transition {{ v.id == version.id ? 'border-primary-600 bg-primary-600 text-white' : 'border-primary-300 bg-primary-50 text-primary-700 hover:bg-primary-100' }}" {{ v.id == version.id ? 'aria-current="true"' }}>{{ v.anneeUniversitaire }}</a>
             {% endfor %}
+            {# version créée par erreur : supprimable si personne ne l'applique et qu'aucune version n'en part #}
+            {% if version_delete_refusal|default(null) is null and versions|length > 1 %}
+                <form method="post" action="{{ path('diplome_version_delete', {id: type.id, versionId: version.id}) }}" data-version-delete data-impact-free class="ml-2"
+                      data-controller="confirm" data-confirm-message-value="{{ 'diplome.edit.version_delete_confirm'|trans({'%year%': version.anneeUniversitaire}, 'diplome') }}">
+                    {% include 'diplome/_csrf.html.twig' %}
+                    <button type="submit" class="inline-flex items-center gap-1 rounded-full border border-danger-300 px-2.5 py-0.5 font-semibold text-danger-700 hover:bg-danger-50">{{ ux_icon('ph:trash', {class: 'icon'}) }} {{ 'diplome.edit.version_delete'|trans({}, 'diplome') }}</button>
+                </form>
+            {% endif %}
         </nav>
 
 

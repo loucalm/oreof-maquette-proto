@@ -437,6 +437,13 @@ diplome:
     save: Enregistrer
     saved: 'Version %year% enregistrée.'
     version_created: 'Version %year% créée par copie de la précédente.'
+    version_delete: Supprimer cette version
+    version_delete_confirm: 'Supprimer la version %year% et ses formulaires copiés ? Cette action est définitive.'
+    version_deleted: 'Version %year% supprimée.'
+    version_delete_refused:
+      only: 'La seule version d''un diplôme ne peut pas être supprimée.'
+      parent: 'Une autre version a été créée à partir de celle-ci : supprimez-la d''abord.'
+      used: 'Des formations appliquent cette version : elle ne peut pas être supprimée.'
     impact_title: '{1} Cette version s''applique à 1 formation|]1,Inf[ Cette version s''applique à %count% formations'
     confirm_impact: 'Je confirme que mes modifications de ce diplôme s''appliquent aussitôt aux formations concernées.'
     impact_hint: 'Cochez cette case avant de modifier le diplôme : chaque modification s''enregistre aussitôt, dans toutes les étapes.'
