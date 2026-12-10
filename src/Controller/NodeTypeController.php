@@ -12,6 +12,8 @@ use App\Diplome\Spec\CanvasSpec;
 use App\Formulaire\CanvasResolver;
 use App\Formulaire\Copy\FieldGrafter;
 use App\Formulaire\Copy\MissingOriginFields;
+use App\Formulaire\Sync\FormGaps;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use App\Formulaire\FormResolver;
 use App\Formulaire\FormsEditorNav;
 use App\Formulaire\Preview\PreviewStarter;
@@ -62,6 +64,7 @@ final class NodeTypeController extends AbstractController
         private readonly FormResolver $forms,
         private readonly FormUsage $usage,
         private readonly MissingOriginFields $missingOrigin,
+        private readonly FormGaps $gaps,
         private readonly NodeTypeRepository $types,
     ) {
     }
@@ -216,7 +219,7 @@ final class NodeTypeController extends AbstractController
             'tabsFixed' => !$isNew && $this->tabsFixed($nodeType),
             // copie : son socle (recopié du modèle de base) est figé
             'ancestorLocked' => !$isNew && $nodeType->isCopy() ? $nodeType->getLockedCapabilities() : [],
-            'missingOriginFields' => $isNew ? [] : $this->missingOrigin->missing($nodeType),
+            'missingOriginFields' => $isNew ? [] : $this->gaps->gaps($nodeType),
             'removal' => $isNew || 0 === $request->query->getInt('retrait') ? null : $this->removal($nodeType, $request->query->getInt('retrait'), $fields),
             'reservedTabs' => $isNew || self::isFicheForm($nodeType) ? [] : self::ELP_RESERVED_TABS,
             'catalog' => $fields->allOrdered(),
@@ -298,20 +301,17 @@ final class NodeTypeController extends AbstractController
         return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
     }
 
-    /** Plusieurs champs du formulaire d'origine absents de la copie, ajoutés d'un coup (sélection). */
+    /** Écarts choisis avec le parent (champ absent, champ rendu facultatif), repris d'un coup. */
     #[Route('/administration/node-types/{id}/champs-du-modele', name: 'node_type_origin_fields_add', methods: ['POST'])]
-    public function originFieldsAdd(NodeType $nodeType, Request $request, EntityManagerInterface $em): Response
+    public function originFieldsAdd(NodeType $nodeType, Request $request, EntityManagerInterface $em, TranslatorInterface $translator): Response
     {
         if (null !== ($blocked = $this->impactGuard($nodeType, $request))) {
             return $blocked;
         }
-        $added = 0;
-        foreach (array_unique(array_map('strval', $request->request->all('keys'))) as $key) {
-            $added += $this->missingOrigin->add($nodeType, $key) ? 1 : 0;
-        }
-        if ($added > 0) {
+        $fixed = $this->gaps->fix($nodeType, array_values(array_unique(array_map('strval', $request->request->all('keys')))));
+        if ($fixed > 0) {
             $em->flush();
-            $this->addFlash('success', 1 === $added ? 'Champ du modèle ajouté à ce formulaire.' : sprintf('%d champs du modèle ajoutés à ce formulaire.', $added));
+            $this->addFlash('success', $translator->trans('flash.gaps_fixed', ['%count%' => $fixed], 'sync'));
         }
 
         return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);

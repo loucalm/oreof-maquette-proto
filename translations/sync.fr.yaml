@@ -69,15 +69,14 @@ descendants:
     none: 'Aucun diplôme n''hérite de ce formulaire.'
     heirs: '{1}1 diplôme en hérite (%list%) : il pourra reprendre ces modifications depuis sa synchro.|]1,Inf[%count% diplômes en héritent (%list%) : ils pourront reprendre ces modifications depuis leur synchro.'
     via: 'via %parent%'
-own_differences: '{1}1 différence propre au diplôme|]1,Inf[%count% différences propres au diplôme'
 missing:
     select_all: 'Tout sélectionner (%count%)'
-    add_selection: 'Ajouter la sélection'
     added_at: 'ajouté au parent le %date%'
 gaps:
     title: '{1}Écart avec le parent (1)|]1,Inf[Écarts avec le parent (%count%)'
     count: '{1}1 écart avec le parent|]1,Inf[%count% écarts avec le parent'
     more: 'Voir les %count% autres'
+    editor_title: '{1}Écart avec « %origin% » (parent)|]1,Inf[Écarts avec « %origin% » (parent) : %count%'
     apply: 'Reprendre la sélection'
     kind:
         missing: absent ici

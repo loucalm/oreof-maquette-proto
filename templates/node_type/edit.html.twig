@@ -216,10 +216,10 @@
             {# changements du parent : on les examine et on les choisit sur l'écran de synchro de la version #}
             {% if nodeType.origin %}
                 {% set sync_count = sync_form_pending(nodeType) %}
-                <a href="{{ path('diplome_forms_sync', {id: nodeType.ownerVersion.typeDiplome.id, versionId: nodeType.ownerVersion.id}) }}#sync-{{ nodeType.key }}" data-sync-form-link="{{ sync_count }}" data-turbo-frame="_top"
+                <a href="{{ path('diplome_forms_sync', {id: nodeType.ownerVersion.typeDiplome.id, versionId: nodeType.ownerVersion.id}) }}#sync-{{ nodeType.key }}" data-sync-form-link="{{ sync_count }}" data-sync-gaps="{{ sync_form_gaps(nodeType) }}" data-turbo-frame="_top"
                    class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold {{ sync_count > 0 ? 'text-primary-700 hover:underline' : 'text-secondary-500 hover:underline' }}">
                     {{ ux_icon('ph:arrows-clockwise', {class: 'icon'}) }} {{ 'form_link'|trans({'%count%': sync_count}, 'sync') }}
-                    {%- set own_count = sync_form_own(nodeType) %}{% if own_count > 0 %} · {{ 'own_differences'|trans({'%count%': own_count}, 'sync') }}{% endif %}
+                    {%- set gap_count = sync_form_gaps(nodeType) %}{% if gap_count > 0 %} · {{ 'gaps.count'|trans({'%count%': gap_count}, 'sync') }}{% endif %}
                 </a>
             {% endif %}
         </div>
@@ -239,25 +239,25 @@
     {# ─── copie d'un type de diplôme : champs de son modèle qu'elle n'a pas (ajout possible après coup) ─── #}
     {% if missingOriginFields is not empty %}
         <div data-missing-origin-fields class="rounded-xl border px-4 py-3 mb-5 border-secondary-200 bg-secondary-50">
-            <div class="text-sm font-semibold">{{ 'node_type.edit.missing_origin_fields'|trans({'%origin%': nodeType.origin.label}, 'node_type') }}</div>
-            {# sélection multiple, les plus récents du parent en tête #}
+            <div class="text-sm font-semibold">{{ 'gaps.editor_title'|trans({'%origin%': nodeType.origin.label, '%count%': missingOriginFields|length}, 'sync') }}</div>
+            {# écarts avec le parent (champs absents, rendus facultatifs), les plus récents en tête #}
             <form method="post" action="{{ path('node_type_origin_fields_add', {id: nodeType.id}) }}" data-missing-origin-form data-controller="sync-tab">
                 <label class="mt-2 flex items-center gap-2 text-xs font-medium text-secondary-600">
                     <input type="checkbox" data-sync-tab-target="all" data-action="sync-tab#toggle"> {{ 'missing.select_all'|trans({'%count%': missingOriginFields|length}, 'sync') }}
                 </label>
                 <ul class="mt-2 max-h-72 space-y-1 overflow-y-auto text-sm">
-                    {% for f in missingOriginFields %}
-                        {% set added_at = nodeType.origin.fieldSettings[f.key].addedAt|default(null) %}
-                        <li data-missing="{{ f.key }}">
+                    {% for gap in missingOriginFields %}
+                        <li data-gap="{{ gap.id }}" {% if gap.kind == 'missing' %}data-missing="{{ gap.key }}"{% endif %}>
                             <label class="flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-white">
-                                <input type="checkbox" name="keys[]" value="{{ f.key }}" data-sync-tab-target="item" data-action="sync-tab#refresh">
-                                <span>{{ f.label }} <code class="text-xs text-secondary-500">{{ f.key }}</code></span>
-                                {% if added_at %}<span class="ml-auto text-xs text-secondary-500">{{ 'missing.added_at'|trans({'%date%': added_at|date('d/m/Y')}, 'sync') }}</span>{% endif %}
+                                <input type="checkbox" name="keys[]" value="{{ gap.id }}" data-sync-tab-target="item" data-action="sync-tab#refresh">
+                                <span>{{ gap.label }} <code class="text-xs text-secondary-500">{{ gap.key }}</code></span>
+                                <span class="text-xs text-secondary-600">{{ ('gaps.kind.' ~ gap.kind)|trans({}, 'sync') }} · {{ 'group.tab'|trans({'%tab%': gap.group}, 'sync') }}</span>
+                                {% if gap.date %}<span class="ml-auto text-xs text-secondary-500">{{ 'missing.added_at'|trans({'%date%': gap.date|date('d/m/Y')}, 'sync') }}</span>{% endif %}
                             </label>
                         </li>
                     {% endfor %}
                 </ul>
-                <button class="mt-2 inline-flex items-center gap-1 rounded-md border border-secondary-300 bg-white px-2 py-1 text-xs font-medium text-secondary-700 hover:bg-secondary-100">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'missing.add_selection'|trans({}, 'sync') }}</button>
+                <button class="mt-2 inline-flex items-center gap-1 rounded-md border border-secondary-300 bg-white px-2 py-1 text-xs font-medium text-secondary-700 hover:bg-secondary-100">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'gaps.apply'|trans({}, 'sync') }}</button>
             </form>
         </div>
     {% endif %}
@@ -660,9 +660,9 @@
                             <ul class="mt-2 space-y-1 text-sm" data-form-descendants>
                                 {% for d in descendants %}
                                     <li class="flex flex-wrap items-center gap-2">
-                                        <a href="{{ path('diplome_forms_sync', {id: d.version.typeDiplome.id, versionId: d.version.id}) }}#sync-{{ d.form.key }}" data-turbo-frame="_top" data-impact-free data-pending="{{ d.pending }}" class="hover:underline">{{ d.version.typeDiplome.label }} — {{ d.version.anneeUniversitaire }}</a>
+                                        <a href="{{ path('diplome_forms_sync', {id: d.version.typeDiplome.id, versionId: d.version.id}) }}#sync-{{ d.form.key }}" data-turbo-frame="_top" data-impact-free data-pending="{{ d.pending }}" data-gaps="{{ d.gaps }}" class="hover:underline">{{ d.version.typeDiplome.label }} — {{ d.version.anneeUniversitaire }}</a>
                                         {% if not d.direct and d.form.origin %}<span class="text-xs text-secondary-500">{{ 'descendants.via'|trans({'%parent%': d.form.origin.ownerVersion ? d.form.origin.ownerVersion.typeDiplome.label ~ ' ' ~ d.form.origin.ownerVersion.anneeUniversitaire : d.form.origin.label}, 'sync') }}</span>{% endif %}
-                                        <span class="text-xs {{ d.pending > 0 ? 'font-semibold text-primary-700' : 'text-secondary-500' }}">{{ 'form_link'|trans({'%count%': d.pending}, 'sync') }}{% if d.own > 0 %} · {{ 'own_differences'|trans({'%count%': d.own}, 'sync') }}{% endif %}</span>
+                                        <span class="text-xs {{ d.pending > 0 ? 'font-semibold text-primary-700' : 'text-secondary-500' }}">{{ 'form_link'|trans({'%count%': d.pending}, 'sync') }}{% if d.gaps > 0 %} · {{ 'gaps.count'|trans({'%count%': d.gaps}, 'sync') }}{% endif %}</span>
                                     </li>
                                 {% endfor %}
                             </ul>

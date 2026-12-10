@@ -70,6 +70,41 @@ final class SyncBannerTest extends WebTestCase
         self::assertStringNotContainsString("Aucun diplôme n'utilise ce formulaire", $crawler->filter('[data-form-usage]')->text());
     }
 
+    public function testCopyBannerAndDescendantsListShowGapCount(): void
+    {
+        $repo = static::getContainer()->get(NodeTypeRepository::class);
+        $copy = $repo->findOneByKey('param_organisation_formation__l_2026');
+        $key = static::getContainer()->get(FormResolver::class)->fields($copy)[0]->getKey();
+        $copy->setCapabilities(array_diff_key($copy->getCapabilities(), [$key => true]));
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $copy->getId()));
+        $link = $crawler->filter('a[data-sync-form-link]');
+        self::assertSame('1', $link->attr('data-sync-gaps'));
+        self::assertStringContainsString('1 écart avec le parent', $link->text());
+
+        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $copy->getOrigin()->getId()));
+        $row = $crawler->filter(sprintf('[data-form-descendants] a[href^="%s"]', $this->syncUrl($this->version('L'))));
+        self::assertSame('1', $row->attr('data-gaps'));
+        self::assertStringContainsString('1 écart avec le parent', $row->ancestors()->first()->text());
+    }
+
+    public function testDiplomaBadgeShownWhenOnlyGaps(): void
+    {
+        $copy = static::getContainer()->get(NodeTypeRepository::class)->findOneByKey('param_organisation_formation__l_2026');
+        $key = static::getContainer()->get(FormResolver::class)->fields($copy)[0]->getKey();
+        $copy->setCapabilities(array_diff_key($copy->getCapabilities(), [$key => true]));
+        $this->em->flush();
+        $version = $this->version('L');
+
+        $crawler = $this->client->request('GET', sprintf('/diplomes/%d/versions/%d/formulaires', $version->getTypeDiplome()->getId(), $version->getId()));
+
+        $badge = $crawler->filter('a[data-sync-pending]');
+        self::assertCount(1, $badge);
+        self::assertSame('1', $badge->attr('data-sync-gaps'));
+        self::assertStringContainsString('1 écart avec le parent', $badge->text());
+    }
+
     public function testCopyScopeSaysNoDiplomaInheritsIt(): void
     {
         $copy = static::getContainer()->get(NodeTypeRepository::class)->findOneByKey('param_organisation_formation__l_2026');

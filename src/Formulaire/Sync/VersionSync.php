@@ -141,12 +141,6 @@ final class VersionSync
         });
     }
 
-    /** Différences propres à un formulaire copié (changées ici, le parent n'y a pas touché). */
-    public function formOwnCount(NodeType $form): int
-    {
-        return \count(array_filter($this->forms->diff($form), static fn (SyncItem $i) => SyncStatus::Local === $i->status));
-    }
-
     /** Changements en amont et conflits en attente pour un seul formulaire copié. */
     public function formPendingCount(NodeType $form): int
     {
@@ -157,14 +151,14 @@ final class VersionSync
      * Copies qui descendent d'un formulaire du modèle de base (copies de copies comprises), avec leur état :
      * `direct` si le formulaire est leur parent immédiat, `pending` les changements qu'elles n'ont pas repris.
      *
-     * @return list<array{form: NodeType, version: TypeDiplomeVersion, direct: bool, pending: int, own: int, gaps: int}>
+     * @return list<array{form: NodeType, version: TypeDiplomeVersion, direct: bool, pending: int, gaps: int}>
      */
     public function descendants(NodeType $base): array
     {
         $out = [];
         foreach ($this->types->findDescendantCopies($base) as $copy) {
             if (null !== $copy->getOwnerVersion()) {
-                $out[] = ['form' => $copy, 'version' => $copy->getOwnerVersion(), 'direct' => $copy->getOrigin() === $base, 'pending' => $this->formPendingCount($copy), 'own' => $this->formOwnCount($copy), 'gaps' => $this->formGapCount($copy)];
+                $out[] = ['form' => $copy, 'version' => $copy->getOwnerVersion(), 'direct' => $copy->getOrigin() === $base, 'pending' => $this->formPendingCount($copy), 'gaps' => $this->formGapCount($copy)];
             }
         }
 

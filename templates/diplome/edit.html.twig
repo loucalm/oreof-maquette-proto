@@ -77,10 +77,14 @@
         {% if step == 'formulaires' %}
             {% include 'form_sync/_children_banner.html.twig' with {parent: version} only %}
             {% set sync_count = sync_pending(version) %}
-            {% if sync_count > 0 %}
-                <a href="{{ path('diplome_forms_sync', {id: type.id, versionId: version.id}) }}" data-sync-pending="{{ sync_count }}"
+            {% set gap_count = sync_gaps(version) %}
+            {% if sync_count > 0 or gap_count > 0 %}
+                <a href="{{ path('diplome_forms_sync', {id: type.id, versionId: version.id}) }}" data-sync-pending="{{ sync_count }}" data-sync-gaps="{{ gap_count }}"
                    class="mb-4 flex items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-800 hover:bg-primary-100">
-                    {{ ux_icon('ph:arrows-clockwise', {class: 'icon'}) }} {{ 'badge'|trans({'%count%': sync_count}, 'sync') }}
+                    {{ ux_icon('ph:arrows-clockwise', {class: 'icon'}) }}
+                    {%- if sync_count > 0 %} {{ 'badge'|trans({'%count%': sync_count}, 'sync') }}{% endif %}
+                    {%- if sync_count > 0 and gap_count > 0 %} ·{% endif %}
+                    {%- if gap_count > 0 %} {{ 'gaps.count'|trans({'%count%': gap_count}, 'sync') }}{% endif %}
                 </a>
             {% endif %}
         {% endif %}

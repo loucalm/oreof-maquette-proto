@@ -109,12 +109,36 @@ final class FormCopySocleTest extends WebTestCase
         self::assertCount(1, $form);
         self::assertCount(3, $form->filter('input[type=checkbox][name="keys[]"]'));
 
-        $this->client->request('POST', sprintf('/administration/node-types/%d/champs-du-modele', $copy->getId()), ['keys' => [$keys[0], $keys[2]], 'confirmImpact' => '1']);
+        $this->client->request('POST', sprintf('/administration/node-types/%d/champs-du-modele', $copy->getId()), ['keys' => ['missing:'.$keys[0], 'missing:'.$keys[2]], 'confirmImpact' => '1']);
         self::assertResponseRedirects();
 
         self::assertNotNull($this->resolved(self::COPY, $keys[0]));
         self::assertNull($this->resolved(self::COPY, $keys[1]));
         self::assertNotNull($this->resolved(self::COPY, $keys[2]));
+    }
+
+    public function testLoosenedRequiredFieldCanBeMadeRequiredAgain(): void
+    {
+        $copy = $this->form(self::COPY);
+        $origin = $copy->getOrigin();
+        $key = null;
+        foreach (static::getContainer()->get(FormResolver::class)->fields($origin) as $f) {
+            if ('separator' !== $f->getType() && !$f->isLocked() && !$copy->isCapabilityLocked($f->getKey()) && !$origin->isCapabilityLocked($f->getKey())) {
+                $key = $f->getKey();
+                break;
+            }
+        }
+        $origin->setFieldSetting($key, ['required' => true]);
+        $copy->setFieldSetting($key, ['required' => false]);
+        $copy->setSyncBase(static::getContainer()->get(\App\Formulaire\Sync\FormSnapshot::class)->take($origin));
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $copy->getId()));
+        self::assertCount(1, $crawler->filter('[data-missing-origin-fields] input[name="keys[]"][value="required:'.$key.'"]'));
+
+        $this->client->request('POST', sprintf('/administration/node-types/%d/champs-du-modele', $copy->getId()), ['keys' => ['required:'.$key], 'confirmImpact' => '1']);
+
+        self::assertTrue($this->resolved(self::COPY, $key)->required);
     }
 
     public function testCopyWithDeletedOriginStillEditable(): void
