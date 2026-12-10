@@ -6,14 +6,15 @@ namespace App\Formulaire\Copy;
 
 use App\Entity\NodeType;
 use App\Entity\TypeDiplomeVersion;
-use App\Formulaire\FormResolver;
+use App\Formulaire\Sync\FormSnapshot;
+use App\Validation\ValidationRule;
 use App\Repository\NodeTypeRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Recopie un formulaire à plat pour une version de type de diplôme : champs visibles, leurs réglages
- * résolus, socle et règles d'onglet. La copie ne relit jamais sa source : elle n'en garde que
- * l'origine, pour qu'on puisse lui proposer plus tard un champ ajouté au modèle de base.
+ * résolus, socle et règles d'onglet. La copie ne relit jamais sa source : elle en garde l'origine et
+ * l'instantané (`syncBase`), pour qu'on puisse lui proposer plus tard ce que son parent a changé.
  */
 final class FormCopier
 {
@@ -21,7 +22,7 @@ final class FormCopier
     public const SEPARATOR = '__';
 
     public function __construct(
-        private readonly FormResolver $forms,
+        private readonly FormSnapshot $snapshots,
         private readonly NodeTypeRepository $types,
         private readonly EntityManagerInterface $em,
     ) {
@@ -39,9 +40,11 @@ final class FormCopier
             ->setEctsTarget($source->getEctsTarget())
             ->setOrigin($source)
             ->setOwnerVersion($owner)
-            ->setCopiedAt(new \DateTimeImmutable());
+            ->setCopiedAt($now = new \DateTimeImmutable());
 
-        $this->write($copy, $this->snapshot($source));
+        $snapshot = $this->snapshots->take($source);
+        $this->write($copy, $snapshot);
+        $copy->setSyncBase($snapshot)->setSyncedAt($now);
 
         $this->em->persist($copy);
         $this->types->reset();
@@ -62,51 +65,14 @@ final class FormCopier
             ->setPosition($source->getPosition())
             ->setIcon($source->getIcon())
             ->setEctsTarget($source->getEctsTarget());
-        $this->write($form, $this->snapshot($source));
+        $this->write($form, $this->snapshots->take($source));
         $this->em->persist($form);
         $this->types->reset();
 
         return $form;
     }
 
-    /** @return array{capabilities: array<string, true>, settings: array<string, array<string, mixed>>, locked: list<string>, rules: list<\App\Validation\ValidationRule>} */
-    private function snapshot(NodeType $source): array
-    {
-        $capabilities = [];
-        $settings = [];
-        $locked = [];
-        $rules = [];
-        foreach ($this->forms->lineage($source) as $t) {
-            array_push($locked, ...$t->getLockedCapabilities());
-            array_push($rules, ...$t->getValidationRules());
-        }
-        // drapeaux sans champ du catalogue (code, mutualisable…) : recopiés tels quels
-        foreach ($this->forms->capabilities($source) as $key => $on) {
-            if ($on) {
-                $capabilities[$key] = true;
-            }
-        }
-        $socle = array_flip($locked);
-        foreach ($this->forms->fields($source) as $field) {
-            $key = $field->getKey();
-            $capabilities[$key] = true;
-            // un champ du socle est toujours obligatoire
-            $settings[$key] = ['label' => $field->label, 'help' => $field->help, 'required' => $field->required || isset($socle[$key]), 'tab' => $field->tab, 'position' => $field->position];
-            $addedAt = $source->getFieldSettings()[$key]['addedAt'] ?? null;
-            if (null !== $addedAt) {
-                $settings[$key]['addedAt'] = $addedAt;
-            }
-        }
-
-        return [
-            'capabilities' => $capabilities,
-            'settings' => $settings,
-            'locked' => array_values(array_unique(array_filter($locked, static fn (string $k) => isset($capabilities[$k])))),
-            'rules' => $rules,
-        ];
-    }
-
-    /** @param array{capabilities: array<string, true>, settings: array<string, array<string, mixed>>, locked: list<string>, rules: list<\App\Validation\ValidationRule>} $snapshot */
+    /** @param array{capabilities: array<string, true>, settings: array<string, array<string, mixed>>, locked: list<string>, rules: list<array<string, mixed>>} $snapshot */
     private function write(NodeType $form, array $snapshot): void
     {
         foreach ($snapshot['settings'] as $key => $settings) {
@@ -115,7 +81,7 @@ final class FormCopier
         $form->setCapabilities($snapshot['capabilities']);
         $form->setLockedCapabilities($snapshot['locked']);
         foreach ($snapshot['rules'] as $rule) {
-            $form->addValidationRule($rule);
+            $form->addValidationRule(ValidationRule::fromArray($rule));
         }
     }
 

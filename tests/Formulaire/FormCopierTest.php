@@ -9,6 +9,7 @@ use App\Entity\TypeDiplome;
 use App\Entity\TypeDiplomeVersion;
 use App\Formulaire\Copy\FormCopier;
 use App\Formulaire\FormResolver;
+use App\Formulaire\Sync\FormSnapshot;
 use App\Formulaire\ResolvedField;
 use App\Repository\NodeTypeRepository;
 use App\Tests\Support\DatabaseTestCase;
@@ -31,6 +32,16 @@ final class FormCopierTest extends DatabaseTestCase
         self::assertNotNull($copy->getCopiedAt());
         self::assertSame('param_organisation_formation__essai', $copy->getKey());
         self::assertSame($src->getScope(), $copy->getScope());
+    }
+
+    public function testCopyStoresParentSnapshotAsSyncBase(): void
+    {
+        $src = $this->form('param_organisation_formation');
+        $copy = $this->copier()->copy($src, $this->version('L'), 'essai');
+        $this->em->flush();
+
+        self::assertSame((new FormSnapshot($this->resolver()))->take($src), $copy->getSyncBase());
+        self::assertEquals($copy->getCopiedAt(), $copy->getSyncedAt());
     }
 
     public function testKeyIsUniqueAndDoesNotStackSuffixes(): void
@@ -122,6 +133,6 @@ final class FormCopierTest extends DatabaseTestCase
     private function copier(): FormCopier
     {
         // service pas encore utilisé ailleurs (retiré du conteneur compilé) : construit avec ses dépendances réelles
-        return new FormCopier($this->resolver(), static::getContainer()->get(NodeTypeRepository::class), $this->em);
+        return new FormCopier(new FormSnapshot($this->resolver()), static::getContainer()->get(NodeTypeRepository::class), $this->em);
     }
 }

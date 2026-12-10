@@ -139,6 +139,18 @@ class NodeType
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $modifiedAt = null;
 
+    /**
+     * Instantané du parent (`origin`) à la copie ou à la dernière synchro (format `FormSnapshot::take()`) :
+     * l'écart parent actuel / instantané dit ce que le parent a changé depuis.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $syncBase = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $syncedAt = null;
+
     /** Version de type de diplôme à qui appartient cette copie ; null pour un formulaire du modèle de base. */
     #[ORM\ManyToOne(targetEntity: TypeDiplomeVersion::class)]
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
@@ -455,6 +467,32 @@ class NodeType
     }
 
     /** Marque la copie modifiée (la date de la première modification est gardée). */
+    /** @return array<string, mixed>|null */
+    public function getSyncBase(): ?array
+    {
+        return $this->syncBase;
+    }
+
+    /** @param array<string, mixed>|null $syncBase */
+    public function setSyncBase(?array $syncBase): self
+    {
+        $this->syncBase = $syncBase;
+
+        return $this;
+    }
+
+    public function getSyncedAt(): ?\DateTimeImmutable
+    {
+        return $this->syncedAt;
+    }
+
+    public function setSyncedAt(?\DateTimeImmutable $syncedAt): self
+    {
+        $this->syncedAt = $syncedAt;
+
+        return $this;
+    }
+
     public function markModified(): self
     {
         if ($this->isCopy() && null === $this->modifiedAt) {
