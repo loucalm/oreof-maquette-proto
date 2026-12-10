@@ -11,7 +11,6 @@ use App\Diplome\Spec\CanvasEntry;
 use App\Diplome\Spec\CanvasSpec;
 use App\Formulaire\CanvasResolver;
 use App\Formulaire\Copy\FieldGrafter;
-use App\Formulaire\Copy\FieldProposer;
 use App\Formulaire\Copy\MissingOriginFields;
 use App\Formulaire\FormResolver;
 use App\Formulaire\FormsEditorNav;
@@ -63,7 +62,6 @@ final class NodeTypeController extends AbstractController
         private readonly FormResolver $forms,
         private readonly FormUsage $usage,
         private readonly MissingOriginFields $missingOrigin,
-        private readonly FieldProposer $proposer,
         private readonly NodeTypeRepository $types,
     ) {
     }
@@ -220,7 +218,6 @@ final class NodeTypeController extends AbstractController
             'ancestorLocked' => !$isNew && $nodeType->isCopy() ? $nodeType->getLockedCapabilities() : [],
             'missingOriginFields' => $isNew ? [] : $this->missingOrigin->missing($nodeType),
             'removal' => $isNew || 0 === $request->query->getInt('retrait') ? null : $this->removal($nodeType, $request->query->getInt('retrait'), $fields),
-            'proposal' => $isNew || '' === ($proposed = (string) $request->query->get('propose')) ? null : $this->proposal($nodeType, $proposed),
             'reservedTabs' => $isNew || self::isFicheForm($nodeType) ? [] : self::ELP_RESERVED_TABS,
             'catalog' => $fields->allOrdered(),
             'usage' => $isNew || !self::isFicheForm($nodeType) ? [] : $this->usage->versionsUsing($nodeType),
@@ -301,27 +298,6 @@ final class NodeTypeController extends AbstractController
         return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
     }
 
-    /** Ajoute un champ du modèle de base aux copies cochées (les autres ne changent pas). */
-    #[Route('/administration/node-types/{id}/champs/{key}/proposer', name: 'node_type_field_propose', methods: ['POST'])]
-    public function fieldPropose(NodeType $nodeType, string $key, Request $request, EntityManagerInterface $em): Response
-    {
-        $targets = array_map('intval', $request->request->all('targets'));
-        // une copie déjà utilisée par des formations change aussitôt pour elles : confirmation d'impact demandée
-        $used = array_filter($this->proposer->candidates($nodeType, $key), fn (NodeType $c) => \in_array($c->getId(), $targets, true) && [] !== $this->usage->formationsConcerned($c));
-        if ([] !== $used && !$request->request->getBoolean('confirmImpact')) {
-            $this->addFlash('warning', 'Des types de diplôme cochés sont utilisés par des formations : cochez la confirmation d’impact pour leur ajouter le champ.');
-
-            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId(), 'propose' => $key]);
-        }
-        $done = $this->proposer->apply($nodeType, $key, $targets);
-        $em->flush();
-        $this->addFlash('success', [] === $done
-            ? 'Le champ reste seulement dans le modèle de base.'
-            : sprintf('Champ ajouté à %d type(s) de diplôme : %s.', \count($done), implode(', ', array_map(static fn (NodeType $t) => $t->getOwnerVersion()->getTypeDiplome()->getLabel().' '.$t->getOwnerVersion()->getAnneeUniversitaire(), $done))));
-
-        return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
-    }
-
     /** Champ du formulaire d'origine absent de la copie, ajouté après coup avec le tag « ajouté ». */
     #[Route('/administration/node-types/{id}/champs-du-modele/{key}', name: 'node_type_origin_field_add', methods: ['POST'])]
     public function originFieldAdd(NodeType $nodeType, string $key, Request $request, EntityManagerInterface $em): Response
@@ -373,12 +349,8 @@ final class NodeTypeController extends AbstractController
             $nodeType->setFieldSetting($key, ['addedAt' => FieldGrafter::today()]);
         }
         $em->flush();
-        $this->addFlash('success', 'Champ ajouté au formulaire.');
-
-        // modèle de base : proposer le champ aux types de diplôme dont la copie en descend
-        if ([] !== $this->proposer->candidates($nodeType, $key)) {
-            return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId(), 'propose' => $key]);
-        }
+        // modèle de base : les diplômes qui en descendent le verront dans « Synchroniser avec le parent »
+        $this->addFlash('success', $nodeType->isCopy() ? 'Champ ajouté au formulaire.' : 'Champ ajouté au formulaire. Les types de diplôme le recevront depuis « Synchroniser avec le parent ».');
 
         return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
     }
@@ -593,26 +565,6 @@ final class NodeTypeController extends AbstractController
         $copies = null === $field ? [] : $this->copiesUsing($nodeType, $field->getKey());
 
         return [] === $copies ? null : ['field' => $field, 'copies' => $copies];
-    }
-
-    /** @return array{key: string, label: string, candidates: list<NodeType>, used: array<int, int>}|null champ à proposer aux types de diplôme ; `used` : nombre de formations par copie utilisée */
-    private function proposal(NodeType $nodeType, string $key): ?array
-    {
-        $candidates = $this->proposer->candidates($nodeType, $key);
-        foreach ($this->forms->fields($nodeType) as $f) {
-            if ($f->getKey() === $key && [] !== $candidates) {
-                $used = [];
-                foreach ($candidates as $c) {
-                    if ([] !== ($formations = $this->usage->formationsConcerned($c))) {
-                        $used[$c->getId()] = \count($formations);
-                    }
-                }
-
-                return ['key' => $key, 'label' => $f->label, 'candidates' => $candidates, 'used' => $used];
-            }
-        }
-
-        return null;
     }
 
     /** Renomme un onglet du formulaire : ses champs et ses règles de validation suivent. */

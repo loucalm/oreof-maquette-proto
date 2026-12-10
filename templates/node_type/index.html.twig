@@ -51,6 +51,8 @@
     <p class="mt-1 text-sm text-secondary">{{ 'node_type.index.description'|trans({}, 'node_type') }}</p>
 </div>
 
+{% include 'form_sync/_children_banner.html.twig' with {parent: null} only %}
+
 {% import 'formulaire/_editor_nav.html.twig' as editor %}
 {% import 'formulaire/_niveau_views.html.twig' as views %}
 {# éditeur du modèle de base : même mise en page que l'onglet Formulaires d'un type de diplôme #}

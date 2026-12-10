@@ -95,6 +95,23 @@ final class VersionSync
     }
 
     /**
+     * Enfants directs qui ont des changements à recevoir ; `null` : enfants du modèle de base.
+     *
+     * @return list<array{version: TypeDiplomeVersion, count: int}>
+     */
+    public function pendingChildren(?TypeDiplomeVersion $parent): array
+    {
+        $out = [];
+        foreach ($this->children($parent) as $child) {
+            if (($count = $this->pendingCount($child)) > 0) {
+                $out[] = ['version' => $child, 'count' => $count];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Applique la sélection en une transaction ; rend le nombre d'éléments qui ne sont plus en attente.
      *
      * @param list<string>          $selected

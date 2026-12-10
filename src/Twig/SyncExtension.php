@@ -8,7 +8,10 @@ use App\Entity\TypeDiplomeVersion;
 use App\Formulaire\Sync\VersionSync;
 use Twig\Attribute\AsTwigFunction;
 
-/** `sync_pending(version)` : changements du parent en attente pour une version (badge de l'onglet Formulaires). */
+/**
+ * `sync_pending(version)` : changements du parent en attente pour une version (badge de l'onglet Formulaires) ;
+ * `sync_pending_children(version|null)` : enfants qui en ont (bandeau côté parent, null = modèle de base).
+ */
 final class SyncExtension
 {
     public function __construct(private readonly VersionSync $sync)
@@ -19,5 +22,12 @@ final class SyncExtension
     public function pending(TypeDiplomeVersion $version): int
     {
         return $this->sync->pendingCount($version);
+    }
+
+    /** @return list<array{version: TypeDiplomeVersion, count: int}> */
+    #[AsTwigFunction('sync_pending_children')]
+    public function pendingChildren(?TypeDiplomeVersion $parent): array
+    {
+        return $this->sync->pendingChildren($parent);
     }
 }

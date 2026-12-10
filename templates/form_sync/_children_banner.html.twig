@@ -1,0 +1,13 @@
+{# Bandeau côté parent : enfants (versions) qui ont des changements à recevoir. Variable : `parent` (version ou null). #}
+{% set pending = sync_pending_children(parent) %}
+{% if pending is not empty %}
+    <section class="mb-4 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900" data-sync-children>
+        <p class="flex items-center gap-2 font-semibold">{{ ux_icon('ph:arrows-clockwise', {class: 'icon'}) }} {{ 'children_banner'|trans({'%count%': pending|length}, 'sync') }}</p>
+        <ul class="mt-2 space-y-1 pl-6">
+            {% for p in pending %}
+                <li><a class="hover:underline" href="{{ path('diplome_forms_sync', {id: p.version.typeDiplome.id, versionId: p.version.id}) }}">{{ p.version.typeDiplome.label }} — {{ p.version.anneeUniversitaire }}</a>
+                    <span class="text-xs text-primary-700">({{ 'badge'|trans({'%count%': p.count}, 'sync') }})</span></li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}
