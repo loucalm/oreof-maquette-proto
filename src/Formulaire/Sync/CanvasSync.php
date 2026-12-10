@@ -71,6 +71,29 @@ final class CanvasSync
     }
 
     /**
+     * Remet dans une fiche de la version une entrée de son parent qui y manque (écart), après sa voisine
+     * précédente. `$formKey` : formulaire déjà copié pour la version à réutiliser ; sinon le formulaire
+     * du parent est recopié. L'instantané n'avance pas. Pas de flush.
+     */
+    public function addEntry(TypeDiplomeVersion $version, string $fiche, string $key, ?string $formKey = null): bool
+    {
+        $states = $this->diff->states($version);
+        $parent = $states[$fiche][3] ?? [];
+        $fromParent = self::find($parent, $key);
+        $canvas = $this->canvas->forConfig($version->config());
+        if (null === $fromParent || null !== self::indexOf($canvas->entries($fiche), $key)) {
+            return false;
+        }
+        $entries = null === $formKey
+            ? $this->write($version, $canvas->entries($fiche), 'entry:'.$fiche.':'.$key, $parent)
+            : self::insertAfterPrevious($canvas->entries($fiche), new CanvasEntry($key, $formKey, null, $fromParent->label, $fromParent->hidden), $parent);
+        $canvas = $canvas->withEntries($fiche, $entries);
+        $version->setConfig(VersionConfig::fromArray(['canvas' => $canvas->toArray()] + $version->config()->toArray()));
+
+        return true;
+    }
+
+    /**
      * @param list<CanvasEntry> $entries entrées de la version
      * @param list<CanvasEntry> $parent
      *
