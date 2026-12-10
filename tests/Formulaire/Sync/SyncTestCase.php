@@ -13,6 +13,7 @@ use App\Formulaire\FormResolver;
 use App\Formulaire\ResolvedField;
 use App\Formulaire\Sync\FormDiff;
 use App\Formulaire\Sync\FormSnapshot;
+use App\Formulaire\Sync\FormSync;
 use App\Formulaire\Sync\SyncItem;
 use App\Repository\NodeTypeRepository;
 use App\Tests\Support\DatabaseTestCase;
@@ -92,6 +93,11 @@ abstract class SyncTestCase extends DatabaseTestCase
     protected function diff(): FormDiff
     {
         return new FormDiff($this->snapshots());
+    }
+
+    protected function sync(): FormSync
+    {
+        return new FormSync($this->diff(), $this->resolver());
     }
 
     protected function copier(): FormCopier
