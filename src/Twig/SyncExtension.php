@@ -52,4 +52,18 @@ final class SyncExtension
     {
         return $this->sync->formOwnCount($form);
     }
+
+    /** Écarts d'une version avec son parent (fiches et formulaires). */
+    #[AsTwigFunction('sync_gaps')]
+    public function gaps(TypeDiplomeVersion $version): int
+    {
+        return $this->sync->gapCount($version);
+    }
+
+    /** Écarts d'un formulaire copié avec son parent. */
+    #[AsTwigFunction('sync_form_gaps')]
+    public function formGaps(NodeType $form): int
+    {
+        return $this->sync->formGapCount($form);
+    }
 }

@@ -28,6 +28,8 @@ final class VersionSync
         private readonly CanvasResolver $resolver,
         private readonly NodeTypeRepository $types,
         private readonly EntityManagerInterface $em,
+        private readonly FormGaps $formGaps,
+        private readonly CanvasGaps $canvasGaps,
     ) {
     }
 
@@ -88,6 +90,57 @@ final class VersionSync
         return \count(array_filter($all, static fn (SyncItem $i) => SyncStatus::Local !== $i->status));
     }
 
+    /**
+     * Écarts avec le parent : entrées de fiches manquantes et, par formulaire copié, champs manquants ou rendus facultatifs.
+     *
+     * @return array{fiches: list<Gap>, forms: array<string, list<Gap>>}
+     */
+    public function gaps(TypeDiplomeVersion $version): array
+    {
+        $forms = [];
+        foreach ($this->forms($version) as $form) {
+            $forms[$form->getKey()] = $this->formGaps->gaps($form);
+        }
+
+        return ['fiches' => $this->canvasGaps->gaps($version), 'forms' => $forms];
+    }
+
+    public function gapCount(TypeDiplomeVersion $version): int
+    {
+        $gaps = $this->gaps($version);
+
+        return \count($gaps['fiches']) + array_sum(array_map(\count(...), $gaps['forms']));
+    }
+
+    public function formGapCount(NodeType $form): int
+    {
+        return \count($this->formGaps->gaps($form));
+    }
+
+    /**
+     * Reprend les écarts choisis (ids « fiches|… » ou « <clé du formulaire>|… ») en une transaction, flush compris.
+     *
+     * @param list<string> $ids
+     */
+    public function fixGaps(TypeDiplomeVersion $version, array $ids): int
+    {
+        $by = [];
+        foreach ($ids as $id) {
+            [$scope, $item] = array_pad(explode(self::SEPARATOR, (string) $id, 2), 2, '');
+            $by[$scope][] = $item;
+        }
+
+        return $this->em->wrapInTransaction(function () use ($version, $by): int {
+            $fixed = $this->canvasGaps->fix($version, $by[self::FICHES] ?? []);
+            foreach ($this->forms($version) as $form) {
+                $fixed += $this->formGaps->fix($form, $by[$form->getKey()] ?? []);
+            }
+            $this->em->flush();
+
+            return $fixed;
+        });
+    }
+
     /** Différences propres à un formulaire copié (changées ici, le parent n'y a pas touché). */
     public function formOwnCount(NodeType $form): int
     {
@@ -104,14 +157,14 @@ final class VersionSync
      * Copies qui descendent d'un formulaire du modèle de base (copies de copies comprises), avec leur état :
      * `direct` si le formulaire est leur parent immédiat, `pending` les changements qu'elles n'ont pas repris.
      *
-     * @return list<array{form: NodeType, version: TypeDiplomeVersion, direct: bool, pending: int, own: int}>
+     * @return list<array{form: NodeType, version: TypeDiplomeVersion, direct: bool, pending: int, own: int, gaps: int}>
      */
     public function descendants(NodeType $base): array
     {
         $out = [];
         foreach ($this->types->findDescendantCopies($base) as $copy) {
             if (null !== $copy->getOwnerVersion()) {
-                $out[] = ['form' => $copy, 'version' => $copy->getOwnerVersion(), 'direct' => $copy->getOrigin() === $base, 'pending' => $this->formPendingCount($copy), 'own' => $this->formOwnCount($copy)];
+                $out[] = ['form' => $copy, 'version' => $copy->getOwnerVersion(), 'direct' => $copy->getOrigin() === $base, 'pending' => $this->formPendingCount($copy), 'own' => $this->formOwnCount($copy), 'gaps' => $this->formGapCount($copy)];
             }
         }
 
