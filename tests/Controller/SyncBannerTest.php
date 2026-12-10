@@ -54,6 +54,22 @@ final class SyncBannerTest extends WebTestCase
         self::assertCount(1, $crawler->filter(sprintf('[data-sync-children] a[href="%s"]', $this->syncUrl($next))));
     }
 
+    public function testBaseFormListsDescendantDiplomasWithTheirSyncState(): void
+    {
+        $base = static::getContainer()->get(NodeTypeRepository::class)->findOneByKey('param_organisation_formation');
+        $this->changeLabel($base);
+
+        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $base->getId()));
+
+        self::assertResponseIsSuccessful();
+        $list = $crawler->filter('[data-form-descendants]');
+        self::assertCount(1, $list);
+        $link = $list->filter(sprintf('a[href^="%s"]', $this->syncUrl($this->version('L'))));
+        self::assertCount(1, $link);
+        self::assertSame('1', $link->attr('data-pending'));
+        self::assertStringNotContainsString("Aucun diplôme n'utilise ce formulaire", $crawler->filter('[data-form-usage]')->text());
+    }
+
     public function testAddingFieldToBaseNoLongerRedirectsToProposal(): void
     {
         $base = static::getContainer()->get(NodeTypeRepository::class)->findOneByKey('param_presentation_formation');

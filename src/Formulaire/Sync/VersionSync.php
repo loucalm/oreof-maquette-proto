@@ -94,6 +94,24 @@ final class VersionSync
         return \count(array_filter($this->forms->diff($form), static fn (SyncItem $i) => SyncStatus::Local !== $i->status));
     }
 
+    /**
+     * Copies qui descendent d'un formulaire du modèle de base (copies de copies comprises), avec leur état :
+     * `direct` si le formulaire est leur parent immédiat, `pending` les changements qu'elles n'ont pas repris.
+     *
+     * @return list<array{form: NodeType, version: TypeDiplomeVersion, direct: bool, pending: int}>
+     */
+    public function descendants(NodeType $base): array
+    {
+        $out = [];
+        foreach ($this->types->findDescendantCopies($base) as $copy) {
+            if (null !== $copy->getOwnerVersion()) {
+                $out[] = ['form' => $copy, 'version' => $copy->getOwnerVersion(), 'direct' => $copy->getOrigin() === $base, 'pending' => $this->formPendingCount($copy)];
+            }
+        }
+
+        return $out;
+    }
+
     /** @return list<TypeDiplomeVersion> versions qui ont celle-ci pour parent */
     public function children(?TypeDiplomeVersion $version): array
     {

@@ -631,17 +631,26 @@
         <section data-danger-zone class="mt-6 space-y-3 rounded-xl border border-danger-300 bg-danger-50 px-4 py-3">
             {% if isParam %}
                 <div data-form-usage>
-                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-danger-700">{{ ux_icon('ph:warning-octagon', {class: 'icon'}) }} {{ (nodeType.copy ? 'node_type.edit.scope_title' : 'node_type.edit.usage_title')|trans({}, 'node_type') }}</div>
+                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-danger-700">{{ ux_icon('ph:warning-octagon', {class: 'icon'}) }} {{ nodeType.copy ? 'node_type.edit.scope_title'|trans({}, 'node_type') : 'descendants.title'|trans({}, 'sync') }}</div>
                     {% if nodeType.copy %}
                         <p class="mt-2 text-sm">{{ 'node_type.edit.copy_scope'|trans({'%type%': nodeType.ownerVersion.typeDiplome.label ~ ' ' ~ nodeType.ownerVersion.anneeUniversitaire, '%count%': concerned|length}, 'node_type') }}</p>
-                    {% elseif usage is not empty %}
-                        <ul class="mt-2 space-y-1 text-sm">
-                            {% for v in usage %}
-                                <li>{{ v.typeDiplome.label }} — {{ v.anneeUniversitaire }}</li>
-                            {% endfor %}
-                        </ul>
                     {% else %}
-                        <p class="mt-2 text-sm text-secondary-600">{{ 'node_type.edit.usage_none'|trans({}, 'node_type') }}</p>
+                        {# modèle de base : les diplômes n'utilisent que leurs copies ; on montre celles qui en descendent #}
+                        {% set descendants = sync_descendants(nodeType) %}
+                        <p class="mt-2 text-xs text-secondary-600">{{ 'descendants.help'|trans({}, 'sync') }}</p>
+                        {% if descendants is not empty %}
+                            <ul class="mt-2 space-y-1 text-sm" data-form-descendants>
+                                {% for d in descendants %}
+                                    <li class="flex flex-wrap items-center gap-2">
+                                        <a href="{{ path('diplome_forms_sync', {id: d.version.typeDiplome.id, versionId: d.version.id}) }}#sync-{{ d.form.key }}" data-turbo-frame="_top" data-impact-free data-pending="{{ d.pending }}" class="hover:underline">{{ d.version.typeDiplome.label }} — {{ d.version.anneeUniversitaire }}</a>
+                                        {% if not d.direct and d.form.origin %}<span class="text-xs text-secondary-500">{{ 'descendants.via'|trans({'%parent%': d.form.origin.ownerVersion ? d.form.origin.ownerVersion.typeDiplome.label ~ ' ' ~ d.form.origin.ownerVersion.anneeUniversitaire : d.form.origin.label}, 'sync') }}</span>{% endif %}
+                                        <span class="text-xs {{ d.pending > 0 ? 'font-semibold text-primary-700' : 'text-secondary-500' }}">{{ 'form_link'|trans({'%count%': d.pending}, 'sync') }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="mt-2 text-sm text-secondary-600">{{ 'descendants.none'|trans({}, 'sync') }}</p>
+                        {% endif %}
                     {% endif %}
                     {# intégré dans la page d'un diplôme : la case de la page vaut pour toute la version #}
                     {% if concerned is not empty and frameId|default('') != 'forms-editor' %}
