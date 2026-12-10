@@ -27,7 +27,8 @@ final class NextVersionCreator
 
         $version = (new TypeDiplomeVersion($type, $start.'-'.($start + 1)))
             ->setConfig($latest->config())
-            ->setBasedOn($latest->getBasedOn());
+            ->setBasedOn($latest->getBasedOn())
+            ->setParentVersion($latest);
         $type->addVersion($version);
         $this->em->persist($version);
         $this->em->flush();

@@ -39,6 +39,23 @@ class TypeDiplomeVersion
     #[ORM\Column(length: 80, nullable: true)]
     private ?string $basedOn = null;
 
+    /** Version dont celle-ci a recopié ses formulaires ; null : le modèle de base. */
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?self $parentVersion = null;
+
+    /**
+     * Entrées des fiches Formation et Parcours du parent à la copie ou à la dernière synchro
+     * (`CanvasEntry::toArray()` par fiche) : l'écart avec le canevas actuel du parent dit ce qu'il a changé.
+     *
+     * @var array<string, list<array<string, mixed>>>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $canvasSyncBase = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $canvasSyncedAt = null;
+
     public function __construct(TypeDiplome $typeDiplome, string $anneeUniversitaire)
     {
         $this->typeDiplome = $typeDiplome;
@@ -94,6 +111,44 @@ class TypeDiplomeVersion
     public function setBasedOn(?string $basedOn): self
     {
         $this->basedOn = $basedOn;
+
+        return $this;
+    }
+
+    public function getParentVersion(): ?self
+    {
+        return $this->parentVersion;
+    }
+
+    public function setParentVersion(?self $parentVersion): self
+    {
+        $this->parentVersion = $parentVersion;
+
+        return $this;
+    }
+
+    /** @return array<string, list<array<string, mixed>>>|null */
+    public function getCanvasSyncBase(): ?array
+    {
+        return $this->canvasSyncBase;
+    }
+
+    /** @param array<string, list<array<string, mixed>>>|null $canvasSyncBase */
+    public function setCanvasSyncBase(?array $canvasSyncBase): self
+    {
+        $this->canvasSyncBase = $canvasSyncBase;
+
+        return $this;
+    }
+
+    public function getCanvasSyncedAt(): ?\DateTimeImmutable
+    {
+        return $this->canvasSyncedAt;
+    }
+
+    public function setCanvasSyncedAt(?\DateTimeImmutable $canvasSyncedAt): self
+    {
+        $this->canvasSyncedAt = $canvasSyncedAt;
 
         return $this;
     }

@@ -66,6 +66,34 @@ final class VersionFormsCopierTest extends DatabaseTestCase
         }
     }
 
+    public function testCopyVersionStoresParentCanvasAsSyncBase(): void
+    {
+        $version = $this->version('L');
+        $base = static::getContainer()->get(CanvasResolver::class)->forConfig(null);
+
+        self::assertNull($version->getParentVersion());
+        foreach (CanvasSpec::FORMATION_FICHES as $fiche) {
+            self::assertSame(
+                array_map(static fn ($e) => $e->toArray(), $base->entries($fiche)),
+                $version->getCanvasSyncBase()[$fiche],
+            );
+        }
+        self::assertNotNull($version->getCanvasSyncedAt());
+    }
+
+    public function testNextVersionHasPreviousAsParent(): void
+    {
+        $previous = $this->version('L');
+        $next = static::getContainer()->get(NextVersionCreator::class)->create($previous->getTypeDiplome());
+
+        self::assertSame($previous, $next->getParentVersion());
+        $parentCanvas = static::getContainer()->get(CanvasResolver::class)->forConfig($previous->config());
+        self::assertSame(
+            array_map(static fn ($e) => $e->toArray(), $parentCanvas->entries(CanvasSpec::FORMATION)),
+            $next->getCanvasSyncBase()[CanvasSpec::FORMATION],
+        );
+    }
+
     /** @return list<NodeType> formulaires des entrées des fiches formation et parcours, dans l'ordre */
     private function canvasForms(TypeDiplomeVersion $version): array
     {

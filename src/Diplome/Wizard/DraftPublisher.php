@@ -43,7 +43,8 @@ final class DraftPublisher
         $base = null === $draft->basedOnVersionId ? null : $this->versions->find($draft->basedOnVersionId);
         $type->addVersion((new TypeDiplomeVersion($type, $draft->anneeUniversitaire))
             ->setConfig($draft->config())
-            ->setBasedOn($base?->reference()));
+            ->setBasedOn($base?->reference())
+            ->setParentVersion($base));
 
         try {
             $this->em->persist($type);

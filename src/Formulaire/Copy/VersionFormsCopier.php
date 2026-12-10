@@ -36,7 +36,10 @@ final class VersionFormsCopier
     public function copyVersion(TypeDiplomeVersion $version): void
     {
         $config = $version->config();
-        $suffix = (new AsciiSlugger())->slug($version->getTypeDiplome()->getSigle(), '_')->lower()->toString().'_'.$version->startYear();
+        $suffix = self::suffix($version);
+        if (null === $version->getCanvasSyncBase()) {
+            $version->setCanvasSyncBase(self::ficheEntries($this->parentCanvas($version)))->setCanvasSyncedAt(new \DateTimeImmutable());
+        }
         /** @var array<int, NodeType> $copies source (id d'objet) → copie, pour ne recopier qu'une fois un formulaire partagé */
         $copies = [];
         $copyOf = function (NodeType $source) use ($version, $suffix, &$copies): NodeType {
@@ -71,5 +74,28 @@ final class VersionFormsCopier
         $version->setConfig(VersionConfig::fromArray(['canvas' => $canvas->toArray(), 'elementForms' => $elementForms] + $config->toArray()));
         $this->em->flush();
         $this->types->reset();
+    }
+
+    /** Canevas du parent de la version : celui de sa version parente, sinon celui du modèle de base. */
+    public function parentCanvas(TypeDiplomeVersion $version): CanvasSpec
+    {
+        return $this->canvas->forConfig($version->getParentVersion()?->config());
+    }
+
+    /** Suffixe des clés des copies de la version (`l_2026`). */
+    public static function suffix(TypeDiplomeVersion $version): string
+    {
+        return (new AsciiSlugger())->slug($version->getTypeDiplome()->getSigle(), '_')->lower()->toString().'_'.$version->startYear();
+    }
+
+    /** @return array<string, list<array<string, mixed>>> entrées des fiches Formation et Parcours */
+    public static function ficheEntries(CanvasSpec $canvas): array
+    {
+        $out = [];
+        foreach (CanvasSpec::FORMATION_FICHES as $fiche) {
+            $out[$fiche] = array_map(static fn (CanvasEntry $e) => $e->toArray(), $canvas->entries($fiche));
+        }
+
+        return $out;
     }
 }
