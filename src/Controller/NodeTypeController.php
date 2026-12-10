@@ -364,9 +364,8 @@ final class NodeTypeController extends AbstractController
 
         // dans une copie, le socle est fixé par le modèle de base : un champ ajouté n'est jamais verrouillé
         $this->setCapability($nodeType, $key, true, $nodeType->isCopy() || $request->request->getBoolean('togglable'));
-        if ($nodeType->isCopy()) {
-            $nodeType->setFieldSetting($key, ['addedAt' => FieldGrafter::today()]);
-        }
+        // date d'ajout : `addedAt` sur une copie (tag « ajouté »), `since` ailleurs (tri des écarts des enfants)
+        $nodeType->setFieldSetting($key, [$nodeType->isCopy() ? 'addedAt' : 'since' => FieldGrafter::today()]);
         $em->flush();
         // modèle de base : les diplômes qui en descendent le verront dans « Synchroniser avec le parent »
         $this->addFlash('success', $nodeType->isCopy() ? 'Champ ajouté au formulaire.' : 'Champ ajouté au formulaire. Les types de diplôme le recevront depuis « Synchroniser avec le parent ».');
