@@ -8,7 +8,11 @@ use App\Diplome\NextVersionCreator;
 use App\Entity\NodeType;
 use App\Entity\TypeDiplome;
 use App\Entity\TypeDiplomeVersion;
+use App\Formulaire\CanvasResolver;
+use App\Formulaire\Copy\VersionFormsCopier;
 use App\Formulaire\FormResolver;
+use App\Formulaire\Sync\CanvasDiff;
+use App\Formulaire\Sync\FormDiff;
 use App\Formulaire\Sync\FormSnapshot;
 use App\Tests\Support\DatabaseTestCase;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -43,6 +47,23 @@ final class InitialiserSynchroCommandTest extends DatabaseTestCase
         $before = array_map(static fn (NodeType $c) => $c->getSyncBase(), $this->copies());
         $this->initialiser();
         self::assertSame($before, array_map(static fn (NodeType $c) => $c->getSyncBase(), $this->copies()));
+    }
+
+    public function testExistingCopiesStartUpToDate(): void
+    {
+        static::getContainer()->get(NextVersionCreator::class)->create($this->em->getRepository(TypeDiplome::class)->findOneBy(['key' => 'L']));
+        $this->forget();
+
+        $this->initialiser();
+
+        $forms = new FormDiff(new FormSnapshot(static::getContainer()->get(FormResolver::class)));
+        foreach ($this->copies() as $copy) {
+            self::assertSame([], $forms->diff($copy), $copy->getKey());
+        }
+        $canvas = new CanvasDiff(static::getContainer()->get(CanvasResolver::class), static::getContainer()->get(VersionFormsCopier::class));
+        foreach ($this->em->getRepository(TypeDiplomeVersion::class)->findAll() as $version) {
+            self::assertSame([], $canvas->diff($version), $version->reference());
+        }
     }
 
     /** Efface les instantanés et les parents, comme pour des données créées avant la synchro. */
