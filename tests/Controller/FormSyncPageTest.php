@@ -88,20 +88,71 @@ final class FormSyncPageTest extends WebTestCase
         self::assertSame('1', $link->attr('data-sync-form-link'));
     }
 
-    public function testFieldRemovedOnlyInCopyIsShownAsOwnDifference(): void
+    public function testGapsBlockListsFieldRemovedInCopy(): void
+    {
+        [$copy, $key] = $this->removeFirstField();
+
+        $crawler = $this->client->request('GET', $this->url());
+
+        self::assertResponseIsSuccessful();
+        $section = $crawler->filter('[data-sync-form="'.$copy->getKey().'"]');
+        self::assertStringContainsString('à jour · 1 écart avec le parent', $section->filter('h2')->text());
+        self::assertCount(1, $section->filter('[data-sync-gaps] li[data-gap="missing:'.$key.'"] input[name="gaps[]"][value="'.$copy->getKey().'|missing:'.$key.'"]'));
+        self::assertCount(0, $section->filter('[data-sync-local]'), 'le retrait est un écart, pas une adaptation');
+    }
+
+    public function testApplyingGapsAddsFieldBack(): void
+    {
+        [$copy, $key] = $this->removeFirstField();
+
+        $this->client->request('POST', $this->gapsUrl(), ['_csrf_token' => $this->csrfToken(), 'confirmImpact' => '1', 'gaps' => [$copy->getKey().'|missing:'.$key]]);
+
+        self::assertResponseRedirects($this->url());
+        $this->em->clear();
+        self::assertArrayHasKey($key, array_filter($this->em->find(NodeType::class, $copy->getId())->getCapabilities()));
+    }
+
+    public function testGapsApplyRefusedWithoutImpactConfirmation(): void
+    {
+        [$copy, $key] = $this->removeFirstField();
+        self::assertNotEmpty(static::getContainer()->get(VersionUsage::class)->formationsUsing($this->version()));
+
+        $this->client->request('POST', $this->gapsUrl(), ['_csrf_token' => $this->csrfToken(), 'gaps' => [$copy->getKey().'|missing:'.$key]]);
+
+        self::assertResponseRedirects($this->url());
+        $this->em->clear();
+        self::assertArrayNotHasKey($key, array_filter($this->em->find(NodeType::class, $copy->getId())->getCapabilities()));
+    }
+
+    public function testMoreThanTenGapsFoldTheRest(): void
+    {
+        $copy = $this->copyOf('L');
+        $keys = array_map(static fn ($f) => $f->getKey(), \array_slice(array_values(array_filter(static::getContainer()->get(FormResolver::class)->fields($copy), static fn ($f) => 'separator' !== $f->getType())), 0, 12));
+        self::assertCount(12, $keys);
+        $copy->setCapabilities(array_diff_key($copy->getCapabilities(), array_fill_keys($keys, true)));
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', $this->url());
+
+        $block = $crawler->filter('[data-sync-form="'.$copy->getKey().'"] [data-sync-gaps]');
+        self::assertCount(12, $block->filter('li[data-gap]'));
+        self::assertCount(2, $block->filter('details[data-gaps-more] li[data-gap]'));
+    }
+
+    /** @return array{NodeType, string} */
+    private function removeFirstField(): array
     {
         $copy = $this->copyOf('L');
         $key = static::getContainer()->get(FormResolver::class)->fields($copy)[0]->getKey();
         $copy->setCapabilities(array_diff_key($copy->getCapabilities(), [$key => true]));
         $this->em->flush();
 
-        $crawler = $this->client->request('GET', $this->url());
-        self::assertStringContainsString('1 différence propre au diplôme', $crawler->filter('[data-sync-form="'.$copy->getKey().'"] h2')->text());
+        return [$copy, $key];
+    }
 
-        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $copy->getId()));
-        $link = $crawler->filter('a[data-sync-form-link]');
-        self::assertSame('0', $link->attr('data-sync-form-link'));
-        self::assertStringContainsString('1 différence propre au diplôme', $link->text());
+    private function gapsUrl(): string
+    {
+        return str_replace('/synchro', '/ecarts', $this->url());
     }
 
     public function testConflictWithoutChoiceIsNotApplied(): void

@@ -40,6 +40,7 @@ final class FormSyncController extends AbstractController
             'version' => $version,
             'children' => $this->sync->children($version),
             'formations' => $formations,
+            'gaps' => $this->sync->gaps($version),
         ]);
     }
 
@@ -61,6 +62,24 @@ final class FormSyncController extends AbstractController
             array_map('strval', $request->request->all('resolutions')),
         );
         $this->addFlash('success', $this->translator->trans('flash.applied', ['%count%' => $done], 'sync'));
+
+        return $back;
+    }
+
+    /** Reprend les écarts choisis (champs absents ou rendus facultatifs, entrées de fiches manquantes). */
+    #[Route('/diplomes/{id}/versions/{versionId}/formulaires/ecarts', name: 'diplome_forms_gaps_apply', requirements: self::REQUIREMENTS, methods: ['POST'])]
+    #[IsCsrfTokenValid(DiplomeController::CSRF_ID, tokenKey: DiplomeController::CSRF_FIELD)]
+    public function applyGaps(TypeDiplome $type, int $versionId, Request $request): Response
+    {
+        $version = $this->version($type, $versionId);
+        $back = $this->redirectToRoute('diplome_forms_sync', ['id' => $type->getId(), 'versionId' => $version->getId()]);
+        if ([] !== $this->usage->formationsUsing($version) && !$request->request->getBoolean('confirmImpact')) {
+            $this->addFlash('warning', $this->translator->trans('flash.impact_required', [], 'sync'));
+
+            return $back;
+        }
+        $done = $this->sync->fixGaps($version, array_values(array_map('strval', $request->request->all('gaps'))));
+        $this->addFlash('success', $this->translator->trans('flash.gaps_fixed', ['%count%' => $done], 'sync'));
 
         return $back;
     }

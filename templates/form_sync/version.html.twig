@@ -37,9 +37,11 @@
 {% endmacro %}
 
 {# éléments d'un bloc (fiches ou formulaire), groupés par onglet / fiche #}
-{% macro items(scope, items, entryLabels, groupPrefix) %}
+{% macro items(scope, items, entryLabels, groupPrefix, gaps) %}
     {% set active = items|filter(i => i.status.value != 'local') %}
-    {% set local = items|filter(i => i.status.value == 'local') %}
+    {# un retrait ou un champ rendu facultatif est un écart (listé à part), pas une adaptation #}
+    {% set gapIds = gaps|map(g => g.kind == 'entry' ? 'entry:' ~ g.group ~ ':' ~ g.key : (g.kind == 'required' ? 'field:' ~ g.key ~ ':required' : 'field:' ~ g.key)) %}
+    {% set local = items|filter(i => i.status.value == 'local' and i.id not in gapIds) %}
     {% for group in active|map(i => i.group)|reduce((carry, g) => g in carry ? carry : carry|merge([g]), []) %}
         <fieldset class="mt-3 rounded-lg border border-secondary-200 p-3" data-controller="sync-tab" data-sync-group="{{ group }}">
             <legend class="flex items-center gap-2 px-1 text-sm font-semibold text-secondary-800">
@@ -87,16 +89,51 @@
     {% endif %}
 {% endmacro %}
 
-{% macro summary(items) %}
+{# écarts avec le parent d'un bloc : cases « gaps[] », 10 visibles, le reste replié #}
+{% macro gaps(scope, gaps, groupPrefix, gapsAction) %}
+    {% if gaps is not empty %}
+        <fieldset class="mt-3 rounded-lg border border-primary-200 bg-primary-50/40 p-3" data-sync-gaps data-controller="sync-tab">
+            <legend class="flex items-center gap-2 px-1 text-sm font-semibold text-secondary-800">
+                <input type="checkbox" data-sync-tab-target="all" data-action="sync-tab#toggle" aria-label="{{ 'missing.select_all'|trans({'%count%': gaps|length}, 'sync') }}">
+                {{ 'gaps.title'|trans({'%count%': gaps|length}, 'sync') }}
+            </legend>
+            <ul class="space-y-1">
+                {% for gap in gaps|slice(0, 10) %}{{ _self.gap(scope, gap, groupPrefix) }}{% endfor %}
+            </ul>
+            {% if gaps|length > 10 %}
+                <details class="mt-1" data-gaps-more>
+                    <summary class="cursor-pointer text-xs font-medium text-primary-700">{{ 'gaps.more'|trans({'%count%': gaps|length - 10}, 'sync') }}</summary>
+                    <ul class="mt-1 space-y-1">
+                        {% for gap in gaps|slice(10) %}{{ _self.gap(scope, gap, groupPrefix) }}{% endfor %}
+                    </ul>
+                </details>
+            {% endif %}
+            <button type="submit" formaction="{{ gapsAction }}" data-action="sync-gaps-apply" class="mt-2 inline-flex items-center gap-1 rounded-md border border-primary-300 bg-white px-2 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'gaps.apply'|trans({}, 'sync') }}</button>
+        </fieldset>
+    {% endif %}
+{% endmacro %}
+
+{% macro gap(scope, gap, groupPrefix) %}
+    <li data-gap="{{ gap.id }}">
+        <label class="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-white">
+            <input type="checkbox" name="gaps[]" value="{{ scope }}|{{ gap.id }}" data-sync-tab-target="item" data-action="sync-tab#refresh">
+            <span class="font-medium text-secondary-900">{{ gap.label }}</span>
+            <span class="text-xs text-secondary-600">{{ ('gaps.kind.' ~ gap.kind)|trans({}, 'sync') }} · {{ groupPrefix == 'fiche' ? ('fiche.' ~ gap.group)|trans({}, 'sync') : 'group.tab'|trans({'%tab%': gap.group}, 'sync') }}</span>
+            {% if gap.date %}<span class="ml-auto text-xs text-secondary-500">{{ 'missing.added_at'|trans({'%date%': gap.date|date('d/m/Y')}, 'sync') }}</span>{% endif %}
+        </label>
+    </li>
+{% endmacro %}
+
+{% macro summary(items, gaps) %}
     {% set up = items|filter(i => i.status.value == 'upstream')|length %}
     {% set conflicts = items|filter(i => i.status.value == 'conflict')|length %}
     <span class="text-xs font-normal {{ up + conflicts > 0 ? 'text-primary-700' : 'text-secondary-500' }}">
-        {% set own = items|filter(i => i.status.value == 'local')|length %}
-        {{ 'counts'|trans({'%count%': up}, 'sync') }}{% if conflicts > 0 %} · <span class="text-warning-700">{{ 'conflicts'|trans({'%count%': conflicts}, 'sync') }}</span>{% endif %}{% if own > 0 %} · <span class="text-secondary-700">{{ 'own_differences'|trans({'%count%': own}, 'sync') }}</span>{% endif %}
+        {{ 'counts'|trans({'%count%': up}, 'sync') }}{% if conflicts > 0 %} · <span class="text-warning-700">{{ 'conflicts'|trans({'%count%': conflicts}, 'sync') }}</span>{% endif %}{% if gaps|length > 0 %} · <span class="text-primary-700">{{ 'gaps.count'|trans({'%count%': gaps|length}, 'sync') }}</span>{% endif %}
     </span>
 {% endmacro %}
 
 {% block body %}
+{% set gapsAction = path('diplome_forms_gaps_apply', {id: type.id, versionId: version.id}) %}
 <section class="mb-4 rounded-xl border border-secondary-200 bg-surface p-4 text-sm shadow-sm">
     <p data-sync-parent>
         <span class="app-meta-label mb-0 mr-1">{{ 'parent'|trans }}</span>
@@ -132,17 +169,19 @@
     {% endif %}
 
     <section class="mb-4 rounded-xl border border-secondary-200 bg-surface p-4 shadow-sm" data-sync-form="fiches">
-        <h2 class="flex items-baseline justify-between gap-3 text-base font-bold text-secondary-900">{{ 'fiches'|trans }} {{ _self.summary(fiches) }}</h2>
-        {{ _self.items('fiches', fiches, entryLabels, 'fiche') }}
+        <h2 class="flex items-baseline justify-between gap-3 text-base font-bold text-secondary-900">{{ 'fiches'|trans }} {{ _self.summary(fiches, gaps.fiches) }}</h2>
+        {{ _self.gaps('fiches', gaps.fiches, 'fiche', gapsAction) }}
+        {{ _self.items('fiches', fiches, entryLabels, 'fiche', gaps.fiches) }}
     </section>
 
     {% for key, block in forms %}
         <section id="sync-{{ key }}" style="scroll-margin-top: 16rem" class="mb-4 rounded-xl border border-secondary-200 bg-surface p-4 shadow-sm" data-sync-form="{{ key }}">
             <h2 class="flex items-baseline justify-between gap-3 text-base font-bold text-secondary-900">
                 <span>{{ block.form.label }} <span class="ml-1 rounded-full bg-secondary-100 px-2 py-0.5 text-xs font-medium text-secondary-600">{{ ('scope.' ~ (block.form.scope.value|default('element')))|trans }}</span>{% if block.form.origin is null %} <span class="text-xs font-normal text-secondary-500">({{ 'no_parent'|trans }})</span>{% endif %}</span>
-                {{ _self.summary(block.items) }}
+                {{ _self.summary(block.items, gaps.forms[key]|default([])) }}
             </h2>
-            {{ _self.items(key, block.items, entryLabels, 'tab') }}
+            {{ _self.gaps(key, gaps.forms[key]|default([]), 'tab', gapsAction) }}
+            {{ _self.items(key, block.items, entryLabels, 'tab', gaps.forms[key]|default([])) }}
         </section>
     {% endfor %}
 
