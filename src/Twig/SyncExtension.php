@@ -39,10 +39,17 @@ final class SyncExtension
         return $this->sync->formPendingCount($form);
     }
 
-    /** @return list<array{form: NodeType, version: TypeDiplomeVersion, direct: bool, pending: int}> copies issues d'un formulaire du modèle de base */
+    /** @return list<array{form: NodeType, version: TypeDiplomeVersion, direct: bool, pending: int, own: int}> copies issues d'un formulaire du modèle de base */
     #[AsTwigFunction('sync_descendants')]
     public function descendants(NodeType $base): array
     {
         return $this->sync->descendants($base);
+    }
+
+    /** Différences propres à un formulaire copié. */
+    #[AsTwigFunction('sync_form_own')]
+    public function formOwn(NodeType $form): int
+    {
+        return $this->sync->formOwnCount($form);
     }
 }

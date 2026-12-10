@@ -67,3 +67,4 @@ descendants:
     help: 'Modifier ce formulaire ne touche aucune formation : chaque diplôme reprend les changements depuis « Synchroniser avec le parent ».'
     none: 'Aucun diplôme ne descend encore de ce formulaire.'
     via: 'via %parent%'
+own_differences: '{1}1 différence propre au diplôme|]1,Inf[%count% différences propres au diplôme'

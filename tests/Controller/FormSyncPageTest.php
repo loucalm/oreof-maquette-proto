@@ -88,6 +88,22 @@ final class FormSyncPageTest extends WebTestCase
         self::assertSame('1', $link->attr('data-sync-form-link'));
     }
 
+    public function testFieldRemovedOnlyInCopyIsShownAsOwnDifference(): void
+    {
+        $copy = $this->copyOf('L');
+        $key = static::getContainer()->get(FormResolver::class)->fields($copy)[0]->getKey();
+        $copy->setCapabilities(array_diff_key($copy->getCapabilities(), [$key => true]));
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', $this->url());
+        self::assertStringContainsString('1 différence propre au diplôme', $crawler->filter('[data-sync-form="'.$copy->getKey().'"] h2')->text());
+
+        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $copy->getId()));
+        $link = $crawler->filter('a[data-sync-form-link]');
+        self::assertSame('0', $link->attr('data-sync-form-link'));
+        self::assertStringContainsString('1 différence propre au diplôme', $link->text());
+    }
+
     public function testConflictWithoutChoiceIsNotApplied(): void
     {
         [$copy, $key] = $this->changeLabelInBase('Libellé venu du modèle');

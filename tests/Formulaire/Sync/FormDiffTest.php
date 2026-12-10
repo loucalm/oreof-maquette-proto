@@ -52,6 +52,23 @@ final class FormDiffTest extends SyncTestCase
         self::assertNull($items[0]->here);
     }
 
+    public function testFieldAddedOrRemovedMidTabDoesNotMoveItsNeighbours(): void
+    {
+        $base = $this->base();
+        $copy = $this->copyFor($base, 'L');
+        $first = $this->fields($base)[0];
+        $new = $this->absentKey($base);
+        $base->setCapabilities(array_merge($base->getCapabilities(), [$new => true]));
+        $base->setFieldSetting($new, ['tab' => $first->tab, 'position' => $first->position + 1]);
+        $removed = $this->fields($copy)[0]->getKey();
+        $copy->setCapabilities(array_diff_key($copy->getCapabilities(), [$removed => true]));
+
+        $ids = array_map(static fn ($i) => $i->id, $this->diff()->diff($copy));
+        sort($ids);
+
+        self::assertSame(['field:'.$new, 'field:'.$removed], $ids);
+    }
+
     public function testSameSettingChangedBothSidesIsConflict(): void
     {
         $base = $this->base();

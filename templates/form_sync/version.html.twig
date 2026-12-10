@@ -91,7 +91,8 @@
     {% set up = items|filter(i => i.status.value == 'upstream')|length %}
     {% set conflicts = items|filter(i => i.status.value == 'conflict')|length %}
     <span class="text-xs font-normal {{ up + conflicts > 0 ? 'text-primary-700' : 'text-secondary-500' }}">
-        {{ 'counts'|trans({'%count%': up}, 'sync') }}{% if conflicts > 0 %} · <span class="text-warning-700">{{ 'conflicts'|trans({'%count%': conflicts}, 'sync') }}</span>{% endif %}
+        {% set own = items|filter(i => i.status.value == 'local')|length %}
+        {{ 'counts'|trans({'%count%': up}, 'sync') }}{% if conflicts > 0 %} · <span class="text-warning-700">{{ 'conflicts'|trans({'%count%': conflicts}, 'sync') }}</span>{% endif %}{% if own > 0 %} · <span class="text-secondary-700">{{ 'own_differences'|trans({'%count%': own}, 'sync') }}</span>{% endif %}
     </span>
 {% endmacro %}
 

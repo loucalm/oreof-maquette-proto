@@ -92,8 +92,46 @@ final class FormDiff
         }
         $parentSnap = $this->snapshots->take($origin);
         $copySnap = $this->snapshots->take($copy);
+        [$p, $b, $c] = [FormSnapshot::flatten($parentSnap), FormSnapshot::flatten($base), FormSnapshot::flatten($copySnap)];
+        // un champ ajouté ou retiré d'un côté ne doit pas faire « bouger » ses voisins : les rangs ne se
+        // comparent qu'entre les champs présents dans les trois états
+        $common = array_keys(array_filter(
+            $copySnap['settings'],
+            static fn (array $x, string $k) => isset($p['field:'.$k], $b['field:'.$k], $c['field:'.$k]),
+            \ARRAY_FILTER_USE_BOTH,
+        ));
 
-        return [FormSnapshot::flatten($parentSnap), FormSnapshot::flatten($base), FormSnapshot::flatten($copySnap), $parentSnap, $copySnap];
+        return [self::rerank($p, $parentSnap, $common), self::rerank($b, $base, $common), self::rerank($c, $copySnap, $common), $parentSnap, $copySnap];
+    }
+
+    /**
+     * @param array<string, mixed> $flat
+     * @param array<string, mixed> $snapshot
+     * @param list<string>         $common
+     *
+     * @return array<string, mixed>
+     */
+    private static function rerank(array $flat, array $snapshot, array $common): array
+    {
+        $byTab = [];
+        foreach ($common as $key) {
+            if (isset($snapshot['settings'][$key])) {
+                $byTab[$snapshot['settings'][$key]['tab'] ?? ''][$key] = (int) ($snapshot['settings'][$key]['position'] ?? 0);
+            }
+        }
+        foreach (array_keys($flat) as $id) {
+            if (str_ends_with($id, ':rank')) {
+                unset($flat[$id]);
+            }
+        }
+        foreach ($byTab as $positions) {
+            asort($positions);
+            foreach (array_keys($positions) as $rank => $key) {
+                $flat['field:'.$key.':rank'] = $rank;
+            }
+        }
+
+        return $flat;
     }
 
     /**
