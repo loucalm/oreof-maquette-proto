@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Formulaire\Sync;
+
+use App\Diplome\Spec\CanvasSpec;
+use App\Entity\NodeType;
+use App\Entity\TypeDiplomeVersion;
+use App\Formulaire\CanvasResolver;
+use App\Repository\NodeTypeRepository;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * Synchro d'une version de diplôme avec son parent : fiches (`CanvasDiff`) et chaque formulaire copié
+ * (`FormDiff`). Les éléments s'identifient pour l'écran par « fiches|<id> » ou « <clé du formulaire>|<id> ».
+ */
+final class VersionSync
+{
+    public const FICHES = 'fiches';
+    public const SEPARATOR = '|';
+
+    public function __construct(
+        private readonly FormDiff $forms,
+        private readonly FormSync $formSync,
+        private readonly CanvasDiff $canvas,
+        private readonly CanvasSync $canvasSync,
+        private readonly CanvasResolver $resolver,
+        private readonly NodeTypeRepository $types,
+        private readonly EntityManagerInterface $em,
+    ) {
+    }
+
+    /** @return list<NodeType> copies désignées par les fiches et la structure de la version */
+    public function forms(TypeDiplomeVersion $version): array
+    {
+        $config = $version->config();
+        $canvas = $this->resolver->forConfig($config);
+        $out = [];
+        foreach (CanvasSpec::FORMATION_FICHES as $fiche) {
+            foreach ($canvas->entries($fiche) as $entry) {
+                $form = $entry->isBuiltin() ? null : $this->resolver->form($entry);
+                if (null !== $form) {
+                    $out[$form->getKey()] = $form;
+                }
+            }
+        }
+        foreach ($config->elementForms as $key) {
+            $form = $this->types->findOneByKey($key);
+            if (null !== $form) {
+                $out[$form->getKey()] = $form;
+            }
+        }
+
+        return array_values(array_filter($out, static fn (NodeType $f) => $f->getOwnerVersion() === $version));
+    }
+
+    /**
+     * @return array{fiches: list<SyncItem>, forms: array<string, array{form: NodeType, items: list<SyncItem>}>, entryLabels: array<string, array<string, string>>}
+     */
+    public function items(TypeDiplomeVersion $version): array
+    {
+        $forms = [];
+        foreach ($this->forms($version) as $form) {
+            $forms[$form->getKey()] = ['form' => $form, 'items' => $this->forms->diff($form)];
+        }
+        $labels = [];
+        foreach ([$this->resolver->forConfig($version->config()), $this->resolver->forConfig($version->getParentVersion()?->config())] as $canvas) {
+            foreach (CanvasSpec::FORMATION_FICHES as $fiche) {
+                foreach ($canvas->entries($fiche) as $entry) {
+                    $labels[$fiche][$entry->key] ??= $this->resolver->label($fiche, $entry);
+                }
+            }
+        }
+
+        return ['fiches' => $this->canvas->diff($version), 'forms' => $forms, 'entryLabels' => $labels];
+    }
+
+    /** Changements en amont et conflits en attente. */
+    public function pendingCount(TypeDiplomeVersion $version): int
+    {
+        $items = $this->items($version);
+        $all = $items['fiches'];
+        foreach ($items['forms'] as $form) {
+            array_push($all, ...$form['items']);
+        }
+
+        return \count(array_filter($all, static fn (SyncItem $i) => SyncStatus::Local !== $i->status));
+    }
+
+    /** @return list<TypeDiplomeVersion> versions qui ont celle-ci pour parent */
+    public function children(?TypeDiplomeVersion $version): array
+    {
+        return $this->em->getRepository(TypeDiplomeVersion::class)->findBy(['parentVersion' => $version]);
+    }
+
+    /**
+     * Applique la sélection en une transaction ; rend le nombre d'éléments qui ne sont plus en attente.
+     *
+     * @param list<string>          $selected
+     * @param array<string, string> $resolutions
+     */
+    public function apply(TypeDiplomeVersion $version, array $selected, array $resolutions): int
+    {
+        $before = $this->pendingCount($version);
+        $split = static function (array $ids): array {
+            $out = [];
+            foreach ($ids as $id) {
+                [$scope, $item] = array_pad(explode(self::SEPARATOR, (string) $id, 2), 2, '');
+                $out[$scope][] = $item;
+            }
+
+            return $out;
+        };
+        $selectedBy = $split($selected);
+        $resolutionsBy = [];
+        foreach ($resolutions as $id => $choice) {
+            [$scope, $item] = array_pad(explode(self::SEPARATOR, (string) $id, 2), 2, '');
+            if (\in_array($choice, ['here', 'parent'], true)) {
+                $resolutionsBy[$scope][$item] = $choice;
+            }
+        }
+
+        $this->em->wrapInTransaction(function () use ($version, $selectedBy, $resolutionsBy): void {
+            $this->canvasSync->apply($version, $selectedBy[self::FICHES] ?? [], $resolutionsBy[self::FICHES] ?? []);
+            foreach ($this->forms($version) as $form) {
+                $key = $form->getKey();
+                $this->formSync->apply($form, $selectedBy[$key] ?? [], $resolutionsBy[$key] ?? []);
+            }
+        });
+        $this->types->reset();
+
+        return max(0, $before - $this->pendingCount($version));
+    }
+}

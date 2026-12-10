@@ -1,0 +1,139 @@
+{% extends 'base.html.twig' %}
+{% trans_default_domain 'sync' %}
+{% block title %}{{ 'title'|trans }}{% endblock %}
+
+{% set header_title = 'heading'|trans({'%label%': type.label, '%year%': version.anneeUniversitaire}) %}
+{% set header_breadcrumb = [
+    {label: 'layout.nav.diplomes'|trans({}, 'layout'), url: path('diplome_index')},
+    {label: type.label, url: path('diplome_edit', {id: type.id, versionId: version.id, step: 'formulaires'})},
+    {label: 'title'|trans},
+] %}
+
+{% block bouton_header %}
+    <twig:Button variant="success" :soft="false" :outline="true" icon="ph:arrow-left" :label="'back'|trans" :href="path('diplome_edit', {id: type.id, versionId: version.id, step: 'formulaires'})"/>
+{% endblock %}
+
+{# valeur lisible d'un élément : oui/non, ordre des formulaires, règle… #}
+{% macro val(item, value, entryLabels) %}
+    {%- if value is null -%}{{ 'value.none'|trans({}, 'sync') }}
+    {%- elseif value is same as(true) -%}{{ 'value.yes'|trans({}, 'sync') }}
+    {%- elseif value is same as(false) -%}{{ 'value.no'|trans({}, 'sync') }}
+    {%- elseif item.kind == 'order' -%}{{ value|map(k => entryLabels[item.group][k]|default(k))|join(' · ') }}
+    {%- elseif value is iterable -%}{{ 'value.rule'|trans({}, 'sync') }}
+    {%- elseif item.setting == 'rank' -%}{{ value + 1 }}
+    {%- else -%}{{ value }}{%- endif -%}
+{% endmacro %}
+
+{% macro what(item) %}
+    {%- set label = {'%label%': item.label} -%}
+    {%- set setting = item.setting ? ('setting.' ~ item.setting)|trans({}, 'sync') : '' -%}
+    {%- if item.kind == 'order' -%}{{ 'kind.order'|trans({}, 'sync') }}
+    {%- elseif item.kind == 'field' and item.setting -%}{{ 'kind.field_setting'|trans(label|merge({'%setting%': setting}), 'sync') }}
+    {%- elseif item.kind == 'field' -%}{{ (item.parent is null ? 'kind.field_removed' : 'kind.field_added')|trans(label, 'sync') }}
+    {%- elseif item.kind == 'locked' -%}{{ (item.parent is null ? 'kind.locked_removed' : 'kind.locked_added')|trans(label, 'sync') }}
+    {%- elseif item.kind == 'rule' -%}{{ (item.parent is null ? 'kind.rule_removed' : (item.base is null ? 'kind.rule_added' : 'kind.rule_changed'))|trans(label, 'sync') }}
+    {%- elseif item.setting -%}{{ 'kind.entry_setting'|trans(label|merge({'%setting%': setting}), 'sync') }}
+    {%- else -%}{{ (item.parent is null ? 'kind.entry_removed' : 'kind.entry_added')|trans(label, 'sync') }}{%- endif -%}
+{% endmacro %}
+
+{# éléments d'un bloc (fiches ou formulaire), groupés par onglet / fiche #}
+{% macro items(scope, items, entryLabels, groupPrefix) %}
+    {% set active = items|filter(i => i.status.value != 'local') %}
+    {% set local = items|filter(i => i.status.value == 'local') %}
+    {% for group in active|map(i => i.group)|reduce((carry, g) => g in carry ? carry : carry|merge([g]), []) %}
+        <fieldset class="mt-3 rounded-lg border border-secondary-200 p-3" data-controller="sync-tab" data-sync-group="{{ group }}">
+            <legend class="flex items-center gap-2 px-1 text-sm font-semibold text-secondary-800">
+                <input type="checkbox" data-sync-tab-target="all" data-action="sync-tab#toggle" aria-label="{{ 'whole_tab'|trans({}, 'sync') }}">
+                {{ groupPrefix == 'fiche' ? ('fiche.' ~ group)|trans({}, 'sync') : (group == 'regles' ? 'group.regles'|trans({}, 'sync') : 'group.tab'|trans({'%tab%': group}, 'sync')) }}
+                <span class="text-xs font-normal text-secondary-500">({{ 'whole_tab'|trans({}, 'sync') }})</span>
+            </legend>
+            <ul class="space-y-2">
+                {% for item in active|filter(i => i.group == group) %}
+                    {% set name = scope ~ '|' ~ item.id %}
+                    <li class="rounded-md px-2 py-1.5 text-sm {{ item.status.value == 'conflict' ? 'bg-warning-50' }}" data-sync-item="{{ item.id }}" data-status="{{ item.status.value }}">
+                        {% if item.status.value == 'upstream' %}
+                            <label class="flex items-start gap-2">
+                                <input type="checkbox" name="selected[]" value="{{ name }}" class="mt-0.5" data-sync-tab-target="item" data-action="sync-tab#refresh" {{ item.selectable ? '' : 'disabled' }}>
+                                <span>
+                                    <span class="font-medium text-secondary-900">{{ _self.what(item) }}</span>
+                                    {% if item.kind != 'field' or item.setting %}
+                                        <span class="text-secondary-600">: {{ _self.val(item, item.here, entryLabels) }} → <strong>{{ _self.val(item, item.parent, entryLabels) }}</strong></span>
+                                    {% endif %}
+                                    {% if not item.selectable %}<span class="block text-xs text-danger-700">{{ 'locked'|trans({}, 'sync') }}</span>{% endif %}
+                                </span>
+                            </label>
+                        {% else %}
+                            <p class="flex items-center gap-1.5 font-medium text-warning-800">{{ ux_icon('ph:warning-bold', {class: 'icon'}) }} {{ _self.what(item) }}</p>
+                            <p class="ml-6 text-secondary-700">{{ 'conflict.parent'|trans({}, 'sync') }} : <strong>{{ _self.val(item, item.parent, entryLabels) }}</strong> · {{ 'conflict.here'|trans({}, 'sync') }} : <strong>{{ _self.val(item, item.here, entryLabels) }}</strong></p>
+                            <div class="ml-6 mt-1 flex gap-4">
+                                <label class="flex items-center gap-1.5"><input type="radio" name="resolutions[{{ name }}]" value="here"> {{ 'conflict.keep_here'|trans({}, 'sync') }}</label>
+                                <label class="flex items-center gap-1.5"><input type="radio" name="resolutions[{{ name }}]" value="parent" {{ item.selectable ? '' : 'disabled' }}> {{ 'conflict.take_parent'|trans({}, 'sync') }}</label>
+                            </div>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </fieldset>
+    {% endfor %}
+    {% if local is not empty %}
+        <details class="mt-3 text-sm text-secondary-600" data-sync-local>
+            <summary class="cursor-pointer">{{ 'local_only'|trans({'%count%': local|length}, 'sync') }}</summary>
+            <ul class="mt-2 list-disc pl-6">
+                {% for item in local %}
+                    <li>{{ _self.what(item) }}{% if item.kind != 'field' or item.setting %} : {{ _self.val(item, item.parent, entryLabels) }} → {{ _self.val(item, item.here, entryLabels) }}{% endif %}</li>
+                {% endfor %}
+            </ul>
+        </details>
+    {% endif %}
+{% endmacro %}
+
+{% macro summary(items) %}
+    {% set up = items|filter(i => i.status.value == 'upstream')|length %}
+    {% set conflicts = items|filter(i => i.status.value == 'conflict')|length %}
+    <span class="text-xs font-normal {{ up + conflicts > 0 ? 'text-primary-700' : 'text-secondary-500' }}">
+        {{ 'counts'|trans({'%count%': up}, 'sync') }}{% if conflicts > 0 %} · <span class="text-warning-700">{{ 'conflicts'|trans({'%count%': conflicts}, 'sync') }}</span>{% endif %}
+    </span>
+{% endmacro %}
+
+{% block body %}
+<section class="mb-4 rounded-xl border border-secondary-200 bg-surface p-4 text-sm shadow-sm">
+    <p data-sync-parent>
+        <span class="app-meta-label mb-0 mr-1">{{ 'parent'|trans }}</span>
+        <strong>{{ version.parentVersion ? version.parentVersion.typeDiplome.label ~ ' — ' ~ version.parentVersion.anneeUniversitaire : 'base_model'|trans }}</strong>
+        <span class="text-secondary-500">· {{ version.canvasSyncedAt ? 'last_sync'|trans({'%date%': version.canvasSyncedAt|date('d/m/Y')}) : 'never_synced'|trans }}</span>
+    </p>
+    {% if children is not empty %}
+        <p class="mt-1" data-sync-children>
+            <span class="app-meta-label mb-0 mr-1">{{ 'children'|trans }}</span>
+            {% for child in children %}<a class="hover:underline" href="{{ path('diplome_forms_sync', {id: child.typeDiplome.id, versionId: child.id}) }}">{{ child.typeDiplome.label }} — {{ child.anneeUniversitaire }}</a>{{ not loop.last ? ', ' }}{% endfor %}
+        </p>
+    {% endif %}
+</section>
+
+{% if formations is not empty %}
+    <twig:Alerte type="warning" :message="'impact'|trans({'%count%': formations|length})" class="mb-4"/>
+{% endif %}
+
+<form method="post" action="{{ path('diplome_forms_sync_apply', {id: type.id, versionId: version.id}) }}">
+    {% include 'diplome/_csrf.html.twig' %}
+
+    <section class="mb-4 rounded-xl border border-secondary-200 bg-surface p-4 shadow-sm" data-sync-form="fiches">
+        <h2 class="flex items-baseline justify-between gap-3 text-base font-bold text-secondary-900">{{ 'fiches'|trans }} {{ _self.summary(fiches) }}</h2>
+        {{ _self.items('fiches', fiches, entryLabels, 'fiche') }}
+    </section>
+
+    {% for key, block in forms %}
+        <section class="mb-4 rounded-xl border border-secondary-200 bg-surface p-4 shadow-sm" data-sync-form="{{ key }}">
+            <h2 class="flex items-baseline justify-between gap-3 text-base font-bold text-secondary-900">
+                <span>{{ block.form.label }} <span class="ml-1 rounded-full bg-secondary-100 px-2 py-0.5 text-xs font-medium text-secondary-600">{{ ('scope.' ~ (block.form.scope.value|default('element')))|trans }}</span>{% if block.form.origin is null %} <span class="text-xs font-normal text-secondary-500">({{ 'no_parent'|trans }})</span>{% endif %}</span>
+                {{ _self.summary(block.items) }}
+            </h2>
+            {{ _self.items(key, block.items, entryLabels, 'tab') }}
+        </section>
+    {% endfor %}
+
+    <div class="sticky bottom-0 flex justify-end border-t border-secondary-200 bg-bg/90 py-3 backdrop-blur-sm">
+        <twig:Button type="submit" variant="primary" icon="ph:arrows-clockwise" :label="'apply'|trans" data-action="sync-apply"/>
+    </div>
+</form>
+{% endblock %}
