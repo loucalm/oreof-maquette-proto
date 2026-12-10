@@ -213,6 +213,14 @@
         <div data-copy-of="{{ nodeType.origin.key|default('') }}" class="rounded-xl border px-4 py-3 mb-5 border-secondary-200 bg-secondary-50">
             <div class="text-sm font-semibold">{{ ux_icon('ph:copy', {class: 'icon'}) }} {{ 'node_type.edit.copy_of'|trans({'%type%': nodeType.ownerVersion.typeDiplome.label ~ ' ' ~ nodeType.ownerVersion.anneeUniversitaire, '%origin%': nodeType.origin ? nodeType.origin.label : '—', '%date%': nodeType.copiedAt ? nodeType.copiedAt|date('d/m/Y') : '—'}, 'node_type') }}</div>
             <p class="text-xs mt-1 text-secondary-500">{{ 'node_type.edit.copy_help'|trans({}, 'node_type') }}</p>
+            {# changements du parent : on les examine et on les choisit sur l'écran de synchro de la version #}
+            {% if nodeType.origin %}
+                {% set sync_count = sync_form_pending(nodeType) %}
+                <a href="{{ path('diplome_forms_sync', {id: nodeType.ownerVersion.typeDiplome.id, versionId: nodeType.ownerVersion.id}) }}#sync-{{ nodeType.key }}" data-sync-form-link="{{ sync_count }}" data-turbo-frame="_top"
+                   class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold {{ sync_count > 0 ? 'text-primary-700 hover:underline' : 'text-secondary-500 hover:underline' }}">
+                    {{ ux_icon('ph:arrows-clockwise', {class: 'icon'}) }} {{ 'form_link'|trans({'%count%': sync_count}, 'sync') }}
+                </a>
+            {% endif %}
         </div>
     {% endif %}
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
+use App\Entity\NodeType;
 use App\Entity\TypeDiplomeVersion;
 use App\Formulaire\Sync\VersionSync;
 use Twig\Attribute\AsTwigFunction;
@@ -29,5 +30,12 @@ final class SyncExtension
     public function pendingChildren(?TypeDiplomeVersion $parent): array
     {
         return $this->sync->pendingChildren($parent);
+    }
+
+    /** Changements du parent en attente pour un formulaire copié (lien du bandeau « copié de »). */
+    #[AsTwigFunction('sync_form_pending')]
+    public function formPending(NodeType $form): int
+    {
+        return $this->sync->formPendingCount($form);
     }
 }

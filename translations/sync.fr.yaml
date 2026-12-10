@@ -57,6 +57,8 @@ value:
     none: '—'
     rule: 'règle'
 badge: '{1}1 mise à jour du parent|]1,Inf[%count% mises à jour du parent'
+form_link: '{0}À jour avec son parent|{1}1 changement du parent à examiner|]1,Inf[%count% changements du parent à examiner'
 flash:
+    impact_required: 'Rien n’a été appliqué : cochez la confirmation d’impact pour les formations concernées.'
     applied: '{0}Aucun changement appliqué.|{1}1 élément synchronisé.|]1,Inf[%count% éléments synchronisés.'
 children_banner: '{1}1 diplôme a des changements à recevoir :|]1,Inf[%count% diplômes ont des changements à recevoir :'

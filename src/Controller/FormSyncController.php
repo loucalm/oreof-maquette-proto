@@ -48,6 +48,13 @@ final class FormSyncController extends AbstractController
     public function apply(TypeDiplome $type, int $versionId, Request $request): Response
     {
         $version = $this->version($type, $versionId);
+        $back = $this->redirectToRoute('diplome_forms_sync', ['id' => $type->getId(), 'versionId' => $version->getId()]);
+        // version utilisée par des formations : les changements les touchent aussitôt, accord explicite demandé
+        if ([] !== $this->usage->formationsUsing($version) && !$request->request->getBoolean('confirmImpact')) {
+            $this->addFlash('warning', $this->translator->trans('flash.impact_required', [], 'sync'));
+
+            return $back;
+        }
         $done = $this->sync->apply(
             $version,
             array_values(array_map('strval', $request->request->all('selected'))),
@@ -55,7 +62,7 @@ final class FormSyncController extends AbstractController
         );
         $this->addFlash('success', $this->translator->trans('flash.applied', ['%count%' => $done], 'sync'));
 
-        return $this->redirectToRoute('diplome_forms_sync', ['id' => $type->getId(), 'versionId' => $version->getId()]);
+        return $back;
     }
 
     private function version(TypeDiplome $type, int $versionId): TypeDiplomeVersion

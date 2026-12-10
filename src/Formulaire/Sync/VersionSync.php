@@ -88,6 +88,12 @@ final class VersionSync
         return \count(array_filter($all, static fn (SyncItem $i) => SyncStatus::Local !== $i->status));
     }
 
+    /** Changements en amont et conflits en attente pour un seul formulaire copié. */
+    public function formPendingCount(NodeType $form): int
+    {
+        return \count(array_filter($this->forms->diff($form), static fn (SyncItem $i) => SyncStatus::Local !== $i->status));
+    }
+
     /** @return list<TypeDiplomeVersion> versions qui ont celle-ci pour parent */
     public function children(?TypeDiplomeVersion $version): array
     {

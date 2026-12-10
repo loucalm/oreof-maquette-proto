@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Diplome\VersionUsage;
 use App\Entity\NodeType;
 use App\Entity\TypeDiplome;
 use App\Entity\TypeDiplomeVersion;
@@ -48,6 +49,7 @@ final class FormSyncPageTest extends WebTestCase
 
         $this->client->request('POST', $this->url(), [
             '_csrf_token' => $this->csrfToken(),
+            'confirmImpact' => '1',
             'selected' => [$copy->getKey().'|field:'.$key.':label'],
         ]);
 
@@ -55,6 +57,35 @@ final class FormSyncPageTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSame('Libellé venu du modèle', $this->label($copy->getKey(), $key));
         self::assertCount(0, $crawler->filter('input[name="selected[]"]'));
+    }
+
+    public function testApplyIsRefusedWithoutImpactConfirmation(): void
+    {
+        self::assertNotEmpty(static::getContainer()->get(VersionUsage::class)->formationsUsing($this->version()));
+        [$copy, $key] = $this->changeLabelInBase('Libellé venu du modèle');
+
+        $crawler = $this->client->request('GET', $this->url());
+        self::assertCount(1, $crawler->filter('form[data-sync-apply-form] [data-impact-confirm]'));
+
+        $this->client->request('POST', $this->url(), ['_csrf_token' => $this->csrfToken(), 'selected' => [$copy->getKey().'|field:'.$key.':label']]);
+        self::assertResponseRedirects($this->url());
+        self::assertNotSame('Libellé venu du modèle', $this->label($copy->getKey(), $key));
+
+        $this->client->request('POST', $this->url(), ['_csrf_token' => $this->csrfToken(), 'confirmImpact' => '1', 'selected' => [$copy->getKey().'|field:'.$key.':label']]);
+        self::assertSame('Libellé venu du modèle', $this->label($copy->getKey(), $key));
+    }
+
+    public function testCopyEditorLinksToSyncScreen(): void
+    {
+        [$copy] = $this->changeLabelInBase('Libellé venu du modèle');
+
+        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $copy->getId()));
+
+        self::assertResponseIsSuccessful();
+        $link = $crawler->filter('a[data-sync-form-link]');
+        self::assertCount(1, $link);
+        self::assertSame($this->url().'#sync-'.$copy->getKey(), $link->attr('href'));
+        self::assertSame('1', $link->attr('data-sync-form-link'));
     }
 
     public function testConflictWithoutChoiceIsNotApplied(): void
@@ -66,7 +97,7 @@ final class FormSyncPageTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->url());
         self::assertCount(2, $crawler->filter(sprintf('input[name="resolutions[%s|field:%s:label]"]', $copy->getKey(), $key)));
 
-        $this->client->request('POST', $this->url(), ['_csrf_token' => $this->csrfToken(), 'selected' => [$copy->getKey().'|field:'.$key.':label']]);
+        $this->client->request('POST', $this->url(), ['_csrf_token' => $this->csrfToken(), 'confirmImpact' => '1', 'selected' => [$copy->getKey().'|field:'.$key.':label']]);
 
         self::assertSame('Libellé du diplôme', $this->label($copy->getKey(), $key));
     }
