@@ -26,11 +26,16 @@ final class MissingOriginFields
             return [];
         }
         $own = array_filter($copy->getCapabilities());
-
-        return array_values(array_filter(
+        $missing = array_values(array_filter(
             $this->forms->fields($origin),
             static fn (ResolvedField $f) => !isset($own[$f->getKey()]) && 'separator' !== $f->getType(),
         ));
+        // les plus récemment ajoutés au parent d'abord ; sans date, l'ordre du formulaire
+        $settings = $origin->getFieldSettings();
+        $added = static fn (ResolvedField $f) => (string) ($settings[$f->getKey()]['addedAt'] ?? '');
+        usort($missing, static fn (ResolvedField $a, ResolvedField $b) => $added($b) <=> $added($a));
+
+        return $missing;
     }
 
     /** Ajoute à la copie le champ de son origine : réglages de l'origine, tag « ajouté », verrou s'il est dans le socle. */

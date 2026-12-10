@@ -240,17 +240,25 @@
     {% if missingOriginFields is not empty %}
         <div data-missing-origin-fields class="rounded-xl border px-4 py-3 mb-5 border-secondary-200 bg-secondary-50">
             <div class="text-sm font-semibold">{{ 'node_type.edit.missing_origin_fields'|trans({'%origin%': nodeType.origin.label}, 'node_type') }}</div>
-            <ul class="mt-2 space-y-1 text-sm">
-                {% for f in missingOriginFields %}
-                    <li data-missing="{{ f.key }}" class="flex items-center justify-between gap-2">
-                        <span>{{ f.label }} <code class="text-xs text-secondary-500">{{ f.key }}</code></span>
-                        <form method="post" action="{{ path('node_type_origin_field_add', {id: nodeType.id, key: f.key}) }}"
-                              data-controller="confirm" data-confirm-message-value="Ajouter « {{ f.label }} » à ce formulaire ?">
-                            <button class="inline-flex items-center gap-1 rounded-md border border-secondary-300 bg-white px-2 py-1 text-xs font-medium text-secondary-700 hover:bg-secondary-100">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'common.add'|trans({}, 'common') }}</button>
-                        </form>
-                    </li>
-                {% endfor %}
-            </ul>
+            {# sélection multiple, les plus récents du parent en tête #}
+            <form method="post" action="{{ path('node_type_origin_fields_add', {id: nodeType.id}) }}" data-missing-origin-form data-controller="sync-tab">
+                <label class="mt-2 flex items-center gap-2 text-xs font-medium text-secondary-600">
+                    <input type="checkbox" data-sync-tab-target="all" data-action="sync-tab#toggle"> {{ 'missing.select_all'|trans({'%count%': missingOriginFields|length}, 'sync') }}
+                </label>
+                <ul class="mt-2 max-h-72 space-y-1 overflow-y-auto text-sm">
+                    {% for f in missingOriginFields %}
+                        {% set added_at = nodeType.origin.fieldSettings[f.key].addedAt|default(null) %}
+                        <li data-missing="{{ f.key }}">
+                            <label class="flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-white">
+                                <input type="checkbox" name="keys[]" value="{{ f.key }}" data-sync-tab-target="item" data-action="sync-tab#refresh">
+                                <span>{{ f.label }} <code class="text-xs text-secondary-500">{{ f.key }}</code></span>
+                                {% if added_at %}<span class="ml-auto text-xs text-secondary-500">{{ 'missing.added_at'|trans({'%date%': added_at|date('d/m/Y')}, 'sync') }}</span>{% endif %}
+                            </label>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <button class="mt-2 inline-flex items-center gap-1 rounded-md border border-secondary-300 bg-white px-2 py-1 text-xs font-medium text-secondary-700 hover:bg-secondary-100">{{ ux_icon('ph:plus', {class: 'icon'}) }} {{ 'missing.add_selection'|trans({}, 'sync') }}</button>
+            </form>
         </div>
     {% endif %}
 
@@ -635,6 +643,15 @@
                     <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-danger-700">{{ ux_icon('ph:warning-octagon', {class: 'icon'}) }} {{ nodeType.copy ? 'node_type.edit.scope_title'|trans({}, 'node_type') : 'descendants.title'|trans({}, 'sync') }}</div>
                     {% if nodeType.copy %}
                         <p class="mt-2 text-sm">{{ 'node_type.edit.copy_scope'|trans({'%type%': nodeType.ownerVersion.typeDiplome.label ~ ' ' ~ nodeType.ownerVersion.anneeUniversitaire, '%count%': concerned|length}, 'node_type') }}</p>
+                        {# héritiers : les diplômes créés à partir de celui-ci peuvent reprendre ces modifications #}
+                        {% set heirs = sync_descendants(nodeType) %}
+                        <p data-form-heirs class="mt-1 text-sm">
+                            {%- if heirs is empty -%}
+                                {{ 'descendants.none'|trans({}, 'sync') }}
+                            {%- else -%}
+                                {{ 'descendants.heirs'|trans({'%count%': heirs|length, '%list%': heirs|map(d => d.version.typeDiplome.label ~ ' ' ~ d.version.anneeUniversitaire)|join(', ')}, 'sync') }}
+                            {%- endif -%}
+                        </p>
                     {% else %}
                         {# modèle de base : les diplômes n'utilisent que leurs copies ; on montre celles qui en descendent #}
                         {% set descendants = sync_descendants(nodeType) %}

@@ -72,13 +72,13 @@ diplome:
       accredite: Accrédité
       passage_cfvu: Passage en CFVU
     depart:
-      field: Type de départ
-      none: Aucun (partir de zéro)
-      help: Choisissez un type existant dont la configuration sera copiée, ou partez de zéro.
+      field: Partir de
+      none: Formulaires type (modèle de base, par défaut)
+      help: "Par défaut, le diplôme part des formulaires type : il en devient une branche et pourra recevoir leurs mises à jour. Pour un diplôme très proche d'un existant (licence / licence professionnelle…), partez de ce diplôme : sa configuration et ses formulaires sont recopiés, et il devient le parent du nouveau diplôme."
     formulaires:
       none: Aucun
       own_copy: copie du diplôme
-      copy_note: Les formulaires seront recopiés à la création du type ; vous les adapterez ensuite dans son onglet Formulaires. La copie ne suit plus le modèle de base, qui pourra seulement vous proposer ses nouveaux champs.
+      copy_note: "Les formulaires seront recopiés à la création du type ; vous les adapterez ensuite dans son onglet Formulaires. Chaque copie reste une branche de son parent : ses changements ne s'appliquent pas d'office, vous choisissez lesquels reprendre depuis « Synchroniser avec le parent »."
       help: Le canevas des fiches telles que le responsable de formation les voit. Pour chaque entrée, choisissez son formulaire, renommez-la, masquez-la ou déplacez-la ; ajoutez une entrée propre au diplôme si besoin. Les écrans intégrés (BCC, structure, ramification) se placent mais ne se remplacent pas.
       fiche:
         formation: Fiche formation

@@ -65,6 +65,11 @@ children_banner: '{1}1 diplôme a des changements à recevoir :|]1,Inf[%count% d
 descendants:
     title: 'Parent de'
     help: 'Modifier ce formulaire ne touche aucune formation : chaque diplôme reprend les changements depuis « Synchroniser avec le parent ».'
-    none: 'Aucun diplôme ne descend encore de ce formulaire.'
+    none: 'Aucun diplôme n''hérite de ce formulaire.'
+    heirs: '{1}1 diplôme en hérite (%list%) : il pourra reprendre ces modifications depuis sa synchro.|]1,Inf[%count% diplômes en héritent (%list%) : ils pourront reprendre ces modifications depuis leur synchro.'
     via: 'via %parent%'
 own_differences: '{1}1 différence propre au diplôme|]1,Inf[%count% différences propres au diplôme'
+missing:
+    select_all: 'Tout sélectionner (%count%)'
+    add_selection: 'Ajouter la sélection'
+    added_at: 'ajouté au parent le %date%'

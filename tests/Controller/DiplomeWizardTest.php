@@ -157,6 +157,34 @@ final class DiplomeWizardTest extends WebTestCase
         return new WizardDraft($info + ['label' => 'Deust', 'sigle' => 'DEUST', 'codeApogee' => null, 'description' => null, 'accredite' => true, 'passageCfvu' => true], null, [], $annee, true);
     }
 
+    public function testDiplomaBasedOnExistingOneCopiesItsFormsAndHasItAsParent(): void
+    {
+        $licence = $this->em->getRepository(TypeDiplome::class)->findOneBy(['key' => 'L'])->latestVersion();
+        $draft = $this->draft([]);
+        $draft->basedOnVersionId = $licence->getId();
+        $draft->configData = $licence->config()->toArray();
+
+        $version = static::getContainer()->get(DraftPublisher::class)->publish($draft)->latestVersion();
+
+        self::assertSame($licence->getId(), $version->getParentVersion()?->getId());
+        $repo = static::getContainer()->get(\App\Repository\NodeTypeRepository::class);
+        $copies = $repo->findCopiesOf($version);
+        self::assertNotEmpty($copies);
+        foreach ($copies as $copy) {
+            self::assertSame($licence->getId(), $copy->getOrigin()?->getOwnerVersion()?->getId(), $copy->getKey());
+        }
+    }
+
+    public function testDiplomaFromScratchStartsFromBaseForms(): void
+    {
+        $version = static::getContainer()->get(DraftPublisher::class)->publish($this->draft([]))->latestVersion();
+
+        self::assertNull($version->getParentVersion());
+        foreach (static::getContainer()->get(\App\Repository\NodeTypeRepository::class)->findCopiesOf($version) as $copy) {
+            self::assertNull($copy->getOrigin()?->getOwnerVersion(), $copy->getKey());
+        }
+    }
+
     public function testSaveRevalidatesTakenSigleAndForgedValues(): void
     {
         $publisher = static::getContainer()->get(DraftPublisher::class);

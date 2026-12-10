@@ -34,7 +34,7 @@ node_type:
       page : ils se gèrent depuis l'éditeur BCC de chaque formation, pas depuis un formulaire ici.
   edit:
     scope_title: Diplôme concerné
-    copy_scope: "Ce formulaire appartient à %type% : les modifications ne s’appliquent qu’à %type% (%count% formation(s)), jamais au modèle de base ni aux autres diplômes."
+    copy_scope: "Ce formulaire appartient à %type% : les modifications s’appliquent aussitôt à %type% (%count% formation(s)), jamais au modèle de base."
     delete_help: "Supprimer définitivement ce type. Un formulaire encore placé dans une fiche doit d'abord en être retiré."
     variant_of: Variante de « %parent% »
     variant_help: Ce formulaire reprend son formulaire de départ ; seuls ses écarts (champs masqués ou ajoutés, libellés, caractère obligatoire, ordre) sont enregistrés ici.
@@ -45,7 +45,7 @@ node_type:
     usage_none: Aucun diplôme n'utilise ce formulaire.
     impact_confirm: Je confirme que la modification s'applique aussitôt aux %count% formation(s) concernée(s).
     copy_of: "Formulaire de %type%, copié de « %origin% » le %date%"
-    copy_help: "Une copie, pas un lien : un changement du modèle de base ne s'applique pas ici, sauf s'il vous est proposé et que vous l'acceptez. Les champs du socle restent présents et obligatoires."
+    copy_help: "Une branche de son parent : un changement du parent ne s'applique pas ici d'office, vous choisissez lesquels reprendre depuis « Synchroniser avec le parent ». Les champs du socle restent présents et obligatoires."
     shared_definition: "Libellé, aide et caractère obligatoire de ce champ de structure sont communs à tous les diplômes ; ce formulaire règle sa présence, le socle et les règles d'onglet."
     socle_label: Socle
     socle_base_help: Toujours présent et obligatoire dans les types de diplôme recopiés de ce formulaire.

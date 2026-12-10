@@ -97,6 +97,26 @@ final class FormCopySocleTest extends WebTestCase
         self::assertContains(ResolvedField::ADDED, $resolved->origins);
     }
 
+    public function testSeveralMissingOriginFieldsAreAddedAtOnce(): void
+    {
+        $copy = $this->form(self::COPY);
+        $keys = array_slice(array_map(static fn (ResolvedField $f) => $f->getKey(), static::getContainer()->get(FormResolver::class)->fields($copy)), 0, 3);
+        $copy->setCapabilities(array_diff_key($copy->getCapabilities(), array_fill_keys($keys, true)));
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $copy->getId()));
+        $form = $crawler->filter('form[data-missing-origin-form]');
+        self::assertCount(1, $form);
+        self::assertCount(3, $form->filter('input[type=checkbox][name="keys[]"]'));
+
+        $this->client->request('POST', sprintf('/administration/node-types/%d/champs-du-modele', $copy->getId()), ['keys' => [$keys[0], $keys[2]], 'confirmImpact' => '1']);
+        self::assertResponseRedirects();
+
+        self::assertNotNull($this->resolved(self::COPY, $keys[0]));
+        self::assertNull($this->resolved(self::COPY, $keys[1]));
+        self::assertNotNull($this->resolved(self::COPY, $keys[2]));
+    }
+
     public function testCopyWithDeletedOriginStillEditable(): void
     {
         $copy = $this->form(self::COPY);

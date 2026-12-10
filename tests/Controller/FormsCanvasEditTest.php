@@ -139,7 +139,7 @@ final class FormsCanvasEditTest extends WebTestCase
     {
         FormationFactory::create(static::getContainer())->fromType('L', 3, 'Licence de test');
         $zone = $this->client->request('GET', sprintf('/node-types/%d/edit', $this->form('param_presentation_formation__l_2026')->getId()))->filter('[data-danger-zone]');
-        self::assertStringContainsString('ne s’appliquent qu’à Licence', $zone->text());
+        self::assertStringContainsString('s’appliquent aussitôt à Licence', $zone->text());
         self::assertCount(1, $zone->filter('input[data-impact-confirm]'));
     }
 

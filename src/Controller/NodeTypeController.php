@@ -298,6 +298,25 @@ final class NodeTypeController extends AbstractController
         return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
     }
 
+    /** Plusieurs champs du formulaire d'origine absents de la copie, ajoutés d'un coup (sélection). */
+    #[Route('/administration/node-types/{id}/champs-du-modele', name: 'node_type_origin_fields_add', methods: ['POST'])]
+    public function originFieldsAdd(NodeType $nodeType, Request $request, EntityManagerInterface $em): Response
+    {
+        if (null !== ($blocked = $this->impactGuard($nodeType, $request))) {
+            return $blocked;
+        }
+        $added = 0;
+        foreach (array_unique(array_map('strval', $request->request->all('keys'))) as $key) {
+            $added += $this->missingOrigin->add($nodeType, $key) ? 1 : 0;
+        }
+        if ($added > 0) {
+            $em->flush();
+            $this->addFlash('success', 1 === $added ? 'Champ du modèle ajouté à ce formulaire.' : sprintf('%d champs du modèle ajoutés à ce formulaire.', $added));
+        }
+
+        return $this->redirectToRoute('node_type_edit', ['id' => $nodeType->getId()]);
+    }
+
     /** Champ du formulaire d'origine absent de la copie, ajouté après coup avec le tag « ajouté ». */
     #[Route('/administration/node-types/{id}/champs-du-modele/{key}', name: 'node_type_origin_field_add', methods: ['POST'])]
     public function originFieldAdd(NodeType $nodeType, string $key, Request $request, EntityManagerInterface $em): Response

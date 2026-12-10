@@ -70,6 +70,15 @@ final class SyncBannerTest extends WebTestCase
         self::assertStringNotContainsString("Aucun diplôme n'utilise ce formulaire", $crawler->filter('[data-form-usage]')->text());
     }
 
+    public function testCopyScopeSaysNoDiplomaInheritsIt(): void
+    {
+        $copy = static::getContainer()->get(NodeTypeRepository::class)->findOneByKey('param_organisation_formation__l_2026');
+
+        $crawler = $this->client->request('GET', sprintf('/node-types/%d/edit', $copy->getId()));
+
+        self::assertStringContainsString("Aucun diplôme n'hérite de ce formulaire.", $crawler->filter('[data-form-heirs]')->text());
+    }
+
     public function testAddingFieldToBaseNoLongerRedirectsToProposal(): void
     {
         $base = static::getContainer()->get(NodeTypeRepository::class)->findOneByKey('param_presentation_formation');
